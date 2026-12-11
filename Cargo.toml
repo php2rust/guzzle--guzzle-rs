@@ -3,7 +3,12 @@ members = ["crates/*"]
 resolver = "3"
 
 [workspace.dependencies]
-php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "fa1e3bd181f85e1565be2d8310bae5ca0fda4d01" }
+php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "8317e689d981fb300af270fd0b2cb87d0d306956" }
+# psr/http-message, the interfaces of the messages upstream sends.
+psr-http-message = { git = "https://github.com/php2rust/php-fig--http-message-rs", rev = "694d4cb4baef6f97af84a2f501cdb6e2d936621d" }
+# guzzlehttp/psr7 and guzzlehttp/promises, which upstream requires.
+guzzle-psr7 = { git = "https://github.com/php2rust/guzzle--psr7-rs", rev = "8363ed0f15c58386190751c3f9de85563d9dd445" }
+guzzle-promises = { git = "https://github.com/php2rust/guzzle--promises-rs", rev = "4c49accd11b3545cc07e2314604f2e01d1279edd" }
 
 # Lints for every member (`[lints] workspace = true`), the same rule set as
 # symfony-rs and php2rust-compatibility-tools, plus the Google Rust style
