@@ -1,0 +1,22 @@
+[package]
+name = "guzzle"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+autotests = false
+description = "Port of guzzlehttp/guzzle: the parts symfony/http-client's GuzzleHttpHandler uses"
+
+[dependencies]
+# Exceptions are PHP objects, as promises are rejected with them.
+guzzle-promises = { workspace = true }
+guzzle-psr7 = { workspace = true }
+php-value = { workspace = true }
+psr-http-message = { workspace = true }
+
+[lints]
+workspace = true
+
+[[test]]
+name = "main"
+path = "tests/main.rs"

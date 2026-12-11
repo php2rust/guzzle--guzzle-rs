@@ -13,22 +13,22 @@ src/Cookie/FileCookieJar.php	FileCookieJar	89	pending
 src/Cookie/SessionCookieJar.php	SessionCookieJar	83	pending	
 src/Cookie/SetCookie.php	SetCookie	364	pending	
 src/Env.php	Env	18	pending	
-src/Exception/BadResponseException.php	BadResponseException	5	pending	
-src/Exception/ClientException.php	ClientException	5	pending	
-src/Exception/ConnectException.php	ConnectException	5	pending	
-src/Exception/ConnectTimeoutException.php	ConnectTimeoutException	5	pending	
-src/Exception/GuzzleException.php	GuzzleException	6	pending	
-src/Exception/HandlerClosedException.php	HandlerClosedException	5	pending	
-src/Exception/InvalidArgumentException.php	InvalidArgumentException	5	pending	
-src/Exception/NetworkException.php	NetworkException	14	pending	
-src/Exception/NetworkTimeoutException.php	NetworkTimeoutException	5	pending	
-src/Exception/RequestException.php	RequestException	65	pending	
-src/Exception/ResponseException.php	ResponseException	40	pending	
-src/Exception/ResponseTimeoutException.php	ResponseTimeoutException	5	pending	
-src/Exception/ResponseTransferException.php	ResponseTransferException	5	pending	
-src/Exception/ServerException.php	ServerException	5	pending	
-src/Exception/TooManyRedirectsException.php	TooManyRedirectsException	5	pending	
-src/Exception/TransferException.php	TransferException	20	pending	
+src/Exception/BadResponseException.php	BadResponseException	5	ported	crates/guzzle/src/exception.rs
+src/Exception/ClientException.php	ClientException	5	ported	crates/guzzle/src/exception.rs
+src/Exception/ConnectException.php	ConnectException	5	ported	crates/guzzle/src/exception.rs
+src/Exception/ConnectTimeoutException.php	ConnectTimeoutException	5	ported	crates/guzzle/src/exception.rs
+src/Exception/GuzzleException.php	GuzzleException	6	ported	crates/guzzle/src/exception.rs
+src/Exception/HandlerClosedException.php	HandlerClosedException	5	ported	crates/guzzle/src/exception.rs
+src/Exception/InvalidArgumentException.php	InvalidArgumentException	5	ported	crates/guzzle/src/exception.rs
+src/Exception/NetworkException.php	NetworkException	14	ported	crates/guzzle/src/exception.rs
+src/Exception/NetworkTimeoutException.php	NetworkTimeoutException	5	ported	crates/guzzle/src/exception.rs
+src/Exception/RequestException.php	RequestException	65	ported	crates/guzzle/src/exception.rs
+src/Exception/ResponseException.php	ResponseException	40	ported	crates/guzzle/src/exception.rs
+src/Exception/ResponseTimeoutException.php	ResponseTimeoutException	5	ported	crates/guzzle/src/exception.rs
+src/Exception/ResponseTransferException.php	ResponseTransferException	5	ported	crates/guzzle/src/exception.rs
+src/Exception/ServerException.php	ServerException	5	ported	crates/guzzle/src/exception.rs
+src/Exception/TooManyRedirectsException.php	TooManyRedirectsException	5	ported	crates/guzzle/src/exception.rs
+src/Exception/TransferException.php	TransferException	20	ported	crates/guzzle/src/exception.rs
 src/Handler/ChunkedBodyStream.php	ChunkedBodyStream	309	pending	
 src/Handler/Clock.php	Clock	20	pending	
 src/Handler/CurlFactory.php	CurlFactory	2463	pending	
@@ -73,6 +73,6 @@ src/ProxySelection.php	ProxySelection	50	pending
 src/RedirectMiddleware.php	RedirectMiddleware	263	pending	
 src/RequestOptions.php	RequestOptions	57	pending	
 src/RetryMiddleware.php	RetryMiddleware	84	pending	
-src/TransferStats.php	TransferStats	58	pending	
+src/TransferStats.php	TransferStats	58	ported	crates/guzzle/src/transfer_stats.rs
 src/TransportSharing.php	TransportSharing	13	pending	
 src/Utils.php	Utils	197	pending	

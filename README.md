@@ -21,6 +21,22 @@ documented scope.
 
 An unofficial Rust port of [guzzlehttp/guzzle](https://github.com/guzzle/guzzle) 8.7.0, the HTTP client (the parts symfony/http-client's GuzzleHttpHandler uses). The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
 
+## Status
+
+| Package | Tests | Ported | n/a | Pending |
+|---|---:|---:|---:|---:|
+| guzzlehttp/guzzle | 2017 | 19 | 0 | 1998 |
+| **Total** | 2017 | 19 | 0 | 1998 |
+
+The crate `guzzle` (`crates/guzzle`) ports the parts that
+symfony/http-client's `GuzzleHttpHandler` uses, in steps. Ported now: the
+exceptions (`TransferException` and its subclasses, as one Rust type that
+knows its class, and `InvalidArgumentException`) and `TransferStats`.
+Exceptions are PHP objects (`php_value::Value`), as promises are rejected
+with them. Requests and responses are the types of the `guzzle-psr7`
+crate. `RequestException::create()` is pending: it needs `BodySummarizer`
+and guzzlehttp/psr7's `Message::bodySummary()`.
+
 ## Checks
 
 There is no hosted CI. Run every gate locally, from any directory:
