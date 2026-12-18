@@ -7,7 +7,7 @@ php-value = { package = "php2rust-value", git = "https://github.com/php2rust/com
 # psr/http-message, the interfaces of the messages upstream sends.
 psr-http-message = { git = "https://github.com/php2rust/php-fig--http-message-rs", rev = "694d4cb4baef6f97af84a2f501cdb6e2d936621d" }
 # guzzlehttp/psr7 and guzzlehttp/promises, which upstream requires.
-guzzle-psr7 = { git = "https://github.com/php2rust/guzzle--psr7-rs", rev = "8363ed0f15c58386190751c3f9de85563d9dd445" }
+guzzle-psr7 = { git = "https://github.com/php2rust/guzzle--psr7-rs", rev = "215eabc2e683168a5be4b5671210581ebb8e15f1" }
 guzzle-promises = { git = "https://github.com/php2rust/guzzle--promises-rs", rev = "4c49accd11b3545cc07e2314604f2e01d1279edd" }
 
 # Lints for every member (`[lints] workspace = true`), the same rule set as
