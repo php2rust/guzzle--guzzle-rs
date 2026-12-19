@@ -25,8 +25,8 @@ An unofficial Rust port of [guzzlehttp/guzzle](https://github.com/guzzle/guzzle)
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| guzzlehttp/guzzle | 2017 | 659 | 0 | 1358 |
-| **Total** | 2017 | 659 | 0 | 1358 |
+| guzzlehttp/guzzle | 2017 | 689 | 0 | 1328 |
+| **Total** | 2017 | 689 | 0 | 1328 |
 
 The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
 
@@ -42,7 +42,10 @@ The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
 - the checks and choices every transport makes: `ProxyOptions`,
   `ProxySelection`, `ProxyEnv`, `Env`, `HostValidator`, `HostIdentity`,
   `Protocols` and `UriDiagnostic`;
-- `Pool`, `MessageFormatter`, `Idn` and `Utils`.
+- `Pool`, `MessageFormatter`, `Idn` and `Utils`;
+- the streams of response bodies: `ChunkedBodyStream`,
+  `DeadlineSourceStream`, `DeclaredLengthStream`, `EncodedBodyStream`,
+  `InflateBodyStream`, `TransportStream` and `TransferByteCounter`.
 
 Pending: the transports (`CurlHandler`, `CurlMultiHandler`,
 `StreamHandler`) and their helpers, and `Middleware::log()`, which needs
@@ -86,6 +89,9 @@ the psr/log port to pin the same compatibility-tools revision.
   work.
 - `Env` and `ProxyEnv` read the variables of the process only, as PHP's
   command line does; there is no `$_SERVER` of a web request to prefer.
+- `detach()` of an `InflateBodyStream`, and of a `ChunkedBodyStream` before
+  its end, gives no resource: php-value has neither resources over a
+  stream object nor the `dechunk` filter.
 - `unserialize()` of a handler stack or a cookie jar is not refused with
   upstream's exception.
 
