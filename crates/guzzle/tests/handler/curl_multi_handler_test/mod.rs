@@ -224,20 +224,20 @@ fn limited(name: &str, callback: Value) -> PhpArray {
     arr([("timeout", Value::Int(5)), (name, callback)])
 }
 
-/// [`large_response()`], whose last byte is late: no transfer is complete
-/// before the test has cancelled it.
-fn slow_large_response() -> Queued {
+/// [`large_response()`], whose last byte never comes: the transfer lasts
+/// until the test cancels it or closes the handler.
+fn endless_response() -> Queued {
     let mut bytes = b"HTTP/1.1 200 OK\r\nContent-Length: 1048576\r\n\r\n".to_vec();
     bytes.extend(vec![b'x'; 1_048_575]);
-    let end = Part::Bytes(b"x".to_vec());
-    Queued::Raw(vec![Part::Bytes(bytes), Part::Delay(1000), end])
+    Queued::Raw(vec![Part::Bytes(bytes), Part::UntilClosed])
 }
 
-/// A server with large responses, and then small ones.
+/// A server with large responses that do not end, and then small ones.
 fn large_server(large: usize, small: usize) -> Server {
     let server = Server::start();
-    server.queue(vec![slow_large_response(); large]);
-    server.enqueue(&vec![response(200); small]);
+    let mut responses = vec![endless_response(); large];
+    responses.extend(vec![Queued::from(&response(200)); small]);
+    server.queue(responses);
     server
 }
 
@@ -321,7 +321,7 @@ impl<T: Clone> Slot<T> {
     #[track_caller]
     fn get(&self) -> T {
         let value = self.0.lock().unwrap().clone();
-        value.expect("the variable is set")
+        value.unwrap()
     }
 
     /// Sets it unless it is set: whether it did.

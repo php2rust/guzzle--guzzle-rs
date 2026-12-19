@@ -5,10 +5,11 @@
 use std::sync::Arc;
 
 use guzzle::handler::CurlHandler;
-use guzzle::handler::curl_factory::{CurlFactoryInterface as _, FactoryObject};
+use guzzle::handler::curl_factory::{CurlFactory, CurlFactoryInterface as _, FactoryObject};
+use guzzle::handler::curl_functions::{Capture, capture};
 use guzzle::php::callable;
 use guzzle_psr7::Request;
-use guzzle_psr7::fn_stream::FnStream;
+use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::pump_stream::PumpStream;
 use guzzle_psr7::utils::{stream_for, stream_to_value};
 use php_curl::constants::{
@@ -57,9 +58,9 @@ fn test_creates_curl_handle() {
 
     let easy = factory(3).create(&request, &options).unwrap();
 
-    let easy = easy.lock();
-    assert!(easy.handle.is_some());
-    assert!(Arc::ptr_eq(easy.sink.as_ref().unwrap(), &stream));
+    let sink = easy.lock().sink.clone().unwrap();
+    assert!(Arc::ptr_eq(&sink, &stream));
+    assert!(easy.lock().handle.is_some());
     assert_eq!(curl(CURLOPT_CUSTOMREQUEST), Some(Value::from("PUT")));
     assert_eq!(curl(CURLOPT_URL), Some(Value::from(URL)));
     // Sends via post fields when the request is small enough
@@ -162,7 +163,7 @@ fn test_stale_handle_cleanup_does_not_drop_captured_options() {
     let stale = stale_factory.create(&get(URL), &PhpArray::new()).unwrap();
     stale_factory.release(&stale).unwrap();
 
-    let factory = guzzle::handler::curl_factory::CurlFactory::new(1);
+    let factory = CurlFactory::new(1);
     let easy = factory.create(&get(URL), &PhpArray::new()).unwrap();
     assert!(curl(CURLOPT_HEADERFUNCTION).is_some());
     // The stale factory clears the callbacks on its idle handle
@@ -223,7 +224,7 @@ fn test_head_requests_never_probe_the_body_size() {
         let message = "The body must not be probed for HEAD requests.";
         Err(Thrown::new("RuntimeException", message, 0))
     };
-    let methods = guzzle_psr7::fn_stream::FnMethods::new().get_size(size);
+    let methods = FnMethods::new().get_size(size);
     let body: Stream = FnStream::decorate(&body, methods);
     let headers = strings(&[("Expect", "100-Continue")]);
     let request =
@@ -366,7 +367,7 @@ fn test_protocols_option_rejects_invalid_values(#[case] protocols: Value) {
 #[test]
 fn test_throws_when_curl_option_cannot_be_applied() {
     let factory = factory(3);
-    guzzle::handler::curl_functions::capture(guzzle::handler::curl_functions::Capture {
+    capture(Capture {
         setopt_fail: Some(CURLOPT_LOW_SPEED_LIMIT),
         ..Default::default()
     });

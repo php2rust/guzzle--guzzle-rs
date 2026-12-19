@@ -17,6 +17,7 @@ use guzzle_promises::exception::Throws;
 use guzzle_psr7::Request;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::no_seek_stream::NoSeekStream;
+use guzzle_psr7::utils::stream_for;
 use php_curl::constants::{
     CURLAUTH_ANY, CURLAUTH_DIGEST, CURLE_ABORTED_BY_CALLBACK, CURLE_TOO_MANY_REDIRECTS,
     CURLINFO_REDIRECT_TIME, CURLOPT_FOLLOWLOCATION, CURLOPT_HTTPAUTH, CURLOPT_MAXREDIRS,
@@ -32,8 +33,8 @@ use super::progress::call_progress;
 use super::{REQUEST_EXCEPTION, URL, curl, factory, finish, no_retry, raw, raw_options};
 use crate::server::Server;
 use crate::support::{
-    Calls, arr, expect_thrown, new_response, response, same_response, status, strings, throwable,
-    thrown_message, transfer_exception,
+    Calls, arr, expect_thrown, get, mock as mock_handler, new_response, response, same_response,
+    status, strings, throwable, thrown_message, transfer_exception,
 };
 
 const RESPONSE_EXCEPTION: &str = "GuzzleHttp\\Exception\\ResponseException";
@@ -44,7 +45,7 @@ pub(super) const FAILED_REWIND: i64 = 65;
 
 /// `Utils::streamFor($contents)`.
 pub(super) fn stream(contents: &str) -> Stream {
-    guzzle_psr7::utils::stream_for(contents.into(), &PhpArray::new()).unwrap()
+    stream_for(contents.into(), &PhpArray::new()).unwrap()
 }
 
 /// A stream that does not know its size.
@@ -242,7 +243,7 @@ fn test_stops_curl_resending_body_that_was_read_to_its_declared_length() {
 #[test]
 fn test_holds_the_easy_handle_out_of_the_pool_until_the_retry_is_dispatched() {
     let factory = factory(1);
-    let easy = easy_of(&factory, &crate::support::get(URL));
+    let easy = easy_of(&factory, &get(URL));
     let is_held = Cell::new(false);
     let retry = |_: &Request, _: &PhpArray| -> Throws<PromiseRef> {
         is_held.set(easy.lock().handle.is_some());
@@ -277,7 +278,7 @@ fn assert_three_attempts(errno: i64) {
         })
     };
     let queue = [attempt.clone(), attempt.clone(), attempt];
-    let mock = mock.get_or_init(|| crate::support::mock(&queue));
+    let mock = mock.get_or_init(|| mock_handler(&queue));
     let request = put(&[], unsized_stream("test", FnMethods::new()));
     let promise = mock
         .invoke(&request_value(request), &PhpArray::new())

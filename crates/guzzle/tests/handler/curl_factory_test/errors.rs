@@ -12,7 +12,7 @@ use guzzle_promises::exception::Throws;
 use guzzle_psr7::{Request, Response};
 use php_curl::constants::{
     CURLE_ABORTED_BY_CALLBACK, CURLE_GOT_NOTHING, CURLE_OPERATION_TIMEOUTED, CURLE_RECV_ERROR,
-    CURLE_WRITE_ERROR, CURLOPT_WRITEFUNCTION,
+    CURLE_WRITE_ERROR, CURLOPT_HEADERFUNCTION, CURLOPT_WRITEFUNCTION,
 };
 use php_value::{PhpArray, PhpString, Value};
 use psr_http_message::{MessageInterface as _, ResponseInterface as _};
@@ -22,8 +22,8 @@ use super::headers::receive;
 use super::{CurlFactory, URL, curl, factory, finish, no_retry};
 use crate::server::Server;
 use crate::support::{
-    Calls, arr, expect_thrown, get, previous_class, response, same_object, same_request,
-    same_response, thrown_message, transfer_exception,
+    Calls, arr, expect_thrown, get, new_request, previous_class, response, same_object,
+    same_request, same_response, thrown_message, transfer_exception,
 };
 
 const CONNECT: &str = "GuzzleHttp\\Exception\\ConnectException";
@@ -350,9 +350,8 @@ fn test_rejects_invalid_response_framing_before_on_headers(
     ]);
     let lines = [&["HTTP/1.1 200 OK\r\n"], headers].concat();
     let result = refuse_headers(&request, &options, &lines, |easy| {
-        let easy = easy.lock();
-        let failure = easy.failures.response_header.as_ref().unwrap();
-        let failure = transfer_exception(failure);
+        let failure = easy.lock().failures.response_header.clone().unwrap();
+        let failure = transfer_exception(&failure);
         assert_eq!(failure.class_name(), RESPONSE_TRANSFER);
         assert_eq!(failure.get_message(), &PhpString::from(expected));
     });
@@ -516,7 +515,7 @@ fn run_without_headers(request: &Request, body_bytes: i64) -> Throws<Value> {
         };
         Ok(Value::Int(line.as_bytes().len().try_into().unwrap()))
     });
-    let option = php_curl::constants::CURLOPT_HEADERFUNCTION;
+    let option = CURLOPT_HEADERFUNCTION;
     assert!(php_curl::curl_setopt(&handle, option, &count).unwrap());
     php_curl::curl_exec(&handle).unwrap();
     if body_bytes > 0 {
@@ -530,7 +529,7 @@ fn test_does_not_retry_when_headers_kept_from_the_header_callback_were_received(
     let server = Server::start();
     server.enqueue(&[response(204)]);
     let url = format!("http://127.0.0.1:{}/", server.port());
-    let request = crate::support::new_request("PUT", &url, &[], Some("test".into()));
+    let request = new_request("PUT", &url, &[], Some("test".into()));
     expect_thrown(run_without_headers(&request, 0), NETWORK, CUT_OFF);
 }
 

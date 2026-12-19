@@ -21,7 +21,7 @@ use php_curl::constants::{
     CURLOPT_USERPWD,
 };
 use php_value::{PhpArray, PhpString, Value};
-use psr_http_message::{MessageInterface as _, ResponseInterface as _};
+use psr_http_message::{MessageInterface as _, ResponseInterface};
 use rstest::rstest;
 
 use super::headers::receive;
@@ -72,7 +72,9 @@ fn received(options: &PhpArray, lines: &[&str]) -> EasyRef {
 /// The status of `$easy->response`.
 fn status_of(easy: &EasyRef) -> Option<i64> {
     let easy = easy.lock();
-    easy.response.as_ref().map(|r| r.get_status_code())
+    easy.response
+        .as_ref()
+        .map(ResponseInterface::get_status_code)
 }
 
 #[track_caller]
@@ -600,8 +602,8 @@ fn test_trailers_stay_empty_for_responses_without_trailer_fields() {
     let lines = ["HTTP/2 200 \r\n", "x-status: 12\r\n", "\r\n"];
     let easy = received(&on_trailers(&Calls::new()), &lines);
     assert_trailers(&easy, &[]);
-    let easy = easy.lock();
-    let line = easy.response.as_ref().unwrap().get_header_line(b"x-status");
+    let response = easy.lock().response.clone().unwrap();
+    let line = response.get_header_line(b"x-status");
     assert_eq!(line, PhpString::from("12"));
 }
 
@@ -784,12 +786,8 @@ fn test_does_not_retain_trailers_without_on_trailers_callback() {
     let easy = received(&PhpArray::new(), &lines);
     assert_trailers(&easy, &[]);
     assert_eq!(status_of(&easy), Some(200));
-    let easy = easy.lock();
-    let line = easy
-        .response
-        .as_ref()
-        .unwrap()
-        .get_header_line(b"Content-Type");
+    let response = easy.lock().response.clone().unwrap();
+    let line = response.get_header_line(b"Content-Type");
     assert_eq!(line, PhpString::from("text/plain"));
 }
 

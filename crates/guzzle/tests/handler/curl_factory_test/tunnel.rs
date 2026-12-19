@@ -65,15 +65,15 @@ fn compute_signature(version: &str, uri: &str, options: Vec<(i64, Value)>) -> Op
 }
 
 #[track_caller]
-fn assert_reuse_options(expected: Option<Value>) {
-    assert_eq!(curl(CURLOPT_FRESH_CONNECT), expected);
-    assert_eq!(curl(CURLOPT_FORBID_REUSE), expected);
+fn assert_reuse_options(expected: Option<&Value>) {
+    assert_eq!(curl(CURLOPT_FRESH_CONNECT).as_ref(), expected);
+    assert_eq!(curl(CURLOPT_FORBID_REUSE).as_ref(), expected);
 }
 
 /// The connection is neither an old one nor used again.
 #[track_caller]
 fn assert_fresh() {
-    assert_reuse_options(Some(Value::Bool(true)));
+    assert_reuse_options(Some(&Value::Bool(true)));
 }
 
 #[track_caller]
@@ -687,7 +687,7 @@ fn test_rejects_share_handle_state_with_mismatched_sharing_mode() {
 fn test_authenticated_https_proxy_reuse_options_can_be_set_on_fixed_curl_version() {
     let options = with_curl(PROXY_WITH_CREDENTIALS, reuse_options());
     create_on(&factory(3), "8.20.0", HTTPS, &options).unwrap();
-    assert_reuse_options(Some(Value::Bool(false)));
+    assert_reuse_options(Some(&Value::Bool(false)));
 }
 
 /// Two values of an option of the proxy's TLS give two signatures.

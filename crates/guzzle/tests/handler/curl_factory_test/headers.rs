@@ -5,6 +5,7 @@
 use guzzle::handler::curl_factory::internals::{normalize_header_lines, tunnel_signature};
 use guzzle::handler::easy_handle::EasyRef;
 use guzzle::php;
+use guzzle_psr7::utils::try_fopen;
 use php_curl::constants::{
     CURLOPT_HEADERFUNCTION, CURLOPT_HTTPHEADER, CURLOPT_PROXY, CURLOPT_PROXYHEADER,
 };
@@ -112,7 +113,7 @@ fn test_rejects_invalid_curl_header_entries(#[case] entry: Value) {
 #[test]
 fn test_rejects_resource_curl_header_entries() {
     let file = TempFile::new();
-    let resource = guzzle_psr7::utils::try_fopen(file.name(), b"r").unwrap();
+    let resource = try_fopen(file.name(), b"r").unwrap();
     assert_entry_rejected(CURLOPT_HTTPHEADER, Value::Resource(resource), NOT_A_STRING);
 }
 

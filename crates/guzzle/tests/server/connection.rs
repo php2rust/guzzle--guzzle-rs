@@ -276,6 +276,9 @@ impl Connection {
                         break;
                     }
                 }
+                Part::UntilClosed => {
+                    self.wait(REQUEST)?;
+                }
             }
         }
         Ok(Next::Close)

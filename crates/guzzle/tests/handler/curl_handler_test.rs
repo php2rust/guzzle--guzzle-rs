@@ -30,18 +30,18 @@ use crate::support::{
 const REQUEST_EXCEPTION: &str = "GuzzleHttp\\Exception\\RequestException";
 const INVALID_ARGUMENT: &str = "GuzzleHttp\\Exception\\InvalidArgumentException";
 
-fn handler(options: PhpArray) -> Arc<CurlHandler> {
-    CurlHandler::new(&options).unwrap()
+fn handler(options: &PhpArray) -> Arc<CurlHandler> {
+    CurlHandler::new(options).unwrap()
 }
 
 fn default_handler() -> Arc<CurlHandler> {
-    handler(PhpArray::new())
+    handler(&PhpArray::new())
 }
 
 /// `new CurlHandler($options)` throws.
 #[track_caller]
-fn assert_rejected(options: PhpArray, message: &str) {
-    expect_thrown(CurlHandler::new(&options), INVALID_ARGUMENT, message);
+fn assert_rejected(options: &PhpArray, message: &str) {
+    expect_thrown(CurlHandler::new(options), INVALID_ARGUMENT, message);
 }
 
 /// A server with an answer to one request.
@@ -75,7 +75,7 @@ fn custom_factory() -> Value {
 fn assert_multiplex_none_is_allowed(options: PhpArray, version: &[u8]) {
     let server = server();
     let none = arr([("multiplex", Value::from(multiplexing::NONE))]);
-    let response = run(&handler(options), &request(&server, version), &none);
+    let response = run(&handler(&options), &request(&server, version), &none);
     assert_eq!(status(&response.unwrap()), 200);
 }
 
@@ -150,7 +150,7 @@ impl PhpObject for StrictReadableResourceStreamFactory {
         }
         self.calls.fetch_add(1, Ordering::Relaxed);
         let stream = HttpFactory::new().create_stream_from_resource(resource.clone());
-        Some(stream.map(|stream| stream_to_value(stream)))
+        Some(stream.map(stream_to_value))
     }
 }
 
@@ -211,7 +211,7 @@ fn test_reuses_handles() {
     4
 )]
 fn test_max_idle_handles_controls_retention(#[case] options: PhpArray, #[case] expected: usize) {
-    let handler = handler(options);
+    let handler = handler(&options);
     let factory = handler.own_factory().unwrap();
     let request = get("http://127.0.0.1:8126/");
     let handles: Vec<_> = (0..=expected)
@@ -237,7 +237,7 @@ fn test_close_prevents_reuse() {
 #[test]
 fn test_rejects_unknown_constructor_option() {
     assert_rejected(
-        arr([("unknown", Value::Bool(true))]),
+        &arr([("unknown", Value::Bool(true))]),
         "Invalid CurlHandler constructor option \"unknown\".",
     );
 }
@@ -248,7 +248,7 @@ fn test_rejects_unknown_constructor_option() {
 #[case::string(Value::from("1"))]
 fn test_rejects_invalid_max_idle_handles(#[case] value: Value) {
     assert_rejected(
-        arr([("max_idle_handles", value)]),
+        &arr([("max_idle_handles", value)]),
         "max_idle_handles must be a non-negative integer.",
     );
 }
@@ -292,7 +292,7 @@ impl CurlFactoryInterface for UnusedFactory {
 fn with_unused_factory() -> (Arc<UnusedFactory>, Arc<CurlHandler>) {
     let factory = Arc::new(UnusedFactory::default());
     let value = FactoryObject::value(Arc::<UnusedFactory>::clone(&factory));
-    (factory, handler(arr([("handle_factory", value)])))
+    (factory, handler(&arr([("handle_factory", value)])))
 }
 
 /// The trait has no `close()`, so the handler cannot call it: the factory
@@ -320,7 +320,7 @@ fn test_does_sleep() {
 fn assert_share_is_applied(sharing: &str) {
     capture(Capture::default());
     let server = server();
-    let handler = handler(strings(&[("transport_sharing", sharing)]));
+    let handler = handler(&strings(&[("transport_sharing", sharing)]));
     run(&handler, &get(&url(&server)), &PhpArray::new()).unwrap();
 
     let captured = captured();
@@ -343,7 +343,7 @@ fn test_persistent_prefer_transport_sharing_option_applies_curl_share() {
 #[test]
 fn test_transport_sharing_passes_share_state_to_factory() {
     let sharing = transport_sharing::HANDLER_PREFER;
-    let handler = handler(strings(&[("transport_sharing", sharing)]));
+    let handler = handler(&strings(&[("transport_sharing", sharing)]));
     assert!(!handler.own_factory().unwrap().has_opaque_share());
 }
 
@@ -356,7 +356,7 @@ fn with_custom_factory(name: &str, value: Value) -> PhpArray {
 #[case::handler_prefer(transport_sharing::HANDLER_PREFER)]
 #[case::persistent_prefer(transport_sharing::PERSISTENT_PREFER)]
 fn test_preferred_transport_sharing_can_be_used_with_custom_factory(#[case] sharing: &str) {
-    let handler = handler(with_custom_factory("transport_sharing", sharing.into()));
+    let handler = handler(&with_custom_factory("transport_sharing", sharing.into()));
     assert_eq!(handler.class(), CurlHandler::CLASS);
 }
 
@@ -375,14 +375,14 @@ fn test_required_transport_sharing_cannot_be_used_with_custom_factory(#[case] sh
 #[test]
 fn test_disabled_transport_sharing_can_be_used_with_custom_factory() {
     let none = Value::from(transport_sharing::NONE);
-    let handler = handler(with_custom_factory("transport_sharing", none));
+    let handler = handler(&with_custom_factory("transport_sharing", none));
     assert_eq!(handler.class(), CurlHandler::CLASS);
 }
 
 #[test]
 fn test_max_idle_handles_cannot_be_used_with_custom_factory() {
     assert_rejected(
-        with_custom_factory("max_idle_handles", Value::Int(4)),
+        &with_custom_factory("max_idle_handles", Value::Int(4)),
         "The \"max_idle_handles\" CurlHandler option cannot be combined with a custom \
          \"handle_factory\". Configure idle handle retention on the factory instead.",
     );
@@ -390,14 +390,14 @@ fn test_max_idle_handles_cannot_be_used_with_custom_factory() {
 
 #[test]
 fn test_null_max_idle_handles_can_be_used_with_custom_factory() {
-    let handler = handler(with_custom_factory("max_idle_handles", Value::Null));
+    let handler = handler(&with_custom_factory("max_idle_handles", Value::Null));
     assert_eq!(handler.class(), CurlHandler::CLASS);
 }
 
 #[test]
 fn test_close_releases_share_handle_state() {
     let sharing = transport_sharing::HANDLER_PREFER;
-    let handler = handler(strings(&[("transport_sharing", sharing)]));
+    let handler = handler(&strings(&[("transport_sharing", sharing)]));
     assert!(handler.share_handle_state().is_some());
     handler.close().unwrap();
     assert!(handler.share_handle_state().is_none());

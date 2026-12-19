@@ -177,7 +177,7 @@ struct Noted {
 #[track_caller]
 fn assert_rejected(
     request: &Request,
-    noted: Noted,
+    noted: &Noted,
     fail: impl FnOnce(&mut Failures, Value),
     message: &str,
 ) {
@@ -188,7 +188,7 @@ fn assert_rejected(
     let framed = {
         let mut easy = easy.lock();
         easy.errno = noted.errno;
-        easy.response = noted.response.clone();
+        easy.response.clone_from(&noted.response);
         fail(&mut easy.failures, noted.previous.clone());
         easy.request.clone()
     };
@@ -233,8 +233,8 @@ fn payload() -> Request {
     put(&[], stream("payload"))
 }
 
-fn early() -> Option<Response> {
-    Some(response_with_body(200, "early"))
+fn early() -> Response {
+    response_with_body(200, "early")
 }
 
 fn read_timeout(response: Option<Response>) -> Noted {
@@ -259,13 +259,18 @@ const READ_TIMED_OUT: &str = "Timed out while reading the request body";
 #[test]
 fn test_streaming_request_body_read_psr7_timeout_rejects_as_request_exception_without_response() {
     let fail = |failures: &mut Failures, e| failures.body_read_timeout = Some(e);
-    assert_rejected(&payload(), read_timeout(None), fail, READ_TIMED_OUT);
+    assert_rejected(&payload(), &read_timeout(None), fail, READ_TIMED_OUT);
 }
 
 #[test]
 fn test_streaming_request_body_read_psr7_timeout_rejects_as_response_exception_with_response() {
     let fail = |failures: &mut Failures, e| failures.body_read_timeout = Some(e);
-    assert_rejected(&payload(), read_timeout(early()), fail, READ_TIMED_OUT);
+    assert_rejected(
+        &payload(),
+        &read_timeout(Some(early())),
+        fail,
+        READ_TIMED_OUT,
+    );
 }
 
 #[test]
@@ -273,14 +278,14 @@ fn test_request_body_read_failure_rejects_as_request_exception_without_response_
 {
     let noted = without_errno(None, "Exception", "boom while reading");
     let fail = |failures: &mut Failures, e| failures.body_read = Some(e);
-    assert_rejected(&payload(), noted, fail, "boom while reading");
+    assert_rejected(&payload(), &noted, fail, "boom while reading");
 }
 
 #[test]
 fn test_request_body_read_failure_rejects_as_response_exception_with_response_and_errno_zero() {
-    let noted = without_errno(early(), "Exception", "boom while reading");
+    let noted = without_errno(Some(early()), "Exception", "boom while reading");
     let fail = |failures: &mut Failures, e| failures.body_read = Some(e);
-    assert_rejected(&payload(), noted, fail, "boom while reading");
+    assert_rejected(&payload(), &noted, fail, "boom while reading");
 }
 
 #[test]
@@ -292,14 +297,14 @@ fn test_sink_write_psr7_timeout_rejects_as_request_exception_without_response() 
     };
     let fail = |failures: &mut Failures, e| failures.sink_write_timeout = Some(e);
     let message = "Timed out while writing the response body";
-    assert_rejected(&get(URL), noted, fail, message);
+    assert_rejected(&get(URL), &noted, fail, message);
 }
 
 #[test]
 fn test_generic_sink_write_failure_without_response_rejects_as_request_exception_without_retry() {
     let noted = without_errno(None, "RuntimeException", "sink failed");
     let fail = |failures: &mut Failures, e| failures.sink_write = Some(e);
-    assert_rejected(&get(URL), noted, fail, "sink failed");
+    assert_rejected(&get(URL), &noted, fail, "sink failed");
 }
 
 #[test]
@@ -307,7 +312,7 @@ fn test_generic_sink_write_failure_with_response_rejects_without_retry_when_errn
     let response = Some(response_with_body(200, "abc"));
     let noted = without_errno(response, "RuntimeException", "sink failed");
     let fail = |failures: &mut Failures, e| failures.sink_write = Some(e);
-    assert_rejected(&get(URL), noted, fail, "sink failed");
+    assert_rejected(&get(URL), &noted, fail, "sink failed");
 }
 
 /// `['curl' => ['body_as_string' => true]]`.

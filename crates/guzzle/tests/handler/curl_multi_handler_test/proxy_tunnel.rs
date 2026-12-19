@@ -79,8 +79,8 @@ fn assert_owner(handler: &Handler, expected: &str) {
 /// `activeProxyTunnelSignatures`, each as often as its count says.
 #[track_caller]
 fn assert_active(handler: &Handler, expected: &[&str]) {
-    let state = handler.state();
-    let active: Vec<_> = state
+    let active: Vec<_> = handler
+        .state()
         .active_tunnels
         .values()
         .map(ToString::to_string)
@@ -161,7 +161,7 @@ fn test_fails_closed_when_connection_cap_cannot_be_reapplied_after_proxy_tunnel_
     change_capture(|capture| capture.multi_setopt_fail = Some(CURLMOPT_MAX_HOST_CONNECTIONS));
     let message = "Unable to apply the cURL multi option CURLMOPT_MAX_HOST_CONNECTIONS";
     let thrown = expect_thrown(handler.multi_handle(), INVALID_ARGUMENT, message);
-    let message = thrown_message(&thrown).to_string();
+    let message = thrown_message(&thrown);
     assert!(
         message.contains("rejected by the runtime libcurl"),
         "{message}"
