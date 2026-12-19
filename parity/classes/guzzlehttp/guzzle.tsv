@@ -61,12 +61,12 @@ src/Handler/UriDiagnostic.php	UriDiagnostic	45	ported	crates/guzzle/src/handler/
 src/HandlerStack.php	HandlerStack	145	ported	crates/guzzle/src/handler_stack.rs
 src/HostIdentity.php	HostIdentity	132	ported	crates/guzzle/src/host_identity.rs
 src/Idn.php	Idn	86	ported	crates/guzzle/src/idn.rs
-src/MessageFormatter.php	MessageFormatter	135	pending	
-src/MessageFormatterInterface.php	MessageFormatterInterface	8	pending	
+src/MessageFormatter.php	MessageFormatter	135	ported	crates/guzzle/src/message_formatter.rs
+src/MessageFormatterInterface.php	MessageFormatterInterface	8	ported	crates/guzzle/src/message_formatter.rs
 src/Middleware.php	Middleware	214	ported	crates/guzzle/src/middleware.rs
-src/Multiplexing.php	Multiplexing	13	pending	
+src/Multiplexing.php	Multiplexing	13	ported	crates/guzzle/src/multiplexing.rs
 src/NonSerializableTrait.php	NonSerializableTrait	13	pending	
-src/Pool.php	Pool	142	pending	
+src/Pool.php	Pool	142	ported	crates/guzzle/src/pool.rs
 src/PrepareBodyMiddleware.php	PrepareBodyMiddleware	73	ported	crates/guzzle/src/prepare_body_middleware.rs
 src/ProxyOptions.php	ProxyOptions	402	ported	crates/guzzle/src/proxy_options.rs
 src/ProxySelection.php	ProxySelection	50	ported	crates/guzzle/src/proxy_selection.rs
@@ -74,5 +74,5 @@ src/RedirectMiddleware.php	RedirectMiddleware	263	ported	crates/guzzle/src/redir
 src/RequestOptions.php	RequestOptions	57	ported	crates/guzzle/src/request_options.rs
 src/RetryMiddleware.php	RetryMiddleware	84	ported	crates/guzzle/src/retry_middleware.rs
 src/TransferStats.php	TransferStats	58	ported	crates/guzzle/src/transfer_stats.rs
-src/TransportSharing.php	TransportSharing	13	pending	
+src/TransportSharing.php	TransportSharing	13	ported	crates/guzzle/src/transport_sharing.rs
 src/Utils.php	Utils	197	ported	crates/guzzle/src/utils.rs
