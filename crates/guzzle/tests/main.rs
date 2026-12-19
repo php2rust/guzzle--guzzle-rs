@@ -10,6 +10,7 @@
 
 mod body_streams;
 mod foreign_uri;
+mod server;
 mod support;
 
 mod auth;
@@ -29,5 +30,6 @@ mod prepare_body_middleware_test;
 mod proxy_options_test;
 mod redirect_middleware_test;
 mod retry_middleware_test;
+mod server_test;
 mod transfer_stats_test;
 mod utils_test;

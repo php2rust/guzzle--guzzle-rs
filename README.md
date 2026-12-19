@@ -111,5 +111,10 @@ It reuses `dev_check.py full`, which runs the same with
 the pinned toolchain's `cargo fmt`. Every check runs even after a
 failure; the failures are listed at the end.
 
+The handler tests run against an HTTP server in Rust (`tests/server`) in
+place of upstream's node.js script (guzzlehttp/test-server), each on its own
+port. `server_test` compares its answers with those of the real script,
+recorded with node 24.
+
 Not affiliated with or endorsed by the Guzzle project. See LICENSE and LICENSE-UPSTREAM for copyright and license notices.
 
