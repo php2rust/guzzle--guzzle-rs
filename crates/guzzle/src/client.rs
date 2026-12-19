@@ -31,14 +31,12 @@ use symfony_deprecation_contracts::trigger_deprecation;
 
 use crate::cookie::CookieJar;
 use crate::exception::{TransferClass, TransferException, invalid_argument};
-use crate::handler::header_processor::trim;
 use crate::handler_stack::HandlerStack;
 use crate::php::{
     self, as_uri, empty, from_thrown, get, is_callable, isset, request_value, to_thrown,
 };
 use crate::redirect_middleware::{self, check_factory};
-use crate::stand_ins::getenv;
-use crate::{idn, option_types, request_options, utils};
+use crate::{env, idn, option_types, proxy_options, request_options, utils};
 
 /// `GuzzleHttp\Client`.
 #[derive(Clone)]
@@ -300,28 +298,22 @@ fn check_psr_factory(options: &PhpArray, option: &str, interface: &str) -> Throw
 
 /// The `proxy` default, from the `HTTP_PROXY`, `HTTPS_PROXY` and
 /// `NO_PROXY` environment variables.
-fn proxy_defaults() -> PhpArray {
+fn proxy_defaults() -> Throws<PhpArray> {
     let mut proxy = PhpArray::new();
     for (scheme, name) in [("http", "HTTP_PROXY"), ("https", "HTTPS_PROXY")] {
-        if let Some(value) = getenv(name).map(Value::String)
+        if let Some(value) = env::get(name).map(Value::String)
             && value.is_truthy()
         {
             proxy.insert(scheme, value);
         }
     }
-    if let Some(no_proxy) = getenv("NO_PROXY") {
-        let areas: Vec<Value> = no_proxy
-            .as_bytes()
-            .split(|b| b.is_ascii_whitespace() || *b == b',' || *b == 0x0b)
-            .map(|area| trim(area, b" \n\r\t\0\x0B"))
-            .filter(|area| !area.is_empty())
-            .map(|area| Value::String(PhpString::from(area)))
-            .collect();
-        if !areas.is_empty() {
-            proxy.insert("no", Value::Array(PhpArray::list(areas)));
+    if let Some(no_proxy) = env::get("NO_PROXY") {
+        let no_proxy = proxy_options::normalize_no_proxy(&Value::String(no_proxy))?;
+        if !no_proxy.is_empty() {
+            proxy.insert("no", Value::Array(no_proxy));
         }
     }
-    proxy
+    Ok(proxy)
 }
 
 /// `configureDefaults($config)`.
@@ -340,7 +332,7 @@ fn configure_defaults(mut config: PhpArray) -> Throws<PhpArray> {
         "protocols",
         Value::Array(PhpArray::list([Value::from("http"), Value::from("https")])),
     );
-    let proxy = proxy_defaults();
+    let proxy = proxy_defaults()?;
     if !proxy.is_empty() {
         defaults.insert("proxy", Value::Array(proxy));
     }

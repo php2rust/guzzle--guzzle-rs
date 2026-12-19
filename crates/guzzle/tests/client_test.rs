@@ -3,8 +3,6 @@
 //! No transport is ported yet: a test that only looks at the configuration
 //! of a client made without a handler gives it a `MockHandler`.
 
-use std::env;
-use std::process::Command;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -17,15 +15,15 @@ use guzzle_promises::State;
 use guzzle_psr7::multipart_stream::MultipartStream;
 use guzzle_psr7::utils::{StreamSource, stream_for, stream_to_value, try_fopen};
 use guzzle_psr7::{Request, Uri, uri_resolver};
-use php_value::object::StdClass;
 use php_value::{Key, PhpArray, PhpString, Value, json};
 use psr_http_message::{MessageInterface, RequestInterface};
 use rstest::rstest;
 use symfony_deprecation_contracts::collect;
 
 use crate::support::{
-    arr, expect_thrown, get, header_line, list, mock, new_request, previous_class, res, res_with,
-    same_object, status, strings, throwable, thrown_message, uri_of,
+    Environment, arr, expect_thrown, get, header_line, list, mock, new_request, previous_class,
+    res, res_with, same_object, status, std_class, strings, throwable, thrown_message, uri_of,
+    with_environments,
 };
 
 const URI: &str = "http://foo.com";
@@ -49,11 +47,6 @@ fn map(key: &str, value: Value) -> Value {
 
 fn items<const N: usize>(values: [Value; N]) -> Value {
     Value::Array(PhpArray::list(values))
-}
-
-/// `new \stdClass()`.
-fn std_class() -> Value {
-    StdClass::object(PhpArray::new())
 }
 
 /// `new Client(['handler' => new MockHandler([new Response(), ...])])` with
@@ -1272,7 +1265,7 @@ fn test_preserves_existing_multipart_content_type_header() {
 }
 
 /// The proxy variables, the JSON of `getConfig()['proxy']`.
-const PROXY_ENVIRONMENTS: [(&[(&str, &str)], &str); 6] = [
+const PROXY_ENVIRONMENTS: [(Environment<'_>, &str); 6] = [
     (&[], "null"),
     (&[("HTTP_PROXY", "127.0.0.1")], r#"{"http":"127.0.0.1"}"#),
     (
@@ -1305,43 +1298,26 @@ const PROXY_ENVIRONMENTS: [(&[(&str, &str)], &str); 6] = [
     ),
 ];
 
-/// `putenv()` is unsafe in Rust: the test runs itself once per environment
-/// instead.
 #[test]
 fn test_uses_proxy_environment_variables() {
-    const EXPECTED: &str = "GUZZLE_TEST_EXPECTED_PROXY";
-    if let Ok(expected) = env::var(EXPECTED) {
-        let client = new_client([]).unwrap();
-        let has_proxy = config(&client).contains_key(&Key::from("proxy"));
-        assert_eq!(has_proxy, expected != "null");
-        let proxy = client.get_config(Some("proxy"));
-        let Ok(json::Encoded {
-            json: Some(proxy), ..
-        }) = json::encode(&proxy, 0, 512)
-        else {
-            panic!("not encoded");
-        };
-        assert_eq!(proxy, expected);
-        return;
-    }
-    for (variables, expected) in PROXY_ENVIRONMENTS {
-        let mut command = Command::new(env::current_exe().unwrap());
-        command.args([
-            "client_test::test_uses_proxy_environment_variables",
-            "--exact",
-        ]);
-        for name in ["HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY"] {
-            command.env_remove(name);
-        }
-        let output = command
-            .envs(variables.iter().copied())
-            .env(EXPECTED, expected)
-            .output()
-            .unwrap();
-        let text = String::from_utf8_lossy(&output.stdout);
-        assert!(output.status.success(), "{expected}: {text}");
-        assert!(text.contains("1 passed"), "{text}");
-    }
+    with_environments(
+        "client_test::test_uses_proxy_environment_variables",
+        &["HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY"],
+        &PROXY_ENVIRONMENTS,
+        |expected| {
+            let client = new_client([]).unwrap();
+            let has_proxy = config(&client).contains_key(&Key::from("proxy"));
+            assert_eq!(has_proxy, *expected != "null");
+            let proxy = client.get_config(Some("proxy"));
+            let Ok(json::Encoded {
+                json: Some(proxy), ..
+            }) = json::encode(&proxy, 0, 512)
+            else {
+                panic!("not encoded");
+            };
+            assert_eq!(proxy, *expected);
+        },
+    );
 }
 
 #[test]
