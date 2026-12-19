@@ -32,7 +32,7 @@ struct State {
 }
 
 /// `GuzzleHttp\Handler\MockHandler`: share it as an `Arc` and as a PHP
-/// value ([`MockHandler::to_value`]), as PHP code shares the object.
+/// value (`Value::new_object`), as PHP code shares the object.
 pub struct MockHandler {
     state: Mutex<State>,
     on_fulfilled: Option<Value>,

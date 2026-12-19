@@ -4,6 +4,7 @@
 
 use std::sync::Mutex;
 
+use guzzle_promises::exception::Throws;
 use guzzle_psr7::exception::TIMEOUT_EXCEPTION;
 use guzzle_psr7::utils::caseless_equals;
 use php_curl::constants::{
@@ -67,7 +68,7 @@ pub fn read_body(easy: &EasyRef, body: Stream, content_length: Option<i64>) -> V
     callable(move |arguments| {
         let length = arguments.get(2).and_then(as_int).unwrap_or_default();
         let mut upload = lock(&upload);
-        let started = easy.with(|easy| {
+        let started: Option<Throws<_>> = easy.with(|easy| {
             easy.body_rewind_pending = true;
             let attempt = redirect_time(easy)?;
             // libcurl 8.7.0 to 8.13.0 go on with a body they could not
