@@ -8,6 +8,7 @@
     reason = "PHP objects and PSR-7 URIs and streams are Arc handles: the tests compare them"
 )]
 
+mod body_streams;
 mod foreign_uri;
 mod support;
 
