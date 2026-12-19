@@ -2,11 +2,15 @@
 //!
 //! Upstream: guzzlehttp/guzzle src/Handler/Clock.php
 
-use crate::stand_ins::{hrtime, usleep};
+use php_value::clock::hrtime;
+
+use crate::stand_ins::usleep;
 
 /// `Clock::now()`: monotonic seconds.
 pub fn now() -> f64 {
-    hrtime()
+    #[expect(clippy::cast_precision_loss, reason = "hrtime(true) / 1e9 is a float")]
+    let nanoseconds = hrtime() as f64;
+    nanoseconds / 1e9
 }
 
 /// `Clock::sleep($microseconds)`; nothing for zero or less.

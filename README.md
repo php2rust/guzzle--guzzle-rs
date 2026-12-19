@@ -25,8 +25,8 @@ An unofficial Rust port of [guzzlehttp/guzzle](https://github.com/guzzle/guzzle)
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| guzzlehttp/guzzle | 2017 | 689 | 0 | 1328 |
-| **Total** | 2017 | 689 | 0 | 1328 |
+| guzzlehttp/guzzle | 2017 | 1422 | 0 | 595 |
+| **Total** | 2017 | 1422 | 0 | 595 |
 
 The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
 
@@ -35,7 +35,7 @@ The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
   and `TransferStats`;
 - `Client` and its request options, with the handler given in the
   configuration;
-- `HandlerStack`, `Middleware` (all but `log()`) and the prepare body,
+- `HandlerStack`, `Middleware` and the prepare body,
   redirect, retry and auth (Basic and Digest) middleware;
 - `MockHandler`, the cookie jars, and `HeaderProcessor`, `RequestFraming`
   and `Clock`;
@@ -45,11 +45,12 @@ The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
 - `Pool`, `MessageFormatter`, `Idn` and `Utils`;
 - the streams of response bodies: `ChunkedBodyStream`,
   `DeadlineSourceStream`, `DeclaredLengthStream`, `EncodedBodyStream`,
-  `InflateBodyStream`, `TransportStream` and `TransferByteCounter`.
+  `InflateBodyStream`, `TransportStream` and `TransferByteCounter`;
+- the cURL transport over compatibility-tools' `php2rust-curl`:
+  `CurlFactory`, `CurlHandler`, `CurlMultiHandler`, `CurlShareHandleState`,
+  `CurlVersion`, `EasyHandle`, `TlsVersion`, `TlsGroups` and `Timeout`.
 
-Pending: the transports (`CurlHandler`, `CurlMultiHandler`,
-`StreamHandler`) and their helpers, and `Middleware::log()`, which needs
-the psr/log port to pin the same compatibility-tools revision.
+Pending: `StreamHandler` and the choice of the default handler.
 
 ### Contract
 
@@ -64,16 +65,22 @@ the psr/log port to pin the same compatibility-tools revision.
 
 ### Known differences
 
-- `new Client()` without a `handler` throws: no transport is ported yet.
-  `Utils::setDefaultHandlerFactory()` can supply one.
+- `new Client()` without a `handler` throws: the choice of the default
+  handler is not ported yet. Give a handler, or a factory for it with
+  `Utils::setDefaultHandlerFactory()`.
+- NTLM needs a build setting in the root workspace of the application, as in
+  this repository's `.cargo/config.toml`; see the README of `php2rust-curl`.
+- As on PHP 8.4, there are no persistent cURL share handles.
+- A `CurlMultiHandler` that is dropped while promises of its transfers are
+  still in use lives until they are gone.
+- `Middleware::log()` gives the logger text: bytes of the message that are
+  not UTF-8 become U+FFFD.
 - The PSR-17 factory options accept no object yet, as guzzle-psr7 has no
   factories as PHP objects: its `HttpFactory` is always used, another
   factory throws a `LogicException`, and `getConfig()` does not list the
   default factories.
-- `idn_conversion` uses the `idna` crate for ext-intl's `idn_to_ascii()`.
-  The message of a failure names no `IDNA_ERROR_*`, and the bidi and
-  joiner rules are always checked (in PHP with `IDNA_CHECK_BIDI` and
-  `IDNA_CHECK_CONTEXTJ`).
+- `idn_conversion` uses php2rust-intl's `idn_to_ascii()`, whose README
+  names its few differences from ICU 72.1.
 - An exception that a callable of a `Pool` throws arrives as a copy of the
   object, without its request and response.
 - A `MultipartStream` given as the body gets no `Content-Type`; the

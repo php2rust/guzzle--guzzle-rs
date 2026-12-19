@@ -4,20 +4,22 @@
 //!
 //! Upstream: guzzlehttp/guzzle src/Auth/DigestAuth.php src/Auth/DigestChallenge.php
 
+use guzzle_promises::exception::Throws;
 use guzzle_psr7::utils::{ascii_to_lower, ascii_to_upper, caseless_equals};
+use php_hash::Output;
 use php_value::PhpString;
 use psr_http_message::{RequestInterface, ResponseInterface};
 
 use crate::handler::header_processor::trim;
-use crate::stand_ins::{self, HashAlgorithm};
+use crate::php::from_thrown;
 
 /// An entry of `DigestAuth::ALGORITHMS`, with its name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Algorithm {
     /// The upper-case name, such as `MD5-SESS`.
     pub name: &'static str,
-    /// The hash function.
-    hash: HashAlgorithm,
+    /// The name for `hash()`.
+    hash: &'static str,
     /// A `-sess` variant.
     pub sess: bool,
     /// The preference: the highest wins.
@@ -29,42 +31,42 @@ pub struct Algorithm {
 const ALGORITHMS: [Algorithm; 6] = [
     Algorithm {
         name: "MD5",
-        hash: HashAlgorithm::Md5,
+        hash: "md5",
         sess: false,
         rank: 10,
         header: "MD5",
     },
     Algorithm {
         name: "MD5-SESS",
-        hash: HashAlgorithm::Md5,
+        hash: "md5",
         sess: true,
         rank: 11,
         header: "MD5-sess",
     },
     Algorithm {
         name: "SHA-256",
-        hash: HashAlgorithm::Sha256,
+        hash: "sha256",
         sess: false,
         rank: 20,
         header: "SHA-256",
     },
     Algorithm {
         name: "SHA-256-SESS",
-        hash: HashAlgorithm::Sha256,
+        hash: "sha256",
         sess: true,
         rank: 21,
         header: "SHA-256-sess",
     },
     Algorithm {
         name: "SHA-512-256",
-        hash: HashAlgorithm::Sha512_256,
+        hash: "sha512/256",
         sess: false,
         rank: 30,
         header: "SHA-512-256",
     },
     Algorithm {
         name: "SHA-512-256-SESS",
-        hash: HashAlgorithm::Sha512_256,
+        hash: "sha512/256",
         sess: true,
         rank: 31,
         header: "SHA-512-256-sess",
@@ -157,9 +159,9 @@ pub fn authorization_header(
     password: &[u8],
     cnonce: &[u8],
     nc: &[u8],
-) -> Option<PhpString> {
+) -> Throws<Option<PhpString>> {
     if challenge.algorithm.sess && challenge.qop.is_none() {
-        return None;
+        return Ok(None);
     }
     let target = request.get_request_target();
     let uri = if target.as_bytes().is_empty() {
@@ -175,41 +177,45 @@ pub fn authorization_header(
         cnonce,
     ];
     if !checked.iter().all(|v| is_header_safe(v)) {
-        return None;
+        return Ok(None);
     }
     if challenge
         .opaque
         .as_ref()
         .is_some_and(|o| !is_header_safe(o.as_bytes()))
     {
-        return None;
+        return Ok(None);
     }
     if challenge.qop.is_some() && !is_nonce_count(nc) {
-        return None;
+        return Ok(None);
     }
-    let hash = |data: &[u8]| stand_ins::hash(challenge.algorithm.hash, data);
+    let hash = |data: &[u8]| {
+        let algorithm = challenge.algorithm.hash.as_bytes();
+        php_hash::hash(algorithm, data, Output::Hex).map_err(from_thrown)
+    };
     let join = |parts: &[&[u8]]| parts.join(b":".as_slice());
-    let mut ha1 = hash(&join(&[username, challenge.realm.as_bytes(), password]));
+    let mut ha1 = hash(&join(&[username, challenge.realm.as_bytes(), password]))?;
     if challenge.algorithm.sess {
-        ha1 = hash(&join(&[&ha1, challenge.nonce.as_bytes(), cnonce]));
+        ha1 = hash(&join(&[ha1.as_bytes(), challenge.nonce.as_bytes(), cnonce]))?;
     }
-    let ha2 = hash(&join(&[request.get_method().as_bytes(), uri]));
+    let ha2 = hash(&join(&[request.get_method().as_bytes(), uri]))?;
+    let (ha1, ha2) = (ha1.as_bytes(), ha2.as_bytes());
     let nonce = challenge.nonce.as_bytes();
     let response = hash(&challenge.qop.as_ref().map_or_else(
-        || join(&[&ha1, nonce, &ha2]),
-        |qop| join(&[&ha1, nonce, nc, cnonce, qop.as_bytes(), &ha2]),
-    ));
+        || join(&[ha1, nonce, ha2]),
+        |qop| join(&[ha1, nonce, nc, cnonce, qop.as_bytes(), ha2]),
+    ))?;
     let header_username = if challenge.userhash {
-        hash(&join(&[username, challenge.realm.as_bytes()]))
+        hash(&join(&[username, challenge.realm.as_bytes()]))?
     } else {
-        username.to_vec()
+        PhpString::from(username)
     };
     let mut parts: Vec<Vec<u8>> = vec![
-        [b"username=".as_slice(), &quote(&header_username)].concat(),
+        [b"username=".as_slice(), &quote(header_username.as_bytes())].concat(),
         [b"realm=".as_slice(), &quote(challenge.realm.as_bytes())].concat(),
         [b"nonce=".as_slice(), &quote(challenge.nonce.as_bytes())].concat(),
         [b"uri=".as_slice(), &quote(uri)].concat(),
-        [b"response=".as_slice(), &quote(&response)].concat(),
+        [b"response=".as_slice(), &quote(response.as_bytes())].concat(),
         [
             b"algorithm=".as_slice(),
             challenge.algorithm.header.as_bytes(),
@@ -227,9 +233,9 @@ pub fn authorization_header(
     if challenge.userhash {
         parts.push(b"userhash=true".to_vec());
     }
-    Some(PhpString::from(
+    Ok(Some(PhpString::from(
         [b"Digest ".as_slice(), &parts.join(b", ".as_slice())].concat(),
-    ))
+    )))
 }
 
 /// `DigestAuth::parseAuthenticateHeader($header)`: the challenges of a

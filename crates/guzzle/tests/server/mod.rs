@@ -11,7 +11,7 @@
 //! Upstream: none
 
 mod connection;
-mod digest;
+pub mod digest;
 mod message;
 
 use std::collections::{HashSet, VecDeque};
@@ -51,6 +51,24 @@ pub enum Part {
     Bytes(Vec<u8>),
     /// Waits this many milliseconds.
     Delay(u64),
+    /// Waits until the client closes the connection.
+    UntilClosed,
+}
+
+impl From<&Response> for Queued {
+    fn from(response: &Response) -> Self {
+        let headers = response.get_headers();
+        let headers = headers.iter().map(|(name, values)| {
+            let values: Vec<_> = values.iter().map(ToString::to_string).collect();
+            (name.to_string(), vec![values.join(" ,")])
+        });
+        Self::Response {
+            status: response.get_status_code(),
+            reason: response.get_reason_phrase().to_string(),
+            headers: headers.collect(),
+            body: response.get_body().to_php_string().to_vec(),
+        }
+    }
 }
 
 /// What the connections share.
@@ -117,19 +135,7 @@ impl Server {
 
     /// `Server::enqueue($responses)`.
     pub fn enqueue(&self, responses: &[Response]) {
-        self.queue(responses.iter().map(|response| {
-            let headers = response.get_headers();
-            let headers = headers.iter().map(|(name, values)| {
-                let values: Vec<_> = values.iter().map(ToString::to_string).collect();
-                (name.to_string(), vec![values.join(" ,")])
-            });
-            Queued::Response {
-                status: response.get_status_code(),
-                reason: response.get_reason_phrase().to_string(),
-                headers: headers.collect(),
-                body: response.get_body().to_php_string().to_vec(),
-            }
-        }));
+        self.queue(responses.iter().map(Queued::from));
     }
 
     /// `Server::flush()`: forgets the received requests.

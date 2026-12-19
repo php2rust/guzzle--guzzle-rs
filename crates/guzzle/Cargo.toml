@@ -11,22 +11,19 @@ description = "Port of guzzlehttp/guzzle: the parts symfony/http-client's Guzzle
 # Exceptions are PHP objects, as promises are rejected with them.
 guzzle-promises = { workspace = true }
 guzzle-psr7 = { workspace = true }
-# hash('md5' | 'sha256' | 'sha512/256') of Digest authentication: php-value
-# has no hash() yet.
-md5 = { package = "md-5", version = "0.10" }
-sha2 = "0.10"
-hmac = "0.12"
 # InflateBodyStream: zlib with PHP's zlib behavior, as in guzzle-psr7.
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 # gethostname(): php-value has none yet.
 gethostname = "1"
-# idn_to_ascii() of ext-intl, with the crate symfony-http-client uses.
-idna = "1.1.0"
-# random_bytes(), with the crate guzzle-psr7 uses.
-getrandom = "0.3"
+# The ordered arrays of CurlMultiHandler, as in php-value.
+indexmap = "2"
+php-curl = { workspace = true }
+php-hash = { workspace = true }
+php-intl = { workspace = true }
 php-value = { workspace = true }
 psr-http-factory = { workspace = true }
 psr-http-message = { workspace = true }
+psr-log = { workspace = true }
 # trigger_deprecation() of the deprecated Utils methods, as upstream.
 symfony-deprecation-contracts = { workspace = true }
 

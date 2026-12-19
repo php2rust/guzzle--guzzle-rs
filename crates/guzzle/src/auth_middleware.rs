@@ -16,6 +16,8 @@ use guzzle_psr7::utils::{
     stream_to_value,
 };
 use guzzle_psr7::{HttpFactory, Request, Response, Uri, message, uri_comparator};
+use php_hash::{Output, hash_hmac};
+use php_value::random::random_array;
 use php_value::url::bin2hex;
 use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value, base64};
 use psr_http_message::{
@@ -32,7 +34,6 @@ use crate::php::{
     response_value, to_thrown,
 };
 use crate::redirect_middleware::check_factory;
-use crate::stand_ins::{hash_hmac_sha256, random_bytes};
 use crate::{host_identity, request_options};
 
 const DIGEST_MAX_RETRIES: i64 = 2;
@@ -115,7 +116,7 @@ impl AuthMiddleware {
     ) -> Self {
         let cnonce_generator = cnonce_generator.unwrap_or_else(|| {
             callable(|_| {
-                let bytes = random_bytes::<16>()?;
+                let bytes = random_array::<16>().map_err(from_thrown)?;
                 Ok(Value::String(PhpString::from(bin2hex(&bytes))))
             })
         });
@@ -305,14 +306,14 @@ impl AuthMiddleware {
                 ),
             ));
         };
-        Ok(digest_auth::authorization_header(
+        digest_auth::authorization_header(
             request,
             challenge,
             &credentials.username,
             &credentials.password,
             cnonce.as_bytes(),
             format!("{nc:08x}").as_bytes(),
-        ))
+        )
     }
 
     /// `handleDigestResponse()`: the response, or the promise of the
@@ -526,7 +527,7 @@ impl AuthMiddleware {
         let secret = if let Some(secret) = known {
             secret
         } else {
-            let secret = random_bytes()?;
+            let secret = random_array().map_err(from_thrown)?;
             *php::lock(&self.0.state).secret.get_or_insert(secret)
         };
         let data = [
@@ -535,7 +536,8 @@ impl AuthMiddleware {
             &credentials.password,
         ]
         .concat();
-        hash_hmac_sha256(&data, &secret)
+        let hash = hash_hmac(b"sha256", &data, &secret, Output::Binary).map_err(from_thrown)?;
+        Ok(hash.as_bytes().to_vec())
     }
 }
 

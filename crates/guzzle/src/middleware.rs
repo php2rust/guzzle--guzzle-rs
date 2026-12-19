@@ -3,23 +3,22 @@
 //! Each function returns a middleware: a PHP callable that takes the next
 //! handler and returns a handler.
 //!
-//! `Middleware::log()` is not ported yet: it needs psr/log
-//! (`php-fig--log-rs`), which pins another compatibility-tools revision.
-//!
 //! Upstream: guzzlehttp/guzzle src/Middleware.php
 
 use std::sync::{Arc, Mutex};
 
 use guzzle_promises::callback;
-use guzzle_promises::create::rejection_for;
+use guzzle_promises::create::{exception_for, rejection_for};
 use guzzle_promises::exception::Throws;
 use php_value::{PhpArray, Value};
 use psr_http_message::ResponseInterface;
+use psr_log::{Context, LogLevel, SharedLogger};
 
 use crate::auth_middleware::AuthMiddleware;
 use crate::body_summarizer::BodySummarizerInterface;
 use crate::cookie::as_cookie_jar;
-use crate::exception::TransferException;
+use crate::exception::{RESPONSE_EXCEPTION, TransferException, as_transfer_exception, instance_of};
+use crate::message_formatter::MessageFormatterInterface;
 use crate::php::{
     self, as_request, as_response, callable, empty, error, get, request_and_options, request_value,
 };
@@ -240,6 +239,52 @@ pub fn retry(decider: Value, delay: Option<Value>) -> Value {
             handler,
             delay.clone(),
         )))
+    })
+}
+
+/// The formatter `log()` uses.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the middleware and every handler it creates share the formatter"
+)]
+pub type SharedFormatter = Arc<dyn MessageFormatterInterface + Send + Sync>;
+
+/// `Middleware::log($logger, $formatter, $logLevel)`: logs each response
+/// with `log_level` and each failure as an error.
+///
+/// A PSR-3 message is text here: bytes of the formatted message that are
+/// not UTF-8 become `U+FFFD`.
+pub fn log(logger: SharedLogger, formatter: SharedFormatter, log_level: LogLevel) -> Value {
+    wrap(move |handler, request, options| {
+        let promise = php::handle(handler, &request, &options)?;
+        let request = typed_request(&request)?;
+        let fulfilled = {
+            let logger = SharedLogger::clone(&logger);
+            let formatter = SharedFormatter::clone(&formatter);
+            let request = request.clone();
+            callback(move |value| {
+                let Some(response) = as_response(&value) else {
+                    return Err(response_type_error(&value));
+                };
+                let message = formatter.format(&request, Some(response), None)?;
+                logger.log(log_level, &message.to_string_lossy(), Context::new());
+                Ok(value)
+            })
+        };
+        let rejected = {
+            let logger = SharedLogger::clone(&logger);
+            let formatter = SharedFormatter::clone(&formatter);
+            callback(move |reason| {
+                let response = as_transfer_exception(&reason)
+                    .filter(|_| instance_of(&reason, RESPONSE_EXCEPTION))
+                    .and_then(TransferException::get_response);
+                let error = exception_for(reason.clone());
+                let message = formatter.format(&request, response, Some(&error))?;
+                logger.error(&message.to_string_lossy(), Context::new());
+                Ok(rejection_for(reason).to_value())
+            })
+        };
+        Ok(promise.then(Some(fulfilled), Some(rejected)).to_value())
     })
 }
 

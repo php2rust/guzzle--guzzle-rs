@@ -31,16 +31,16 @@ src/Exception/TooManyRedirectsException.php	TooManyRedirectsException	5	ported	c
 src/Exception/TransferException.php	TransferException	20	ported	crates/guzzle/src/exception.rs
 src/Handler/ChunkedBodyStream.php	ChunkedBodyStream	309	ported	crates/guzzle/src/handler/chunked_body_stream.rs
 src/Handler/Clock.php	Clock	20	ported	crates/guzzle/src/handler/clock.rs
-src/Handler/CurlFactory.php	CurlFactory	2463	pending	
-src/Handler/CurlFactoryInterface.php	CurlFactoryInterface	8	pending	
-src/Handler/CurlHandler.php	CurlHandler	118	pending	
-src/Handler/CurlMultiHandler.php	CurlMultiHandler	1077	pending	
-src/Handler/CurlShareHandleState.php	CurlShareHandleState	198	pending	
-src/Handler/CurlVersion.php	CurlVersion	303	pending	
+src/Handler/CurlFactory.php	CurlFactory	2463	ported	crates/guzzle/src/handler/curl_factory/callbacks.rs crates/guzzle/src/handler/curl_factory/conf.rs crates/guzzle/src/handler/curl_factory/finish.rs crates/guzzle/src/handler/curl_factory/mod.rs crates/guzzle/src/handler/curl_factory/proxy.rs crates/guzzle/src/handler/curl_factory/raw_options.rs crates/guzzle/src/handler/curl_factory/sink.rs
+src/Handler/CurlFactoryInterface.php	CurlFactoryInterface	8	ported	crates/guzzle/src/handler/curl_factory/mod.rs
+src/Handler/CurlHandler.php	CurlHandler	118	ported	crates/guzzle/src/handler/curl_handler.rs
+src/Handler/CurlMultiHandler.php	CurlMultiHandler	1077	ported	crates/guzzle/src/handler/curl_multi_handler/cleanup.rs crates/guzzle/src/handler/curl_multi_handler/mod.rs crates/guzzle/src/handler/curl_multi_handler/options.rs crates/guzzle/src/handler/curl_multi_handler/proxy_tunnel.rs
+src/Handler/CurlShareHandleState.php	CurlShareHandleState	198	ported	crates/guzzle/src/handler/curl_share_handle_state.rs
+src/Handler/CurlVersion.php	CurlVersion	303	ported	crates/guzzle/src/handler/curl_version.rs
 src/Handler/DeadlineSourceStream.php	DeadlineSourceStream	50	ported	crates/guzzle/src/handler/deadline_source_stream.rs
-src/Handler/DebugResource.php	DebugResource	19	pending	
+src/Handler/DebugResource.php	DebugResource	19	ported	crates/guzzle/src/handler/debug_resource.rs
 src/Handler/DeclaredLengthStream.php	DeclaredLengthStream	64	ported	crates/guzzle/src/handler/declared_length_stream.rs
-src/Handler/EasyHandle.php	EasyHandle	122	pending	
+src/Handler/EasyHandle.php	EasyHandle	122	ported	crates/guzzle/src/handler/easy_handle.rs
 src/Handler/EncodedBodyStream.php	EncodedBodyStream	56	ported	crates/guzzle/src/handler/encoded_body_stream.rs
 src/Handler/HeaderProcessor.php	HeaderProcessor	223	ported	crates/guzzle/src/handler/header_processor.rs
 src/Handler/HostValidator.php	HostValidator	131	ported	crates/guzzle/src/handler/host_validator.rs
@@ -52,9 +52,9 @@ src/Handler/ProxyEnv.php	ProxyEnv	80	ported	crates/guzzle/src/handler/proxy_env.
 src/Handler/RequestFraming.php	RequestFraming	179	ported	crates/guzzle/src/handler/request_framing.rs
 src/Handler/StreamHandler.php	StreamHandler	1590	pending	
 src/Handler/StreamTlsSessionCache.php	StreamTlsSessionCache	378	pending	
-src/Handler/Timeout.php	Timeout	24	pending	
-src/Handler/TlsGroups.php	TlsGroups	44	pending	
-src/Handler/TlsVersion.php	TlsVersion	56	pending	
+src/Handler/Timeout.php	Timeout	24	ported	crates/guzzle/src/handler/timeout.rs
+src/Handler/TlsGroups.php	TlsGroups	44	ported	crates/guzzle/src/handler/tls_groups.rs
+src/Handler/TlsVersion.php	TlsVersion	56	ported	crates/guzzle/src/handler/tls_version.rs
 src/Handler/TransferByteCounter.php	TransferByteCounter	43	ported	crates/guzzle/src/handler/transfer_byte_counter.rs
 src/Handler/TransportStream.php	TransportStream	30	ported	crates/guzzle/src/handler/transport_stream.rs
 src/Handler/UriDiagnostic.php	UriDiagnostic	45	ported	crates/guzzle/src/handler/uri_diagnostic.rs

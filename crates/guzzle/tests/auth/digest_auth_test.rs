@@ -44,6 +44,7 @@ fn authorization(
         cnonce.as_bytes(),
         nc.as_bytes(),
     )
+    .unwrap()
     .map(|header| header.to_string())
 }
 

@@ -29,7 +29,7 @@ use psr_http_message::{MessageInterface, ResponseInterface, Uri as PsrUri};
 
 use crate::auth_middleware::AuthMiddleware;
 use crate::exception::ancestors;
-use crate::handler::mock_handler::MockHandler;
+use crate::handler::{CurlHandler, CurlMultiHandler, MockHandler};
 use crate::handler_stack::HandlerStack;
 use crate::prepare_body_middleware::PrepareBodyMiddleware;
 use crate::redirect_middleware::RedirectMiddleware;
@@ -149,6 +149,8 @@ fn as_invokable(object: &Object) -> Option<&dyn Invokable> {
         };
     }
     invokable!(
+        CurlHandler,
+        CurlMultiHandler,
         MockHandler,
         HandlerStack,
         PrepareBodyMiddleware,
@@ -354,6 +356,14 @@ pub fn request_value(request: Request) -> Value {
 /// A response as a PHP object.
 pub fn response_value(response: Response) -> Value {
     Value::new_object(ResponseObject(response))
+}
+
+/// The integer of a value that is one.
+pub const fn as_int(value: &Value) -> Option<i64> {
+    match value {
+        Value::Int(value) => Some(*value),
+        _ => None,
+    }
 }
 
 /// The request a PHP value holds (`$value instanceof RequestInterface`).

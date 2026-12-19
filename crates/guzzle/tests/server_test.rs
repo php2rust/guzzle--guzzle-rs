@@ -9,10 +9,10 @@ use std::net::TcpStream;
 use std::thread;
 use std::time::Duration;
 
-use md5::{Digest as _, Md5};
 use psr_http_message::{MessageInterface as _, RequestInterface as _};
 use serde_json::{Value as Json, json};
 
+use crate::server::digest::md5;
 use crate::server::{Part, Queued, Received, Server, latin1};
 use crate::support::new_response;
 
@@ -55,10 +55,6 @@ fn queued(response: &Json) -> Queued {
             .collect(),
         body,
     }
-}
-
-fn md5(text: &str) -> String {
-    format!("{:x}", Md5::digest(text))
 }
 
 /// A request with the credentials for the last challenge.
