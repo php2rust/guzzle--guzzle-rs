@@ -17,15 +17,15 @@ mod sink;
 /// The private methods that upstream's tests call by reflection.
 #[doc(hidden)]
 pub mod internals {
+    use guzzle_promises::exception::Throws;
+    use guzzle_psr7::Request;
+    use php_value::PhpArray;
+
     pub use super::finish::{
         ErrorContext, is_connect_timeout_error, redact_handler_stats, redact_proxy_user_info,
         rejection,
     };
     pub use super::proxy::{normalize_header_lines, requires_fresh_connection, tunnel_signature};
-
-    use guzzle_promises::exception::Throws;
-    use guzzle_psr7::Request;
-    use php_value::PhpArray;
 
     /// `getDefaultConf($easy)`.
     pub fn default_conf(request: &Request, options: &PhpArray) -> Throws<PhpArray> {

@@ -10,8 +10,7 @@ use guzzle_psr7::utils::try_fopen;
 use php_curl::constants::{
     CURLOPT_PREREQFUNCTION, CURLOPT_PROGRESSFUNCTION, CURLOPT_XFERINFOFUNCTION,
 };
-use php_value::stream::Resource;
-use php_value::stream::fwrite;
+use php_value::stream::{Resource, fwrite};
 use php_value::{PhpArray, Value};
 
 use super::{

@@ -4,8 +4,10 @@
 
 use guzzle::Client;
 use guzzle::php::callable;
-use php_curl::constants::{CURL_VERSION_SSL, CURLHEADER_SEPARATE, CURLOPT_HEADEROPT};
-use php_curl::constants::{CURLOPT_HTTPHEADER, CURLOPT_PROXYHEADER};
+use php_curl::constants::{
+    CURL_VERSION_SSL, CURLHEADER_SEPARATE, CURLOPT_HEADEROPT, CURLOPT_HTTPHEADER,
+    CURLOPT_PROXYHEADER,
+};
 use php_value::{PhpArray, PhpString, Value};
 
 use super::proxy::{

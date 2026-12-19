@@ -2,12 +2,11 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlFactoryTest.php
 
-use guzzle::exception;
 use guzzle::handler::curl_factory::CurlFactoryInterface as _;
 use guzzle::handler::curl_factory::internals::{ErrorContext, is_connect_timeout_error, rejection};
 use guzzle::handler::easy_handle::EasyRef;
-use guzzle::php;
 use guzzle::transfer_stats::as_transfer_stats;
+use guzzle::{exception, php};
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::{Request, Response};
 use php_curl::constants::{

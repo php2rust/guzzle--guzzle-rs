@@ -4,9 +4,8 @@
 //! Upstream: guzzlehttp/guzzle src/Handler/CurlFactory.php
 
 use guzzle_promises::exception::Throws;
-use guzzle_psr7::Request;
-use guzzle_psr7::diagnostic_value;
 use guzzle_psr7::utils::{ascii_to_lower, caseless_equals};
+use guzzle_psr7::{Request, diagnostic_value};
 use php_curl::constants::{
     CURLHEADER_SEPARATE, CURLOPT_CONNECT_TO, CURLOPT_HEADEROPT, CURLOPT_HTTPHEADER,
     CURLOPT_HTTPPROXYTUNNEL, CURLOPT_PROXY, CURLOPT_PROXY_KEYPASSWD, CURLOPT_PROXY_SSLCERT,

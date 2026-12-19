@@ -6,10 +6,9 @@
 use std::{fs, mem};
 
 use guzzle_promises::exception::Throws;
-use guzzle_psr7::Request;
-use guzzle_psr7::diagnostic_value;
 use guzzle_psr7::exception::TIMEOUT_EXCEPTION;
 use guzzle_psr7::utils::{ascii_to_upper, caseless_equals};
+use guzzle_psr7::{Request, diagnostic_value};
 use php_curl::constants::{
     CURL_HTTP_VERSION_1_0, CURL_HTTP_VERSION_1_1, CURL_HTTP_VERSION_2_0,
     CURL_HTTP_VERSION_2_PRIOR_KNOWLEDGE, CURL_HTTP_VERSION_3, CURL_HTTP_VERSION_3ONLY,
@@ -39,8 +38,9 @@ use super::proxy::{self, request_error};
 use crate::exception::{TransferClass, TransferException, instance_of, invalid_argument};
 use crate::handler::easy_handle::EasyRef;
 use crate::handler::request_framing::RequestFraming;
-use crate::handler::{curl_version, debug_resource, protocols, proxy_env, timeout};
-use crate::handler::{tls_groups, tls_version};
+use crate::handler::{
+    curl_version, debug_resource, protocols, proxy_env, timeout, tls_groups, tls_version,
+};
 use crate::multiplexing;
 use crate::php::{get, is_callable, isset};
 

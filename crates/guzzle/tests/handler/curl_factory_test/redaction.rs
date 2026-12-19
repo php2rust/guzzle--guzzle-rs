@@ -2,8 +2,9 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlFactoryTest.php
 
-use guzzle::handler::curl_factory::internals::{ErrorContext, rejection};
-use guzzle::handler::curl_factory::internals::{redact_handler_stats, redact_proxy_user_info};
+use guzzle::handler::curl_factory::internals::{
+    ErrorContext, redact_handler_stats, redact_proxy_user_info, rejection,
+};
 use guzzle::handler::easy_handle::EasyHandle;
 use php_curl::constants::CURLE_OPERATION_TIMEOUTED;
 use php_value::PhpString;
