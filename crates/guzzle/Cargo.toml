@@ -16,6 +16,8 @@ guzzle-psr7 = { workspace = true }
 md5 = { package = "md-5", version = "0.10" }
 sha2 = "0.10"
 hmac = "0.12"
+# InflateBodyStream: zlib with PHP's zlib behavior, as in guzzle-psr7.
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 # gethostname(): php-value has none yet.
 gethostname = "1"
 # idn_to_ascii() of ext-intl, with the crate symfony-http-client uses.
