@@ -25,8 +25,8 @@ An unofficial Rust port of [guzzlehttp/guzzle](https://github.com/guzzle/guzzle)
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| guzzlehttp/guzzle | 2017 | 1423 | 0 | 594 |
-| **Total** | 2017 | 1423 | 0 | 594 |
+| guzzlehttp/guzzle | 2017 | 1428 | 0 | 589 |
+| **Total** | 2017 | 1428 | 0 | 589 |
 
 The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
 
@@ -35,7 +35,7 @@ The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
   and `TransferStats`;
 - `Client` and its request options, with the handler given in the
   configuration;
-- `HandlerStack`, `Middleware` (all but `log()`) and the prepare body,
+- `HandlerStack`, `Middleware` and the prepare body,
   redirect, retry and auth (Basic and Digest) middleware;
 - `MockHandler`, the cookie jars, and `HeaderProcessor`, `RequestFraming`
   and `Clock`;
@@ -50,9 +50,7 @@ The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
   `CurlFactory`, `CurlHandler`, `CurlMultiHandler`, `CurlShareHandleState`,
   `CurlVersion`, `EasyHandle`, `TlsVersion`, `TlsGroups` and `Timeout`.
 
-Pending: `StreamHandler`, the choice of the default handler, and
-`Middleware::log()`, which needs the psr/log port to pin the same
-compatibility-tools revision.
+Pending: `StreamHandler` and the choice of the default handler.
 
 ### Contract
 
@@ -75,6 +73,8 @@ compatibility-tools revision.
 - As on PHP 8.4, there are no persistent cURL share handles.
 - A `CurlMultiHandler` that is dropped while promises of its transfers are
   still in use lives until they are gone.
+- `Middleware::log()` gives the logger text: bytes of the message that are
+  not UTF-8 become U+FFFD.
 - The PSR-17 factory options accept no object yet, as guzzle-psr7 has no
   factories as PHP objects: its `HttpFactory` is always used, another
   factory throws a `LogicException`, and `getConfig()` does not list the

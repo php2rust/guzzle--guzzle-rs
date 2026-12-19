@@ -10,6 +10,8 @@ php-hash = { package = "php2rust-hash", git = "https://github.com/php2rust/compa
 php-intl = { package = "php2rust-intl", git = "https://github.com/php2rust/compatibility-tools", rev = "ab1f1529b2546e589bebfc8a54e84cd8e1bd4934" }
 # psr/http-message, the interfaces of the messages upstream sends.
 psr-http-message = { git = "https://github.com/php2rust/php-fig--http-message-rs", rev = "694d4cb4baef6f97af84a2f501cdb6e2d936621d" }
+# psr/log (PSR-3), the logger of Middleware::log().
+psr-log = { git = "https://github.com/php2rust/php-fig--log-rs", rev = "59cb03fc9ee01be17fbfe9d00b7e75a483045290" }
 # guzzlehttp/psr7 and guzzlehttp/promises, which upstream requires.
 guzzle-psr7 = { git = "https://github.com/php2rust/guzzle--psr7-rs", rev = "PSR7_SHA" }
 psr-http-factory = { git = "https://github.com/php2rust/php-fig--http-factory-rs", rev = "f0b120c47a994442007602e49f17e260afd7c5be" }

@@ -1859,11 +1859,11 @@ tests/MessageFormatterTest.php	MessageFormatterTest::testCreatesWithClfByDefault
 tests/MessageFormatterTest.php	MessageFormatterTest::testFormatsMessages	ported	crates/guzzle/tests/message_formatter_test.rs::test_formats_messages
 tests/MessageFormatterTest.php	MessageFormatterTest::testFormatsTimestamps	ported	crates/guzzle/tests/message_formatter_test.rs::test_formats_timestamps
 tests/MiddlewareTest.php	MiddlewareTest::testAddsCookiesToRequests	ported	crates/guzzle/tests/middleware_test.rs::test_adds_cookies_to_requests
-tests/MiddlewareTest.php	MiddlewareTest::testLogsRequestsAndErrors	pending	
-tests/MiddlewareTest.php	MiddlewareTest::testLogsRequestsAndResponses	pending	
-tests/MiddlewareTest.php	MiddlewareTest::testLogsRequestsAndResponsesCustomLevel	pending	
-tests/MiddlewareTest.php	MiddlewareTest::testLogsWithCustomMessageFormatterInterface	pending	
-tests/MiddlewareTest.php	MiddlewareTest::testLogsWithStringError	pending	
+tests/MiddlewareTest.php	MiddlewareTest::testLogsRequestsAndErrors	ported	crates/guzzle/tests/middleware_test.rs::test_logs_requests_and_errors
+tests/MiddlewareTest.php	MiddlewareTest::testLogsRequestsAndResponses	ported	crates/guzzle/tests/middleware_test.rs::test_logs_requests_and_responses
+tests/MiddlewareTest.php	MiddlewareTest::testLogsRequestsAndResponsesCustomLevel	ported	crates/guzzle/tests/middleware_test.rs::test_logs_requests_and_responses_custom_level
+tests/MiddlewareTest.php	MiddlewareTest::testLogsWithCustomMessageFormatterInterface	ported	crates/guzzle/tests/middleware_test.rs::test_logs_with_custom_message_formatter_interface
+tests/MiddlewareTest.php	MiddlewareTest::testLogsWithStringError	ported	crates/guzzle/tests/middleware_test.rs::test_logs_with_string_error
 tests/MiddlewareTest.php	MiddlewareTest::testMapsRequest	ported	crates/guzzle/tests/middleware_test.rs::test_maps_request
 tests/MiddlewareTest.php	MiddlewareTest::testMapsResponse	ported	crates/guzzle/tests/middleware_test.rs::test_maps_response
 tests/MiddlewareTest.php	MiddlewareTest::testNullContainerException	pending	

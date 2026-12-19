@@ -8,11 +8,16 @@ use guzzle::exception::{
     CLIENT_EXCEPTION, REQUEST_EXCEPTION, SERVER_EXCEPTION, TransferClass, TransferException,
     instance_of,
 };
+use guzzle::message_formatter::{MessageFormatter, MessageFormatterInterface};
 use guzzle::php::{self, as_request, as_response, callable, request_value, response_value};
 use guzzle::{HandlerStack, middleware};
+use guzzle_promises::create::rejection_for;
+use guzzle_promises::exception::Throws;
 use guzzle_promises::{State, as_promise};
-use php_value::{Key, PhpArray, Value};
-use psr_http_message::{MessageInterface, RequestInterface};
+use guzzle_psr7::{Request, Response};
+use php_value::{Key, PhpArray, PhpString, Value};
+use psr_http_message::{MessageInterface, RequestInterface, ResponseInterface};
+use psr_log::{Context, LogLevel, LoggerInterface};
 
 use crate::support::{
     arr, expect_thrown, get, header_line, mock, new_request, req, res, res_with, send, status,
@@ -186,4 +191,101 @@ fn test_maps_response() {
     let promise = send(&composed, request, PhpArray::new()).unwrap();
     promise.wait(true).unwrap();
     assert_eq!(header_line(&promise.wait(true).unwrap(), "Bar"), "foo");
+}
+
+/// `TestLogger`: the records with their level.
+#[derive(Default)]
+struct TestLogger(Mutex<Vec<(LogLevel, String)>>);
+
+impl LoggerInterface for TestLogger {
+    fn log(&self, level: LogLevel, message: &str, _context: Context) {
+        self.0.lock().unwrap().push((level, message.to_owned()));
+    }
+}
+
+/// Sends `PUT http://www.google.com` through `log()`, and `httpErrors()` if
+/// asked, to a handler that answers with `answer`: the only record.
+#[track_caller]
+fn logged(
+    answer: Value,
+    formatter: impl MessageFormatterInterface + Send + Sync + 'static,
+    level: LogLevel,
+    http_errors: bool,
+) -> (LogLevel, String) {
+    let logger = Arc::new(TestLogger::default());
+    let stack = HandlerStack::new(Some(Value::Object(mock(&[answer]))));
+    stack.push(
+        middleware::log(logger.clone(), Arc::new(formatter), level),
+        "",
+    );
+    if http_errors {
+        stack.push(middleware::http_errors(None), "");
+    }
+    let composed = stack.resolve().unwrap();
+    let request = request_value(new_request("PUT", "http://www.google.com", &[], None));
+    let options = arr([("http_errors", Value::Bool(http_errors))]);
+    let promise = send(&composed, request, options).unwrap();
+    promise.wait(false).unwrap();
+    let mut records = logger.0.lock().unwrap().clone();
+    assert_eq!(records.len(), 1);
+    records.remove(0)
+}
+
+#[track_caller]
+fn assert_contains(message: &str, part: &str) {
+    assert!(message.contains(part), "{message}");
+}
+
+#[test]
+fn test_logs_requests_and_responses() {
+    let (_, message) = logged(res(200), MessageFormatter::default(), LogLevel::Info, false);
+    assert_contains(&message, "\"PUT / HTTP/1.1\" 200");
+}
+
+#[test]
+fn test_logs_requests_and_responses_custom_level() {
+    let formatter = MessageFormatter::default();
+    let (level, message) = logged(res(200), formatter, LogLevel::Debug, false);
+    assert_contains(&message, "\"PUT / HTTP/1.1\" 200");
+    assert_eq!(level, LogLevel::Debug);
+}
+
+/// Formats the method and the status.
+struct MethodAndStatus;
+
+impl MessageFormatterInterface for MethodAndStatus {
+    fn format(
+        &self,
+        request: &Request,
+        response: Option<&Response>,
+        _error: Option<&Value>,
+    ) -> Throws<PhpString> {
+        let status = response.map_or_else(
+            || "NULL".to_owned(),
+            |response| response.get_status_code().to_string(),
+        );
+        Ok(format!("{} {status}", request.get_method()).into())
+    }
+}
+
+#[test]
+fn test_logs_with_custom_message_formatter_interface() {
+    let (_, message) = logged(res(201), MethodAndStatus, LogLevel::Info, false);
+    assert_eq!(message, "PUT 201");
+}
+
+#[test]
+fn test_logs_requests_and_errors() {
+    let formatter = MessageFormatter::new(Some(b"{code} {error}"));
+    let (_, message) = logged(res(404), formatter, LogLevel::Info, true);
+    assert_contains(&message, "PUT http://www.google.com");
+    assert_contains(&message, "404 Not Found");
+}
+
+#[test]
+fn test_logs_with_string_error() {
+    let formatter = MessageFormatter::new(Some(b"{error}"));
+    let answer = rejection_for(Value::from("some problem")).to_value();
+    let (_, message) = logged(answer, formatter, LogLevel::Info, false);
+    assert_contains(&message, "some problem");
 }

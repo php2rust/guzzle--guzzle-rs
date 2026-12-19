@@ -23,6 +23,7 @@ php-intl = { workspace = true }
 php-value = { workspace = true }
 psr-http-factory = { workspace = true }
 psr-http-message = { workspace = true }
+psr-log = { workspace = true }
 # trigger_deprecation() of the deprecated Utils methods, as upstream.
 symfony-deprecation-contracts = { workspace = true }
 
