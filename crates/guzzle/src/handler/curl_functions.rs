@@ -11,10 +11,10 @@ use std::cell::RefCell;
 
 use guzzle_promises::exception::Throws;
 use php_curl::constants::CURLOPT_CUSTOMREQUEST;
-use php_curl::{CurlHandle, CurlShareHandle};
+use php_curl::{CurlHandle, CurlMultiHandle, CurlShareHandle};
 use php_value::{Key, PhpArray, Value};
 
-use crate::php::from_thrown;
+use crate::php::{error, from_thrown};
 
 /// What upstream's tests keep in `$_SERVER`, for one thread.
 #[derive(Debug, Clone, Default)]
@@ -34,6 +34,15 @@ pub struct Capture {
     pub share: Vec<(i64, i64)>,
     /// `curl_share_setopt_fail`: the lock data that cannot be set.
     pub share_setopt_fail: Option<i64>,
+    /// `_curl_multi`: the options given to `curl_multi_setopt()`.
+    pub multi_options: PhpArray,
+    /// `curl_multi_setopt_fail`: the option that cannot be set.
+    pub multi_setopt_fail: Option<i64>,
+    /// `curl_multi_setopt_throw`: the option that throws.
+    pub multi_setopt_throw: Option<i64>,
+    /// `curl_multi_add_handle_result`: the code of every
+    /// `curl_multi_add_handle()`, which then does nothing.
+    pub multi_add_handle_result: Option<i64>,
 }
 
 thread_local! {
@@ -109,4 +118,35 @@ pub(crate) fn curl_share_setopt(handle: &CurlShareHandle, option: i64, value: i6
         return Ok(false);
     }
     php_curl::curl_share_setopt(handle, option, &Value::Int(value)).map_err(from_thrown)
+}
+
+/// `curl_multi_setopt($multi_handle, $option, $value)`.
+pub(crate) fn curl_multi_setopt(
+    multi: &CurlMultiHandle,
+    option: i64,
+    value: &Value,
+) -> Throws<bool> {
+    let [fails, throws] = record(|capture| {
+        capture
+            .multi_options
+            .insert(Key::Int(option), value.clone());
+        [capture.multi_setopt_fail, capture.multi_setopt_throw].map(|given| given == Some(option))
+    })
+    .unwrap_or_default();
+    if fails {
+        return Ok(false);
+    }
+    if throws {
+        return Err(error("RuntimeException", "curl_multi_setopt failed"));
+    }
+    php_curl::curl_multi_setopt(multi, option, value).map_err(from_thrown)
+}
+
+/// `curl_multi_add_handle($multi_handle, $handle)`.
+pub(crate) fn curl_multi_add_handle(multi: &CurlMultiHandle, handle: &CurlHandle) -> Throws<i64> {
+    let result = record(|capture| capture.multi_add_handle_result).flatten();
+    result.map_or_else(
+        || php_curl::curl_multi_add_handle(multi, handle).map_err(from_thrown),
+        Ok,
+    )
 }

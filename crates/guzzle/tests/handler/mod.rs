@@ -6,6 +6,7 @@ mod chunked_body_stream_test;
 mod clock_test;
 mod curl_factory_test;
 mod curl_handler_test;
+mod curl_multi_handler_test;
 mod curl_share_handle_state_test;
 mod curl_version_test;
 mod deadline_source_stream_test;

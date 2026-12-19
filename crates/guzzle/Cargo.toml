@@ -15,6 +15,8 @@ guzzle-psr7 = { workspace = true }
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 # gethostname(): php-value has none yet.
 gethostname = "1"
+# The ordered arrays of CurlMultiHandler, as in php-value.
+indexmap = "2"
 php-curl = { workspace = true }
 php-hash = { workspace = true }
 php-intl = { workspace = true }

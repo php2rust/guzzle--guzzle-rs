@@ -20,20 +20,23 @@ mod reuse;
 mod share;
 mod sink;
 mod stats;
+mod through_handlers;
 mod tls;
+mod transfers;
 mod tunnel;
 
-use guzzle::handler::CurlHandler;
 use guzzle::handler::curl_factory::{self, CurlFactory, CurlFactoryInterface as _, Handler};
 use guzzle::handler::curl_functions::{Capture, capture, captured};
 use guzzle::handler::curl_version::{VersionInfo, set_version_info};
 use guzzle::handler::easy_handle::EasyRef;
+use guzzle::handler::{CurlHandler, CurlMultiHandler};
 use guzzle_promises::PromiseRef;
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::Request;
 use php_curl::constants::CURL_VERSION_SSL;
 use php_value::{Key, PhpArray, Value};
 
+use crate::server::Server;
 use crate::support::{arr, expect_thrown, get};
 
 /// `Server::$url`, for a request that is not sent.
@@ -130,11 +133,29 @@ fn finish(handler: Handler<'_>, easy: &EasyRef, factory: &CurlFactory) -> Throws
     curl_factory::finish(handler, easy, factory)?.wait(true)
 }
 
+/// Sends a request and waits for its response.
+type Transfer = fn(&Request, &PhpArray) -> Throws<Value>;
+
 /// `(new CurlHandler())($request, $options)->wait()`.
 fn with_curl(request: &Request, options: &PhpArray) -> Throws<Value> {
     capture(Capture::default());
     let handler = CurlHandler::new(&PhpArray::new())?;
     handler.invoke(request, options)?.wait(true)
+}
+
+/// `(new CurlMultiHandler())($request, $options)->wait()`.
+fn with_curl_multi(request: &Request, options: &PhpArray) -> Throws<Value> {
+    capture(Capture::default());
+    let handler = CurlMultiHandler::new(&PhpArray::new())?;
+    let result = handler.invoke(request, options);
+    let result = result.and_then(|promise| promise.wait(true));
+    handler.close()?;
+    result
+}
+
+/// `Server::$url`.
+fn server_url(server: &Server) -> String {
+    format!("http://127.0.0.1:{}/", server.port())
 }
 
 /// The handler of a request that must not be sent again.

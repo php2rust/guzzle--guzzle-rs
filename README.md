@@ -25,8 +25,8 @@ An unofficial Rust port of [guzzlehttp/guzzle](https://github.com/guzzle/guzzle)
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| guzzlehttp/guzzle | 2017 | 1220 | 0 | 797 |
-| **Total** | 2017 | 1220 | 0 | 797 |
+| guzzlehttp/guzzle | 2017 | 1423 | 0 | 594 |
+| **Total** | 2017 | 1423 | 0 | 594 |
 
 The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
 
@@ -47,10 +47,10 @@ The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
   `DeadlineSourceStream`, `DeclaredLengthStream`, `EncodedBodyStream`,
   `InflateBodyStream`, `TransportStream` and `TransferByteCounter`;
 - the cURL transport over compatibility-tools' `php2rust-curl`:
-  `CurlFactory`, `CurlHandler`, `CurlShareHandleState`,
+  `CurlFactory`, `CurlHandler`, `CurlMultiHandler`, `CurlShareHandleState`,
   `CurlVersion`, `EasyHandle`, `TlsVersion`, `TlsGroups` and `Timeout`.
 
-Pending: `CurlMultiHandler`, `StreamHandler`, the choice of the default handler, and
+Pending: `StreamHandler`, the choice of the default handler, and
 `Middleware::log()`, which needs the psr/log port to pin the same
 compatibility-tools revision.
 
@@ -73,6 +73,8 @@ compatibility-tools revision.
 - NTLM needs a build setting in the root workspace of the application, as in
   this repository's `.cargo/config.toml`; see the README of `php2rust-curl`.
 - As on PHP 8.4, there are no persistent cURL share handles.
+- A `CurlMultiHandler` that is dropped while promises of its transfers are
+  still in use lives until they are gone.
 - The PSR-17 factory options accept no object yet, as guzzle-psr7 has no
   factories as PHP objects: its `HttpFactory` is always used, another
   factory throws a `LogicException`, and `getConfig()` does not list the

@@ -8,6 +8,7 @@ pub mod curl_factory;
 #[doc(hidden)]
 pub mod curl_functions;
 pub mod curl_handler;
+pub mod curl_multi_handler;
 pub mod curl_share_handle_state;
 pub mod curl_version;
 pub mod deadline_source_stream;
@@ -31,4 +32,5 @@ pub mod transport_stream;
 pub mod uri_diagnostic;
 
 pub use curl_handler::CurlHandler;
+pub use curl_multi_handler::CurlMultiHandler;
 pub use mock_handler::MockHandler;
