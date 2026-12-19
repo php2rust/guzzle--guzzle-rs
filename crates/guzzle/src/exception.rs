@@ -6,19 +6,19 @@
 //! for a `ResponseException`, the response. [`invalid_argument`] gives a
 //! `GuzzleHttp\Exception\InvalidArgumentException`.
 //!
-//! `RequestException::create()` is not ported yet: it needs
-//! `BodySummarizer` and guzzlehttp/psr7's `Message::bodySummary()`.
-//!
 //! Upstream: guzzlehttp/guzzle src/Exception/BadResponseException.php src/Exception/ClientException.php src/Exception/ConnectException.php src/Exception/ConnectTimeoutException.php src/Exception/GuzzleException.php src/Exception/HandlerClosedException.php src/Exception/InvalidArgumentException.php src/Exception/NetworkException.php src/Exception/NetworkTimeoutException.php src/Exception/RequestException.php src/Exception/ResponseException.php src/Exception/ResponseTimeoutException.php src/Exception/ResponseTransferException.php src/Exception/ServerException.php src/Exception/TooManyRedirectsException.php src/Exception/TransferException.php
 
 use std::any::Any;
 use std::fmt;
 
 use guzzle_promises::exception::Exception;
-use guzzle_psr7::{Request, Response};
+use guzzle_psr7::exception::{MALFORMED_URI_EXCEPTION, TIMEOUT_EXCEPTION};
+use guzzle_psr7::{Request, Response, diagnostic_value, uri_redactor};
 use php_value::value::new_object;
 use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value};
-use psr_http_message::ResponseInterface;
+use psr_http_message::{RequestInterface, ResponseInterface};
+
+use crate::body_summarizer::{BodySummarizer, BodySummarizerInterface};
 
 /// `GuzzleHttp\Exception\GuzzleException`, an interface.
 pub const GUZZLE_EXCEPTION: &str = "GuzzleHttp\\Exception\\GuzzleException";
@@ -61,7 +61,9 @@ pub const TOO_MANY_REDIRECTS_EXCEPTION: &str = "GuzzleHttp\\Exception\\TooManyRe
 pub const INVALID_ARGUMENT_EXCEPTION: &str = "GuzzleHttp\\Exception\\InvalidArgumentException";
 
 /// Each class with its parent class.
-const PARENTS: [(&str, &str); 18] = [
+const PARENTS: [(&str, &str); 20] = [
+    (MALFORMED_URI_EXCEPTION, "InvalidArgumentException"),
+    (TIMEOUT_EXCEPTION, "RuntimeException"),
     (TRANSFER_EXCEPTION, "RuntimeException"),
     (REQUEST_EXCEPTION, TRANSFER_EXCEPTION),
     (HANDLER_CLOSED_EXCEPTION, TRANSFER_EXCEPTION),
@@ -104,7 +106,7 @@ const INTERFACES: [(&str, &[&str]); 4] = [
 ];
 
 /// The parent classes and interfaces of `class`, nearest first.
-fn ancestors(class: &str) -> Vec<&'static str> {
+pub(crate) fn ancestors(class: &str) -> Vec<&'static str> {
     let mut ancestors = Vec::new();
     let mut current = class;
     loop {
@@ -295,6 +297,56 @@ impl TransferException {
             request,
             response: Some(response),
         }
+    }
+
+    /// `RequestException::create($request, $response, $previous,
+    /// $bodySummarizer)`: a `ClientException` for a 4xx response, a
+    /// `ServerException` for a 5xx one, a `ResponseException` for another
+    /// response and a `RequestException` without one. An `\Error` the
+    /// summarizer throws is thrown on.
+    pub fn create(
+        request: &Request,
+        response: Option<&Response>,
+        previous: Option<Value>,
+        body_summarizer: Option<&dyn BodySummarizerInterface>,
+    ) -> Result<Self, Value> {
+        let Some(response) = response else {
+            return Ok(Self::new(
+                TransferClass::Request,
+                "Error completing request",
+                request.clone(),
+                0,
+                previous,
+            ));
+        };
+        let level = response.get_status_code().div_euclid(100);
+        let (label, class) = match level {
+            4 => ("Client error", ResponseClass::Client),
+            5 => ("Server error", ResponseClass::Server),
+            _ => ("Unsuccessful request", ResponseClass::Response),
+        };
+        let uri = uri_redactor::redact_uri_for_message(&request.get_uri());
+        let mut message = format!(
+            "{label}: `{} {uri}` resulted in a `{} {}` response",
+            diagnostic_value::escape(request.get_method().as_bytes()),
+            response.get_status_code(),
+            diagnostic_value::escape(response.get_reason_phrase().as_bytes()),
+        );
+        let summary = match body_summarizer {
+            Some(summarizer) => summarizer.summarize(response)?,
+            None => BodySummarizer::default().summarize(response)?,
+        };
+        if let Some(summary) = summary {
+            message.push_str(": ");
+            message.push_str(&diagnostic_value::escape(summary.as_bytes()));
+        }
+        Ok(Self::response(
+            class,
+            message,
+            request.clone(),
+            response.clone(),
+            previous,
+        ))
     }
 
     /// The class name, as `get_class()` gives it.

@@ -8,6 +8,9 @@ php-value = { package = "php2rust-value", git = "https://github.com/php2rust/com
 psr-http-message = { git = "https://github.com/php2rust/php-fig--http-message-rs", rev = "694d4cb4baef6f97af84a2f501cdb6e2d936621d" }
 # guzzlehttp/psr7 and guzzlehttp/promises, which upstream requires.
 guzzle-psr7 = { git = "https://github.com/php2rust/guzzle--psr7-rs", rev = "215eabc2e683168a5be4b5671210581ebb8e15f1" }
+psr-http-factory = { git = "https://github.com/php2rust/php-fig--http-factory-rs", rev = "f0b120c47a994442007602e49f17e260afd7c5be" }
+# symfony/deprecation-contracts, as guzzlehttp/psr7 pins it.
+symfony-deprecation-contracts = { package = "php2rust-symfony-deprecation-contracts", git = "https://github.com/php2rust/symfony--symfony-rs", rev = "0e9272ee6165d0a2852e9ad9b3b9cb66afc92404" }
 guzzle-promises = { git = "https://github.com/php2rust/guzzle--promises-rs", rev = "4c49accd11b3545cc07e2314604f2e01d1279edd" }
 
 # Lints for every member (`[lints] workspace = true`), the same rule set as
