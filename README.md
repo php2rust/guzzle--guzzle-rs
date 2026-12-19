@@ -25,8 +25,8 @@ An unofficial Rust port of [guzzlehttp/guzzle](https://github.com/guzzle/guzzle)
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| guzzlehttp/guzzle | 2017 | 612 | 0 | 1405 |
-| **Total** | 2017 | 612 | 0 | 1405 |
+| guzzlehttp/guzzle | 2017 | 659 | 0 | 1358 |
+| **Total** | 2017 | 659 | 0 | 1358 |
 
 The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
 
@@ -41,11 +41,12 @@ The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
   and `Clock`;
 - the checks and choices every transport makes: `ProxyOptions`,
   `ProxySelection`, `ProxyEnv`, `Env`, `HostValidator`, `HostIdentity`,
-  `Protocols` and `UriDiagnostic`.
+  `Protocols` and `UriDiagnostic`;
+- `Pool`, `MessageFormatter`, `Idn` and `Utils`.
 
 Pending: the transports (`CurlHandler`, `CurlMultiHandler`,
-`StreamHandler`) and their helpers, `Pool` and `MessageFormatter` with
-`Middleware::log()`.
+`StreamHandler`) and their helpers, and `Middleware::log()`, which needs
+the psr/log port to pin the same compatibility-tools revision.
 
 ### Contract
 
@@ -66,8 +67,12 @@ Pending: the transports (`CurlHandler`, `CurlMultiHandler`,
   factories as PHP objects: its `HttpFactory` is always used, another
   factory throws a `LogicException`, and `getConfig()` does not list the
   default factories.
-- `idn_conversion` behaves as upstream without ext-intl: converting a host
-  throws an `\Error`.
+- `idn_conversion` uses the `idna` crate for ext-intl's `idn_to_ascii()`.
+  The message of a failure names no `IDNA_ERROR_*`, and the bidi and
+  joiner rules are always checked (in PHP with `IDNA_CHECK_BIDI` and
+  `IDNA_CHECK_CONTEXTJ`).
+- An exception that a callable of a `Pool` throws arrives as a copy of the
+  object, without its request and response.
 - A `MultipartStream` given as the body gets no `Content-Type`; the
   `multipart` option sets it. An `\Iterator` cannot be a body.
 - Function names and `[$object, 'method']` arrays are not callable.

@@ -38,8 +38,12 @@ crates/guzzle/src/handler/uri_diagnostic.rs	guzzlehttp/guzzle	src/Handler/UriDia
 crates/guzzle/src/handler_stack.rs	guzzlehttp/guzzle	src/HandlerStack.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/src/host_identity.rs	guzzlehttp/guzzle	src/HostIdentity.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/src/idn.rs	guzzlehttp/guzzle	src/Idn.php	a3ffebc7223679af42c81b7047ae660e854540cc
+crates/guzzle/src/message_formatter.rs	guzzlehttp/guzzle	src/MessageFormatter.php	a3ffebc7223679af42c81b7047ae660e854540cc
+crates/guzzle/src/message_formatter.rs	guzzlehttp/guzzle	src/MessageFormatterInterface.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/src/middleware.rs	guzzlehttp/guzzle	src/Middleware.php	a3ffebc7223679af42c81b7047ae660e854540cc
+crates/guzzle/src/multiplexing.rs	guzzlehttp/guzzle	src/Multiplexing.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/src/option_types.rs	guzzlehttp/guzzle	src/Client.php	a3ffebc7223679af42c81b7047ae660e854540cc
+crates/guzzle/src/pool.rs	guzzlehttp/guzzle	src/Pool.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/src/prepare_body_middleware.rs	guzzlehttp/guzzle	src/PrepareBodyMiddleware.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/src/proxy_options.rs	guzzlehttp/guzzle	src/ProxyOptions.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/src/proxy_selection.rs	guzzlehttp/guzzle	src/ProxySelection.php	a3ffebc7223679af42c81b7047ae660e854540cc
@@ -47,6 +51,7 @@ crates/guzzle/src/redirect_middleware.rs	guzzlehttp/guzzle	src/RedirectMiddlewar
 crates/guzzle/src/request_options.rs	guzzlehttp/guzzle	src/RequestOptions.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/src/retry_middleware.rs	guzzlehttp/guzzle	src/RetryMiddleware.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/src/transfer_stats.rs	guzzlehttp/guzzle	src/TransferStats.php	a3ffebc7223679af42c81b7047ae660e854540cc
+crates/guzzle/src/transport_sharing.rs	guzzlehttp/guzzle	src/TransportSharing.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/src/utils.rs	guzzlehttp/guzzle	src/Utils.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/tests/auth/digest_auth_test.rs	guzzlehttp/guzzle	tests/Auth/DigestAuthTest.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/tests/auth_middleware_test.rs	guzzlehttp/guzzle	tests/AuthMiddlewareTest.php	a3ffebc7223679af42c81b7047ae660e854540cc
@@ -81,9 +86,13 @@ crates/guzzle/tests/handler/request_framing_test.rs	guzzlehttp/guzzle	tests/Hand
 crates/guzzle/tests/handler/uri_diagnostic_test.rs	guzzlehttp/guzzle	tests/Handler/UriDiagnosticTest.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/tests/handler_stack_test.rs	guzzlehttp/guzzle	tests/HandlerStackTest.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/tests/host_identity_test.rs	guzzlehttp/guzzle	tests/HostIdentityTest.php	a3ffebc7223679af42c81b7047ae660e854540cc
+crates/guzzle/tests/idn_test.rs	guzzlehttp/guzzle	tests/IdnTest.php	a3ffebc7223679af42c81b7047ae660e854540cc
+crates/guzzle/tests/message_formatter_test.rs	guzzlehttp/guzzle	tests/MessageFormatterTest.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/tests/middleware_test.rs	guzzlehttp/guzzle	tests/MiddlewareTest.php	a3ffebc7223679af42c81b7047ae660e854540cc
+crates/guzzle/tests/pool_test.rs	guzzlehttp/guzzle	tests/PoolTest.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/tests/prepare_body_middleware_test.rs	guzzlehttp/guzzle	tests/PrepareBodyMiddlewareTest.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/tests/proxy_options_test.rs	guzzlehttp/guzzle	tests/ProxyOptionsTest.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/tests/redirect_middleware_test.rs	guzzlehttp/guzzle	tests/RedirectMiddlewareTest.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/tests/retry_middleware_test.rs	guzzlehttp/guzzle	tests/RetryMiddlewareTest.php	a3ffebc7223679af42c81b7047ae660e854540cc
 crates/guzzle/tests/transfer_stats_test.rs	guzzlehttp/guzzle	tests/TransferStatsTest.php	a3ffebc7223679af42c81b7047ae660e854540cc
+crates/guzzle/tests/utils_test.rs	guzzlehttp/guzzle	tests/UtilsTest.php	a3ffebc7223679af42c81b7047ae660e854540cc

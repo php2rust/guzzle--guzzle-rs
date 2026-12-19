@@ -9,6 +9,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use guzzle::cookie::CookieJar;
 use guzzle::exception::{CLIENT_EXCEPTION, INVALID_ARGUMENT_EXCEPTION};
 use guzzle::handler::MockHandler;
+use guzzle::idn::{IDNA_DEFAULT, IDNA_NONTRANSITIONAL_TO_ASCII};
+use guzzle::middleware::{self, Container};
 use guzzle::php::{self, as_request, as_response, as_uri, callable, request_value, uri_value};
 use guzzle::{Client, HandlerStack};
 use guzzle_promises::State;
@@ -1532,6 +1534,132 @@ fn test_idn_stays_the_same_when_conversion_is_disabled() {
     let options = [("base_uri", base_uri), ("idn_conversion", off)];
     get_uri(&client, "/images", options).unwrap();
     assert_eq!(last_uri(&mock), uri);
+}
+
+#[test]
+fn test_idn_is_translated_to_ascii_when_conversion_is_enabled() {
+    let (client, mock) = client();
+    let options = [("idn_conversion", Value::Bool(true))];
+    get_uri(&client, "https://яндекс.рф/images", options).unwrap();
+    assert_eq!(last_uri(&mock), "https://xn--d1acpjx3f.xn--p1ai/images");
+    assert_eq!(last_header(&mock, "Host"), "xn--d1acpjx3f.xn--p1ai");
+}
+
+#[test]
+fn test_idn_is_translated_to_ascii_with_the_given_options() {
+    let (client, mock) = client();
+    let conversion = |options| ("idn_conversion", Value::Int(options));
+    get_uri(&client, "https://faß.de/", [conversion(IDNA_DEFAULT)]).unwrap();
+    assert_eq!(last_uri(&mock), "https://fass.de/");
+
+    let nontransitional = conversion(IDNA_NONTRANSITIONAL_TO_ASCII);
+    get_uri(&client, "https://faß.de/", [nontransitional]).unwrap();
+    assert_eq!(last_uri(&mock), "https://xn--fa-hia.de/");
+
+    let options = [("base_uri", s("https://faß.de")), conversion(IDNA_DEFAULT)];
+    get_uri(&client, "/", options).unwrap();
+    assert_eq!(last_uri(&mock), "https://fass.de/");
+}
+
+#[test]
+fn test_idn_is_translated_to_ascii_when_psr7_does_not_convert_it() {
+    let (client, mock) = client();
+    // Soft hyphens are dropped, and psr7 converts at most 1024 characters.
+    let uri = format!("https://{}яндекс.рф/images", "\u{AD}".repeat(1024));
+    get_uri(&client, &uri, [("idn_conversion", Value::Bool(true))]).unwrap();
+    assert_eq!(last_uri(&mock), "https://xn--d1acpjx3f.xn--p1ai/images");
+}
+
+#[test]
+fn test_idn_conversion_does_not_raise_deprecations() {
+    let (client, mock) = client();
+    let on = ("idn_conversion", Value::Bool(true));
+    let ((), deprecations) = collect(|| {
+        get_uri(&client, "https://яндекс.рф/images", [on.clone()]).unwrap();
+        let options = [("base_uri", s("https://яндекс.рф")), on.clone()];
+        get_uri(&client, "/images", options).unwrap();
+    });
+    assert_eq!(last_uri(&mock), "https://xn--d1acpjx3f.xn--p1ai/images");
+    assert_eq!(deprecations.len(), 0);
+}
+
+#[test]
+fn test_exception_on_invalid_idn() {
+    let (client, _) = client();
+    let options = [("idn_conversion", Value::Bool(true))];
+    expect_thrown(
+        get_uri(&client, "https://-яндекс.рф/images", options),
+        INVALID_ARGUMENT_EXCEPTION,
+        "IDN conversion failed",
+    );
+}
+
+#[test]
+fn test_idn_base_uri() {
+    let (client, mock) = client_with([
+        ("base_uri", s("http://яндекс.рф")),
+        ("idn_conversion", Value::Bool(true)),
+    ]);
+    let base_uri = client.get_config(Some("base_uri"));
+    let base_uri = as_uri(&base_uri).unwrap().to_php_string();
+    assert_eq!(base_uri.to_string(), "http://яндекс.рф");
+    client.send(&get("/baz"), PhpArray::new()).unwrap();
+    assert_eq!(last_uri(&mock), "http://xn--d1acpjx3f.xn--p1ai/baz");
+    assert_eq!(last_header(&mock, "Host"), "xn--d1acpjx3f.xn--p1ai");
+}
+
+#[test]
+fn test_regenerates_an_automatic_host_header_after_idn_conversion() {
+    let (client, mock) = client();
+    let options = arr([("idn_conversion", Value::Bool(true))]);
+    client
+        .send(&get("https://яндекс.рф/images"), options)
+        .unwrap();
+    assert_eq!(last_uri(&mock), "https://xn--d1acpjx3f.xn--p1ai/images");
+    assert_eq!(last_header(&mock, "Host"), "xn--d1acpjx3f.xn--p1ai");
+}
+
+#[test]
+fn test_preserves_an_explicit_host_header_across_idn_conversion() {
+    let (client, mock) = client();
+    let request =
+        get("https://яндекс.рф/").with_header(b"Host", PhpString::from("other.example").into());
+    let options = arr([("idn_conversion", Value::Bool(true))]);
+    client.send(&request.unwrap(), options).unwrap();
+    let host = last(&mock).get_uri().get_host().to_string();
+    assert_eq!(host, "xn--d1acpjx3f.xn--p1ai");
+    assert_eq!(last_header(&mock, "Host"), "other.example");
+}
+
+#[test]
+fn test_idn_with_redirect() {
+    let mock = mock(&[
+        res_with(302, &[("Location", "http://www.tést.com/whatever")], ""),
+        res(200),
+    ]);
+    let stack = HandlerStack::create(Some(Value::Object(Arc::clone(&mock) as _))).unwrap();
+    let requests = Container::default();
+    stack.push(middleware::history(Arc::clone(&requests)), "");
+    let client = Client::new(arr([("handler", Value::Object(stack))])).unwrap();
+
+    let on = Value::Bool(true);
+    let redirects = arr([("referer", on.clone()), ("track_redirects", on.clone())]);
+    let options = [
+        ("allow_redirects", Value::Array(redirects)),
+        ("idn_conversion", on),
+    ];
+    get_uri(&client, "https://яндекс.рф/images", options).unwrap();
+
+    assert_eq!(last_uri(&mock), "http://www.xn--tst-bma.com/whatever");
+    assert_eq!(last_header(&mock, "Host"), "www.xn--tst-bma.com");
+
+    let requests = requests.lock().unwrap().clone();
+    let Some(Value::Array(first)) = requests.get(&Key::from(0)) else {
+        panic!("no history");
+    };
+    let request = first.get(&Key::from("request")).unwrap();
+    assert_eq!(uri_of(request), "https://xn--d1acpjx3f.xn--p1ai/images");
+    assert_eq!(header_line(request, "Host"), "xn--d1acpjx3f.xn--p1ai");
 }
 
 #[test]

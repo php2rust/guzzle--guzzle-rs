@@ -5,90 +5,16 @@ use std::sync::Arc;
 use guzzle::exception::instance_of;
 use guzzle::handler::host_validator::assert_request_host;
 use guzzle_psr7::{Request, Uri};
-use php_value::{PhpArray, PhpString, Thrown, Value};
-use psr_http_message::{MessageInterface, RequestInterface, Uri as PsrUri, UriInterface};
+use php_value::{PhpArray, PhpString, Value};
+use psr_http_message::{MessageInterface, RequestInterface, Uri as PsrUri};
 use rstest::rstest;
 
+use crate::foreign_uri::ForeignUri;
 use crate::support::{
     expect_thrown, get, new_request, same_request, strings, thrown_message, transfer_exception,
 };
 
 const REQUEST_EXCEPTION: &str = "GuzzleHttp\\Exception\\RequestException";
-
-/// A `UriInterface` that is no `GuzzleHttp\Psr7\Uri`: what upstream mocks.
-#[derive(Clone, Default)]
-struct ForeignUri {
-    string: PhpString,
-    scheme: PhpString,
-    host: PhpString,
-    port: Option<i64>,
-}
-
-impl UriInterface for ForeignUri {
-    fn get_scheme(&self) -> PhpString {
-        self.scheme.clone()
-    }
-
-    fn get_authority(&self) -> PhpString {
-        PhpString::default()
-    }
-
-    fn get_user_info(&self) -> PhpString {
-        PhpString::default()
-    }
-
-    fn get_host(&self) -> PhpString {
-        self.host.clone()
-    }
-
-    fn get_port(&self) -> Option<i64> {
-        self.port
-    }
-
-    fn get_path(&self) -> PhpString {
-        PhpString::default()
-    }
-
-    fn get_query(&self) -> PhpString {
-        PhpString::default()
-    }
-
-    fn get_fragment(&self) -> PhpString {
-        PhpString::default()
-    }
-
-    fn with_scheme(&self, _: &[u8]) -> Result<PsrUri, Thrown> {
-        Ok(Arc::new(self.clone()))
-    }
-
-    fn with_user_info(&self, _: &[u8], _: Option<&[u8]>) -> PsrUri {
-        Arc::new(self.clone())
-    }
-
-    fn with_host(&self, _: &[u8]) -> Result<PsrUri, Thrown> {
-        Ok(Arc::new(self.clone()))
-    }
-
-    fn with_port(&self, _: Option<i64>) -> Result<PsrUri, Thrown> {
-        Ok(Arc::new(self.clone()))
-    }
-
-    fn with_path(&self, _: &[u8]) -> Result<PsrUri, Thrown> {
-        Ok(Arc::new(self.clone()))
-    }
-
-    fn with_query(&self, _: &[u8]) -> Result<PsrUri, Thrown> {
-        Ok(Arc::new(self.clone()))
-    }
-
-    fn with_fragment(&self, _: &[u8]) -> PsrUri {
-        Arc::new(self.clone())
-    }
-
-    fn to_php_string(&self) -> PhpString {
-        self.string.clone()
-    }
-}
 
 /// A request whose URI is the foreign one, without a `Host` header.
 fn foreign_request(uri: ForeignUri) -> Request {

@@ -21,11 +21,10 @@ use guzzle_psr7::utils::{
     ModifyRequestChanges, StreamSource, ascii_to_lower, caseless_remove, modify_request,
     stream_for, stream_from_value, stream_to_value,
 };
-use guzzle_psr7::{HttpFactory, Request, rfc3986, uri_resolver};
+use guzzle_psr7::{Request, rfc3986, uri_resolver};
 use php_value::json::{self, EncodeFailure, JSON_THROW_ON_ERROR};
 use php_value::url::{QueryEncoding, http_build_query_with};
 use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
-use psr_http_factory::UriFactoryInterface;
 use psr_http_message::{MessageInterface, RequestInterface, Stream as PsrStream, Uri as PsrUri};
 use symfony_deprecation_contracts::trigger_deprecation;
 
@@ -405,10 +404,8 @@ fn starts_with_host_and_port(uri: &[u8]) -> bool {
     end > 0 && (1..=5).contains(&digits) && matches!(rest.get(digits), None | Some(b'/'))
 }
 
-/// `createUri($uri, $uriFactory, $idnOptions)`. Without ext-intl a
-/// conversion of the string never succeeds here, as upstream then goes on
-/// with the factory.
-fn create_uri(uri: &Value, _idn_options: Option<i64>) -> Throws<PsrUri> {
+/// `createUri($uri, $uriFactory, $idnOptions)`.
+fn create_uri(uri: &Value, idn_options: Option<i64>) -> Throws<PsrUri> {
     if let Some(uri) = as_uri(uri) {
         return Ok(uri.clone());
     }
@@ -424,9 +421,7 @@ fn create_uri(uri: &Value, _idn_options: Option<i64>) -> Throws<PsrUri> {
             b"Passing a URI that starts with a host and port, such as \"example.com:8080\", is deprecated and will be rejected in 9.0. Start it with a scheme or with \"//\".",
         );
     }
-    HttpFactory::new()
-        .create_uri(uri.as_bytes())
-        .map_err(from_thrown)
+    idn::create_uri(uri.as_bytes(), idn_options)
 }
 
 /// `createBodyStream($body, $streamFactory)`.
