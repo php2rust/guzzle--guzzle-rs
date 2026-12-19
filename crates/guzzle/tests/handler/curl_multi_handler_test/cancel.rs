@@ -10,11 +10,12 @@ use php_curl::constants::{
 use php_value::Value;
 
 use super::{
-    Slot, URL, are_set, assert_ok, call, default_handler, is_fulfilled, is_rejected, large_server,
-    limited, on_download, selecting, send, send_plain, server, tick_until, tick_until_settled, url,
-    with_callbacks,
+    Slot, URL, are_set, assert_ok, call, default_handler, is_fulfilled, is_rejected,
+    large_response, large_server, limited, on_download, selecting, send, send_plain, server,
+    tick_until, tick_until_settled, url, with_callbacks,
 };
-use crate::support::new_request;
+use crate::server::Server;
+use crate::support::{new_request, response};
 
 #[test]
 fn test_can_cancel() {
@@ -74,7 +75,10 @@ fn test_can_cancel_from_progress_callback() {
 
 #[test]
 fn test_can_cancel_from_progress_callback_after_nested_tick() {
-    let server = large_server(1, 1);
+    // The cancelled request may not reach the server, so the next one can get
+    // either response
+    let server = Server::start();
+    server.enqueue(&[large_response(), response(200)]);
     let handler = selecting(0);
     let (promise, cancelled) = (Slot::<PromiseRef>::new(), Slot::new());
     let progress = {

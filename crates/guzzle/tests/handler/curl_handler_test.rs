@@ -72,27 +72,27 @@ fn custom_factory() -> Value {
 }
 
 #[track_caller]
-fn assert_multiplex_none_is_allowed(options: PhpArray, version: &[u8]) {
+fn assert_multiplex_none_is_allowed(options: &PhpArray, version: &[u8]) {
     let server = server();
     let none = arr([("multiplex", Value::from(multiplexing::NONE))]);
-    let response = run(&handler(&options), &request(&server, version), &none);
+    let response = run(&handler(options), &request(&server, version), &none);
     assert_eq!(status(&response.unwrap()), 200);
 }
 
 #[test]
 fn test_allows_multiplex_none_requests() {
-    assert_multiplex_none_is_allowed(PhpArray::new(), b"1.1");
+    assert_multiplex_none_is_allowed(&PhpArray::new(), b"1.1");
 }
 
 #[test]
 fn test_allows_multiplex_none_requests_for_http2() {
-    assert_multiplex_none_is_allowed(PhpArray::new(), b"2.0");
+    assert_multiplex_none_is_allowed(&PhpArray::new(), b"2.0");
 }
 
 #[test]
 fn test_allows_multiplex_none_requests_with_persistent_transport_sharing() {
     let options = strings(&[("transport_sharing", transport_sharing::PERSISTENT_PREFER)]);
-    assert_multiplex_none_is_allowed(options, b"1.1");
+    assert_multiplex_none_is_allowed(&options, b"1.1");
 }
 
 fn short_timeouts() -> PhpArray {
