@@ -15,7 +15,7 @@ use guzzle_psr7::{HttpFactory, Request};
 use php_curl::constants::{
     CURL_LOCK_DATA_DNS, CURL_LOCK_DATA_SSL_SESSION, CURLOPT_SHARE, CURLSHOPT_SHARE,
 };
-use php_value::stream::is_resource;
+use php_value::stream::{fclose, is_resource};
 use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
 use psr_http_message::{MessageInterface as _, RequestInterface as _, Stream};
 use rstest::rstest;
@@ -175,7 +175,7 @@ fn test_caller_owned_write_only_resource_sink_does_not_use_stream_factory() {
     assert_eq!(factory.calls.load(Ordering::Relaxed), 0);
     body(&response).close();
     assert!(is_resource(&Value::Resource(sink.clone())));
-    sink.close();
+    fclose(&sink).unwrap();
     assert_eq!(file.read(), "hi there");
 }
 
@@ -406,12 +406,12 @@ fn test_close_releases_share_handle_state() {
 #[test]
 fn test_uses_content_length_when_over_in_memory_size() {
     let server = server();
-    let stream = stream_for(".".repeat(1_000_000).into(), &PhpArray::new()).unwrap();
+    let stream = stream_for(".".repeat(1_000_000).as_str().into(), &PhpArray::new()).unwrap();
     let request = Request::new(
         b"PUT",
         url(&server).as_bytes(),
         &strings(&[("Content-Length", "1000000")]),
-        Some(stream),
+        Some(stream.into()),
         b"1.1",
     );
     run(&default_handler(), &request.unwrap(), &PhpArray::new()).unwrap();
@@ -481,7 +481,7 @@ fn test_does_not_transfer_a_numeric_ipv4_uri_host_with_a_trailing_root_dot(#[cas
 fn test_rejects_a_noncanonical_host_header_without_connecting() {
     let server = server();
     let request = get(&url(&server));
-    let request = request.with_header(b"Host", &"e\u{200B}vil.test".into());
+    let request = request.with_header(b"Host", "e\u{200B}vil.test".into());
     assert_not_transferred(&server, &request.unwrap(), "The request Host header");
 }
 

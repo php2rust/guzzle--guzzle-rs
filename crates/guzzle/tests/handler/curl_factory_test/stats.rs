@@ -519,7 +519,8 @@ fn test_rewinds_body_if_possible(#[case] length: &str, #[case] position: i64) {
 #[rstest]
 #[case("1048576", MEBIBYTE)]
 fn test_does_not_rewind_unseekable_body(#[case] length: &str, #[case] position: i64) {
-    assert_position(&NoSeekStream::new(half_read()), length, position);
+    let body: Stream = NoSeekStream::new(half_read());
+    assert_position(&body, length, position);
 }
 
 /// Where the body is after `create()`.

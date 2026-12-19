@@ -22,10 +22,12 @@ fn test_rejects_unsupported_curl_option() {
     assert_invalid(URL, &raw(999_999, true), &["999999", ALLOW_LIST]);
 }
 
-/// `CURLOPT_PREREQDATA`, which PHP has but php2rust-curl does not need.
+/// libcurl's `CURLOPT_PREREQDATA`, for which PHP has no constant.
+const CURLOPT_PREREQDATA: i64 = 10_313;
+
 #[test]
 fn test_rejects_prereq_data_curl_option() {
-    let option = php_curl::constants::CURLOPT_PREREQDATA;
+    let option = CURLOPT_PREREQDATA;
     assert_invalid(URL, &raw(option, true), &[&option.to_string(), ALLOW_LIST]);
 }
 

@@ -21,6 +21,7 @@ use php_curl::constants::{
     CURLOPT_WRITEFUNCTION, CURLOPT_XFERINFOFUNCTION, CURLPROTO_HTTPS, CURLSSLOPT_ALLOW_BEAST,
 };
 use php_value::{PhpArray, PhpString, Thrown, Value};
+use psr_http_message::Stream;
 use rstest::rstest;
 
 use super::{
@@ -67,7 +68,7 @@ fn test_creates_curl_handle() {
     assert!(!curl(CURLOPT_HEADER).unwrap().is_truthy());
     assert_eq!(curl(CURLOPT_CONNECTTIMEOUT_MS), Some(Value::Int(60_000)));
     let function = curl(CURLOPT_HEADERFUNCTION).unwrap();
-    assert!(matches!(function, Value::Closure(_)));
+    assert_eq!(function.debug_type(), "Closure");
     assert_protocols("http,https");
     assert!(has_header("Expect:"));
     assert!(has_header("Accept:"));
@@ -223,7 +224,7 @@ fn test_head_requests_never_probe_the_body_size() {
         Err(Thrown::new("RuntimeException", message, 0))
     };
     let methods = guzzle_psr7::fn_stream::FnMethods::new().get_size(size);
-    let body = FnStream::decorate(&body, methods);
+    let body: Stream = FnStream::decorate(&body, methods);
     let headers = strings(&[("Expect", "100-Continue")]);
     let request =
         Request::new(b"HEAD", URL.as_bytes(), &headers, Some(body.into()), b"1.1").unwrap();

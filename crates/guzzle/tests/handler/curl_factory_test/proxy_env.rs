@@ -244,7 +244,7 @@ fn test_client_mapped_uppercase_no_proxy_beats_lowercase_environment_proxy() {
     ];
     let test = "proxy_env::test_client_mapped_uppercase_no_proxy_beats_lowercase_environment_proxy";
     with_proxy_environment(test, &environment, || {
-        let client = Client::new(&none()).unwrap();
+        let client = Client::new(none()).unwrap();
         let mapped = client.get_config(Some("proxy"));
         let no = list(&[".example.com", "internal.test", "other.test"]);
         assert_eq!(mapped, Value::Array(arr([("no", no)])));

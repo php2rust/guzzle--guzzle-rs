@@ -17,7 +17,7 @@ use guzzle_psr7::utils::stream_to_value;
 use guzzle_psr7::{Request, Response};
 use php_curl::constants::CURLE_WRITE_ERROR;
 use php_value::{PhpArray, PhpString, Thrown, Value};
-use psr_http_message::{MessageInterface as _, Stream};
+use psr_http_message::{MessageInterface as _, ResponseInterface as _, Stream};
 use rstest::rstest;
 
 use super::retry::{stream, unsized_stream};

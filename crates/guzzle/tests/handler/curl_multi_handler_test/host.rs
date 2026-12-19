@@ -60,7 +60,7 @@ fn test_does_not_transfer_a_numeric_ipv4_uri_host_with_a_trailing_root_dot(#[cas
 #[test]
 fn test_rejects_a_noncanonical_host_header_without_connecting() {
     let server = server(1);
-    let request = get(&url(&server)).with_header(b"Host", &"e\u{200B}vil.test".into());
+    let request = get(&url(&server)).with_header(b"Host", "e\u{200B}vil.test".into());
     assert_not_transferred(&server, &request.unwrap(), "The request Host header");
 }
 

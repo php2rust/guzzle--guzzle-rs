@@ -94,7 +94,7 @@ fn create_request(request: &Request) {
 fn assert_upload(size: Option<i64>) {
     assert!(curl(CURLOPT_UPLOAD).unwrap().is_truthy());
     let read = curl(CURLOPT_READFUNCTION).unwrap();
-    assert!(matches!(read, Value::Closure(_)));
+    assert_eq!(read.debug_type(), "Closure");
     assert_eq!(curl(CURLOPT_INFILESIZE), size.map(Value::Int));
     assert_eq!(curl(CURLOPT_POSTFIELDS), None);
 }
@@ -165,7 +165,7 @@ fn test_unknown_body_with_zero_content_length_is_not_read() {
         .get_size(|| Ok(None))
         .is_seekable(|| panic!("the zero-length body must not be inspected"))
         .read(|_| panic!("the zero-length body must not be read"));
-    let body = FnStream::decorate(&body, methods);
+    let body: Stream = FnStream::decorate(&body, methods);
     create_request(&put(&content_length("0".into()), body));
     for option in [CURLOPT_UPLOAD, CURLOPT_READFUNCTION, CURLOPT_POSTFIELDS] {
         assert_eq!(curl(option), None, "{option}");

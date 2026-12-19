@@ -25,6 +25,7 @@ use guzzle::php::callable;
 use guzzle_promises::{PromiseRef, State};
 use php_curl::constants::{CURL_PREREQFUNC_OK, CURL_VERSION_SSL, CURLOPT_PREREQFUNCTION};
 use php_value::{Key, PhpArray, Value};
+use psr_http_message::RequestInterface as _;
 
 use crate::server::Server;
 use crate::support::{arr, expect_thrown, get, new_response, response, status, transfer_exception};

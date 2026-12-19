@@ -271,7 +271,7 @@ fn test_creates_exceptions() {
     let result = send_plain(&default_handler(), "http://localhost:123").wait(true);
     let class = "GuzzleHttp\\Exception\\ConnectException";
     let thrown = expect_thrown(result, class, "cURL error");
-    assert!(!transfer_exception(&thrown).has_response());
+    assert!(transfer_exception(&thrown).get_response().is_none());
 }
 
 #[test]

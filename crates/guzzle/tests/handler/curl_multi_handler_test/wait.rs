@@ -14,7 +14,7 @@ use guzzle_promises::promise::Promise;
 use guzzle_promises::promise_interface::same_promise;
 use guzzle_promises::task_queue::task;
 use guzzle_promises::utils::queue;
-use guzzle_promises::{PromiseRef, callback};
+use guzzle_promises::{PromiseInterface as _, PromiseRef, callback};
 use php_curl::constants::CURLOPT_HEADERFUNCTION;
 use php_curl::curl_setopt;
 use php_value::{PhpArray, Value};
@@ -326,7 +326,7 @@ fn test_synchronous_wait_on_untracked_transfer_rejects_with_attributable_failure
     assert_eq!(thrown_message(&thrown), removed(id));
     let thrown = transfer_exception(&thrown);
     assert!(same_request(&request, thrown.get_request()));
-    assert!(!thrown.has_response());
+    assert!(thrown.get_response().is_none());
     handler.close().unwrap();
 }
 
