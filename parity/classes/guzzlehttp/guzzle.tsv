@@ -1,17 +1,17 @@
 # guzzlehttp/guzzle at a3ffebc7223679af42c81b7047ae660e854540cc: upstream file	classes	code lines	status	rust files
-src/Auth/DigestAuth.php	DigestAuth	393	pending	
-src/Auth/DigestChallenge.php	DigestChallenge	13	pending	
-src/AuthMiddleware.php	AuthMiddleware	618	pending	
-src/BodySummarizer.php	BodySummarizer	19	pending	
-src/BodySummarizerInterface.php	BodySummarizerInterface	7	pending	
-src/Client.php	Client	935	pending	
+src/Auth/DigestAuth.php	DigestAuth	393	ported	crates/guzzle/src/auth/digest_auth.rs
+src/Auth/DigestChallenge.php	DigestChallenge	13	ported	crates/guzzle/src/auth/digest_auth.rs
+src/AuthMiddleware.php	AuthMiddleware	618	ported	crates/guzzle/src/auth_middleware.rs
+src/BodySummarizer.php	BodySummarizer	19	ported	crates/guzzle/src/body_summarizer.rs
+src/BodySummarizerInterface.php	BodySummarizerInterface	7	ported	crates/guzzle/src/body_summarizer.rs
+src/Client.php	Client	935	ported	crates/guzzle/src/client.rs crates/guzzle/src/option_types.rs
 src/ClientInterface.php	ClientInterface	21	pending	
 src/ClientTrait.php	ClientTrait	102	pending	
-src/Cookie/CookieJar.php	CookieJar	333	pending	
-src/Cookie/CookieJarInterface.php	CookieJarInterface	13	pending	
-src/Cookie/FileCookieJar.php	FileCookieJar	89	pending	
-src/Cookie/SessionCookieJar.php	SessionCookieJar	83	pending	
-src/Cookie/SetCookie.php	SetCookie	364	pending	
+src/Cookie/CookieJar.php	CookieJar	333	ported	crates/guzzle/src/cookie/cookie_jar.rs
+src/Cookie/CookieJarInterface.php	CookieJarInterface	13	ported	crates/guzzle/src/cookie/cookie_jar.rs
+src/Cookie/FileCookieJar.php	FileCookieJar	89	ported	crates/guzzle/src/cookie/file_cookie_jar.rs
+src/Cookie/SessionCookieJar.php	SessionCookieJar	83	ported	crates/guzzle/src/cookie/session_cookie_jar.rs
+src/Cookie/SetCookie.php	SetCookie	364	ported	crates/guzzle/src/cookie/set_cookie.rs
 src/Env.php	Env	18	pending	
 src/Exception/BadResponseException.php	BadResponseException	5	ported	crates/guzzle/src/exception.rs
 src/Exception/ClientException.php	ClientException	5	ported	crates/guzzle/src/exception.rs
@@ -30,7 +30,7 @@ src/Exception/ServerException.php	ServerException	5	ported	crates/guzzle/src/exc
 src/Exception/TooManyRedirectsException.php	TooManyRedirectsException	5	ported	crates/guzzle/src/exception.rs
 src/Exception/TransferException.php	TransferException	20	ported	crates/guzzle/src/exception.rs
 src/Handler/ChunkedBodyStream.php	ChunkedBodyStream	309	pending	
-src/Handler/Clock.php	Clock	20	pending	
+src/Handler/Clock.php	Clock	20	ported	crates/guzzle/src/handler/clock.rs
 src/Handler/CurlFactory.php	CurlFactory	2463	pending	
 src/Handler/CurlFactoryInterface.php	CurlFactoryInterface	8	pending	
 src/Handler/CurlHandler.php	CurlHandler	118	pending	
@@ -42,14 +42,14 @@ src/Handler/DebugResource.php	DebugResource	19	pending
 src/Handler/DeclaredLengthStream.php	DeclaredLengthStream	64	pending	
 src/Handler/EasyHandle.php	EasyHandle	122	pending	
 src/Handler/EncodedBodyStream.php	EncodedBodyStream	56	pending	
-src/Handler/HeaderProcessor.php	HeaderProcessor	223	pending	
+src/Handler/HeaderProcessor.php	HeaderProcessor	223	ported	crates/guzzle/src/handler/header_processor.rs
 src/Handler/HostValidator.php	HostValidator	131	pending	
 src/Handler/InflateBodyStream.php	InflateBodyStream	218	pending	
-src/Handler/MockHandler.php	MockHandler	179	pending	
+src/Handler/MockHandler.php	MockHandler	179	ported	crates/guzzle/src/handler/mock_handler.rs
 src/Handler/Protocols.php	Protocols	26	pending	
 src/Handler/Proxy.php	Proxy	34	pending	
 src/Handler/ProxyEnv.php	ProxyEnv	80	pending	
-src/Handler/RequestFraming.php	RequestFraming	179	pending	
+src/Handler/RequestFraming.php	RequestFraming	179	ported	crates/guzzle/src/handler/request_framing.rs
 src/Handler/StreamHandler.php	StreamHandler	1590	pending	
 src/Handler/StreamTlsSessionCache.php	StreamTlsSessionCache	378	pending	
 src/Handler/Timeout.php	Timeout	24	pending	
@@ -58,21 +58,21 @@ src/Handler/TlsVersion.php	TlsVersion	56	pending
 src/Handler/TransferByteCounter.php	TransferByteCounter	43	pending	
 src/Handler/TransportStream.php	TransportStream	30	pending	
 src/Handler/UriDiagnostic.php	UriDiagnostic	45	pending	
-src/HandlerStack.php	HandlerStack	145	pending	
-src/HostIdentity.php	HostIdentity	132	pending	
-src/Idn.php	Idn	86	pending	
+src/HandlerStack.php	HandlerStack	145	ported	crates/guzzle/src/handler_stack.rs
+src/HostIdentity.php	HostIdentity	132	ported	crates/guzzle/src/host_identity.rs
+src/Idn.php	Idn	86	ported	crates/guzzle/src/idn.rs
 src/MessageFormatter.php	MessageFormatter	135	pending	
 src/MessageFormatterInterface.php	MessageFormatterInterface	8	pending	
-src/Middleware.php	Middleware	214	pending	
+src/Middleware.php	Middleware	214	ported	crates/guzzle/src/middleware.rs
 src/Multiplexing.php	Multiplexing	13	pending	
 src/NonSerializableTrait.php	NonSerializableTrait	13	pending	
 src/Pool.php	Pool	142	pending	
-src/PrepareBodyMiddleware.php	PrepareBodyMiddleware	73	pending	
+src/PrepareBodyMiddleware.php	PrepareBodyMiddleware	73	ported	crates/guzzle/src/prepare_body_middleware.rs
 src/ProxyOptions.php	ProxyOptions	402	pending	
 src/ProxySelection.php	ProxySelection	50	pending	
-src/RedirectMiddleware.php	RedirectMiddleware	263	pending	
-src/RequestOptions.php	RequestOptions	57	pending	
-src/RetryMiddleware.php	RetryMiddleware	84	pending	
+src/RedirectMiddleware.php	RedirectMiddleware	263	ported	crates/guzzle/src/redirect_middleware.rs
+src/RequestOptions.php	RequestOptions	57	ported	crates/guzzle/src/request_options.rs
+src/RetryMiddleware.php	RetryMiddleware	84	ported	crates/guzzle/src/retry_middleware.rs
 src/TransferStats.php	TransferStats	58	ported	crates/guzzle/src/transfer_stats.rs
 src/TransportSharing.php	TransportSharing	13	pending	
-src/Utils.php	Utils	197	pending	
+src/Utils.php	Utils	197	ported	crates/guzzle/src/utils.rs

@@ -10,5 +10,17 @@
 
 mod support;
 
+mod auth;
+mod auth_middleware_test;
+mod body_summarizer_test;
+mod client_test;
+mod cookie;
 mod exception;
+mod handler;
+mod handler_stack_test;
+mod host_identity_test;
+mod middleware_test;
+mod prepare_body_middleware_test;
+mod redirect_middleware_test;
+mod retry_middleware_test;
 mod transfer_stats_test;

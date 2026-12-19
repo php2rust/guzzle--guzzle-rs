@@ -25,17 +25,59 @@ An unofficial Rust port of [guzzlehttp/guzzle](https://github.com/guzzle/guzzle)
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| guzzlehttp/guzzle | 2017 | 19 | 0 | 1998 |
-| **Total** | 2017 | 19 | 0 | 1998 |
+| guzzlehttp/guzzle | 2017 | 556 | 0 | 1461 |
+| **Total** | 2017 | 556 | 0 | 1461 |
 
-The crate `guzzle` (`crates/guzzle`) ports the parts that
-symfony/http-client's `GuzzleHttpHandler` uses, in steps. Ported now: the
-exceptions (`TransferException` and its subclasses, as one Rust type that
-knows its class, and `InvalidArgumentException`) and `TransferStats`.
-Exceptions are PHP objects (`php_value::Value`), as promises are rejected
-with them. Requests and responses are the types of the `guzzle-psr7`
-crate. `RequestException::create()` is pending: it needs `BodySummarizer`
-and guzzlehttp/psr7's `Message::bodySummary()`.
+The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
+
+- the exceptions (`TransferException` and its subclasses, as one Rust type
+  that knows its class, and `InvalidArgumentException`), `BodySummarizer`
+  and `TransferStats`;
+- `Client` and its request options, with the handler given in the
+  configuration;
+- `HandlerStack`, `Middleware` (all but `log()`) and the prepare body,
+  redirect, retry and auth (Basic and Digest) middleware;
+- `MockHandler`, the cookie jars, and `HeaderProcessor`, `RequestFraming`
+  and `Clock`.
+
+Pending: the transports (`CurlHandler`, `CurlMultiHandler`,
+`StreamHandler`) and their helpers, `Pool`, `MessageFormatter`,
+`ProxyOptions`, `HostValidator` and `functions.php`.
+
+### Contract
+
+| PHP | Rust |
+|---|---|
+| handlers, middleware and callbacks (callables) | `php_value::Value` holding a closure (`guzzle::php::callable`) or an object with `__invoke()` |
+| options and configuration arrays | `php_value::PhpArray` |
+| requests, responses and URIs | `guzzle_psr7` types; `guzzle::php::{request_value, response_value, uri_value}` make them PHP objects |
+| promises | `guzzle_promises::PromiseRef`, fulfilled and rejected with `Value`s |
+| exceptions | PHP objects (`Value`); `Result::Err` is a throw |
+| `$_SESSION` of `SessionCookieJar` | the `Session` the caller shares with the jar |
+
+### Known differences
+
+- `new Client()` without a `handler` throws: no transport is ported yet.
+  `Utils::setDefaultHandlerFactory()` can supply one.
+- The PSR-17 factory options accept no object yet, as guzzle-psr7 has no
+  factories as PHP objects: its `HttpFactory` is always used, another
+  factory throws a `LogicException`, and `getConfig()` does not list the
+  default factories.
+- `idn_conversion` behaves as upstream without ext-intl: converting a host
+  throws an `\Error`.
+- A `MultipartStream` given as the body gets no `Content-Type`; the
+  `multipart` option sets it. An `\Iterator` cannot be a body.
+- Function names and `[$object, 'method']` arrays are not callable.
+- An exception thrown by a stream arrives as a copy of the object: its
+  class, message, code and previous exceptions are the same.
+- A cookie's `Expires` text that PHP's `strtotime()` reads but
+  compatibility-tools' does not is dropped without an error, so the cookie
+  does not expire. For example, `new SetCookie(['Expires' => 'November 20,
+  1984'])` has expired in PHP; here `get_expires()` is `None` and
+  `is_expired()` is `false`. The usual HTTP date formats and `Max-Age`
+  work.
+- `unserialize()` of a handler stack or a cookie jar is not refused with
+  upstream's exception.
 
 ## Checks
 

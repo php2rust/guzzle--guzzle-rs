@@ -2,10 +2,20 @@
 //!
 //! Upstream: none
 
-use std::sync::Arc;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
+use std::{env, fs, process};
 
-use guzzle::exception::{self, TransferException};
-use guzzle_promises::exception::Exception;
+use guzzle::HandlerStack;
+use guzzle::exception::{self, TransferException, as_transfer_exception};
+use guzzle::handler::MockHandler;
+use guzzle::php::{
+    self, as_request, as_response, callable, request_value, response_value, to_thrown,
+};
+use guzzle_promises::PromiseRef;
+use guzzle_promises::exception::{Exception, Throws};
+use guzzle_psr7::utils::StreamSource;
 use guzzle_psr7::{Request, Response};
 use php_value::{PhpArray, Value};
 use psr_http_message::{MessageInterface, RequestInterface, ResponseInterface};
@@ -63,4 +73,226 @@ pub fn is(e: &TransferException, class: &str) -> bool {
 /// `assertSame($message, $e->getMessage())`.
 pub fn message(e: &TransferException) -> String {
     String::from_utf8_lossy(e.get_message().as_bytes()).into_owned()
+}
+
+/// `$e->getMessage()` of any thrown object.
+pub fn thrown_message(e: &Value) -> String {
+    to_thrown(e).message.to_string()
+}
+
+/// `expectException($class)` and `expectExceptionMessage($message)`: the
+/// thrown object.
+#[track_caller]
+pub fn expect_thrown<T>(result: Throws<T>, class: &str, message: &str) -> Value {
+    let Err(e) = result else {
+        panic!("expected {class}");
+    };
+    assert!(exception::instance_of(&e, class), "{class}: {e:?}");
+    let actual = thrown_message(&e);
+    assert!(actual.contains(message), "{actual}");
+    e
+}
+
+/// The Guzzle exception a thrown object is.
+#[track_caller]
+pub fn transfer_exception(e: &Value) -> &TransferException {
+    as_transfer_exception(e).unwrap()
+}
+
+/// `new $class($message)`.
+pub fn throwable(class: &str, message: &str) -> Value {
+    Exception::new(class, message).into_value()
+}
+
+/// An array of string keys.
+pub fn arr<const N: usize>(entries: [(&str, Value); N]) -> PhpArray {
+    let mut array = PhpArray::new();
+    for (key, value) in entries {
+        array.insert(key, value);
+    }
+    array
+}
+
+/// An array of strings, such as the headers of a message.
+pub fn strings(entries: &[(&str, &str)]) -> PhpArray {
+    let mut array = PhpArray::new();
+    for (key, value) in entries {
+        array.insert(*key, Value::from(*value));
+    }
+    array
+}
+
+/// A list of strings.
+pub fn list(values: &[&str]) -> Value {
+    Value::Array(PhpArray::list(values.iter().map(|v| Value::from(*v))))
+}
+
+/// `new Request($method, $uri, $headers, $body)`.
+pub fn new_request(
+    method: &str,
+    uri: &str,
+    headers: &[(&str, &str)],
+    body: Option<StreamSource>,
+) -> Request {
+    Request::new(method.as_bytes(), uri, &strings(headers), body, b"1.1").unwrap()
+}
+
+/// `new Request('GET', $uri)` as a PHP object.
+pub fn req(uri: &str) -> Value {
+    request_value(get(uri))
+}
+
+/// `new Response($status, $headers, $body)`.
+pub fn new_response(status: i64, headers: &[(&str, &str)], body: &str) -> Response {
+    Response::new(status, &strings(headers), Some(body.into()), b"1.1", None).unwrap()
+}
+
+/// `new Response($status)` as a PHP object.
+pub fn res(status: i64) -> Value {
+    response_value(response(status))
+}
+
+/// `new Response($status, $headers, $body)` as a PHP object.
+pub fn res_with(status: i64, headers: &[(&str, &str)], body: &str) -> Value {
+    response_value(new_response(status, headers, body))
+}
+
+/// `$response->getStatusCode()`.
+#[track_caller]
+pub fn status(response: &Value) -> i64 {
+    as_response(response).unwrap().get_status_code()
+}
+
+/// `$message->getHeaderLine($name)` of a request or a response.
+#[track_caller]
+pub fn header_line(message: &Value, name: &str) -> String {
+    let name = name.as_bytes();
+    as_request(message)
+        .map(|m| m.get_header_line(name))
+        .or_else(|| as_response(message).map(|m| m.get_header_line(name)))
+        .unwrap()
+        .to_string()
+}
+
+/// `(string) $request->getUri()`.
+#[track_caller]
+pub fn uri_of(request: &Value) -> String {
+    as_request(request)
+        .unwrap()
+        .get_uri()
+        .to_php_string()
+        .to_string()
+}
+
+/// `new MockHandler($queue)`.
+pub fn mock(queue: &[Value]) -> Arc<MockHandler> {
+    MockHandler::new(Some(queue), None, None).unwrap()
+}
+
+/// `new HandlerStack($handler)` with the middleware pushed.
+pub fn stack_of(handler: Value, middleware: &[Value]) -> Arc<HandlerStack> {
+    let stack = HandlerStack::new(Some(handler));
+    for middleware in middleware {
+        stack.push(middleware.clone(), "");
+    }
+    stack
+}
+
+/// `$handler($request, $options)`: the promise.
+#[track_caller]
+pub fn send(handler: &Value, request: Value, options: PhpArray) -> Throws<PromiseRef> {
+    let promise = php::call(handler, &[request, Value::Array(options)])?;
+    Ok(guzzle_promises::as_promise(&promise).unwrap())
+}
+
+/// The calls of a PHP closure, as `use (&$calls)` collects them.
+#[derive(Clone, Default, Debug)]
+pub struct Calls(Arc<Mutex<Vec<Vec<Value>>>>);
+
+impl Calls {
+    /// No calls yet.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// A closure that records its arguments and returns what `f` does.
+    pub fn closure(&self, f: impl Fn(&[Value]) -> Throws<Value> + Send + Sync + 'static) -> Value {
+        let calls = self.clone();
+        callable(move |arguments| {
+            calls.record(arguments);
+            f(arguments)
+        })
+    }
+
+    /// A closure that records its arguments and returns `value`.
+    pub fn returning(&self, value: Value) -> Value {
+        self.closure(move |_| Ok(value.clone()))
+    }
+
+    /// Records a call.
+    pub fn record(&self, arguments: &[Value]) {
+        self.0.lock().unwrap().push(arguments.to_vec());
+    }
+
+    /// The arguments of every call.
+    pub fn all(&self) -> Vec<Vec<Value>> {
+        self.0.lock().unwrap().clone()
+    }
+
+    /// How often the closure was called.
+    pub fn count(&self) -> usize {
+        self.0.lock().unwrap().len()
+    }
+
+    /// An argument of a call.
+    #[track_caller]
+    pub fn argument(&self, call: usize, argument: usize) -> Value {
+        self.all()[call][argument].clone()
+    }
+}
+
+/// `get_class($e->getPrevious())`.
+pub fn previous_class(e: &Value) -> Option<String> {
+    to_thrown(e).previous.map(|previous| previous.class)
+}
+
+/// `\tempnam(\sys_get_temp_dir(), ...)`: an empty file, removed when
+/// dropped.
+pub struct TempFile(PathBuf);
+
+impl TempFile {
+    /// Creates the file.
+    pub fn new() -> Self {
+        static NEXT: AtomicU32 = AtomicU32::new(0);
+        let next = NEXT.fetch_add(1, Ordering::Relaxed);
+        let file = Self(env::temp_dir().join(format!("guzzle-test-{}-{next}", process::id())));
+        file.write("");
+        file
+    }
+
+    /// The path.
+    pub fn path(&self) -> &str {
+        self.0.to_str().unwrap()
+    }
+
+    /// The path as PHP has it.
+    pub fn name(&self) -> &[u8] {
+        self.path().as_bytes()
+    }
+
+    /// `\file_put_contents($this->file, $contents)`.
+    pub fn write(&self, contents: &str) {
+        fs::write(&self.0, contents).unwrap();
+    }
+
+    /// `\file_get_contents($this->file)`.
+    pub fn read(&self) -> String {
+        fs::read_to_string(&self.0).unwrap()
+    }
+}
+
+impl Drop for TempFile {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.0);
+    }
 }

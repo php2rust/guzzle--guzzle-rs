@@ -3,9 +3,13 @@
 //!
 //! Upstream: guzzlehttp/guzzle src/TransferStats.php
 
+use std::fmt;
+
 use guzzle_psr7::{Request, Response};
-use php_value::{Key, PhpArray, PhpString, Value};
+use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
 use psr_http_message::{RequestInterface, Uri as PsrUri};
+
+use crate::php::{request_value, response_value};
 
 /// `GuzzleHttp\TransferStats`.
 #[derive(Clone)]
@@ -77,5 +81,60 @@ impl TransferStats {
             .get(&Key::from(PhpString::from(stat)))
             .cloned()
             .unwrap_or_default()
+    }
+}
+
+impl fmt::Debug for TransferStats {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("TransferStats")
+            .field("transfer_time", &self.transfer_time)
+            .finish_non_exhaustive()
+    }
+}
+
+impl TransferStats {
+    /// `GuzzleHttp\TransferStats`.
+    pub const CLASS: &'static str = "GuzzleHttp\\TransferStats";
+
+    /// The statistics as a PHP object, as `on_stats` callbacks get them.
+    pub fn into_value(self) -> Value {
+        Value::new_object(self)
+    }
+}
+
+impl PhpObject for TransferStats {
+    fn class(&self) -> &str {
+        Self::CLASS
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+
+    fn call_method(&self, name: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        Some(Ok(match name.to_ascii_lowercase().as_str() {
+            "getrequest" => request_value(self.request.clone()),
+            "getresponse" => self.response.clone().map_or(Value::Null, response_value),
+            "hasresponse" => Value::Bool(self.has_response()),
+            "gethandlererrordata" => self.handler_error_data.clone(),
+            "gettransfertime" => self.transfer_time.map_or(Value::Null, Value::Float),
+            "gethandlerstats" => Value::Array(self.handler_stats.clone()),
+            "gethandlerstat" => {
+                let stat = arguments
+                    .first()
+                    .and_then(Value::to_php_string)
+                    .unwrap_or_default();
+                self.get_handler_stat(stat.as_bytes())
+            }
+            _ => return None,
+        }))
+    }
+}
+
+/// The [`TransferStats`] a PHP value holds.
+pub fn as_transfer_stats(value: &Value) -> Option<&TransferStats> {
+    match value {
+        Value::Object(o) => o.downcast_ref::<TransferStats>(),
+        _ => None,
     }
 }
