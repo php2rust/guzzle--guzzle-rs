@@ -7,7 +7,11 @@
 //! - `random_bytes`: `random_bytes()`;
 //! - `getenv`: `getenv()`;
 //! - `hrtime`: `hrtime()`, as seconds;
-//! - `usleep`: `usleep()`.
+//! - `usleep`: `usleep()`;
+//! - `str_replace`: `str_replace()` of one string (php2rust-runtime has
+//!   one, for running scripts);
+//! - `htmlspecialchars`: `htmlspecialchars()` with `ENT_COMPAT |
+//!   ENT_SUBSTITUTE` (php-value's has `ENT_QUOTES` only).
 //!
 //! Closures that throw, `is_callable()` and calling a value are in
 //! [`php`](crate::php), which is public: callers make handlers with them.
@@ -19,6 +23,7 @@ use std::time::{Duration, Instant};
 use std::{env, thread};
 
 use guzzle_promises::exception::Throws;
+use guzzle_psr7::rfc3986::split_on;
 use hmac::{Hmac, Mac as _};
 use md5::{Digest as _, Md5};
 use php_value::PhpString;
@@ -89,5 +94,79 @@ pub fn usleep(microseconds: i64) {
         && microseconds > 0
     {
         thread::sleep(Duration::from_micros(microseconds));
+    }
+}
+
+/// `str_replace($search, $replace, $subject)`.
+pub fn str_replace(search: &[u8], replace: &[u8], subject: &[u8]) -> Vec<u8> {
+    if search.is_empty() {
+        return subject.to_vec();
+    }
+    split_on(subject, search).join(replace)
+}
+
+/// `htmlspecialchars($string, ENT_COMPAT | ENT_SUBSTITUTE, 'UTF-8')`.
+pub fn htmlspecialchars(string: &[u8]) -> Vec<u8> {
+    let mut escaped = String::with_capacity(string.len());
+    let mut rest = string;
+    while !rest.is_empty() {
+        let (valid, invalid) = rest
+            .utf8_chunks()
+            .next()
+            .map_or(("", &rest[..0]), |chunk| (chunk.valid(), chunk.invalid()));
+        for c in valid.chars() {
+            match c {
+                '&' => escaped.push_str("&amp;"),
+                '"' => escaped.push_str("&quot;"),
+                '<' => escaped.push_str("&lt;"),
+                '>' => escaped.push_str("&gt;"),
+                c => escaped.push(c),
+            }
+        }
+        rest = &rest[valid.len()..];
+        if !invalid.is_empty() {
+            escaped.push(char::REPLACEMENT_CHARACTER);
+            rest = &rest[complete_sequence(rest).unwrap_or(invalid.len())..];
+        }
+    }
+    escaped.into_bytes()
+}
+
+/// The length of a sequence of three or four bytes whose code point is no
+/// valid one (a surrogate, an overlong form): PHP replaces it as a whole,
+/// Rust byte by byte.
+fn complete_sequence(bytes: &[u8]) -> Option<usize> {
+    let length = match bytes.first()? {
+        0xe0..=0xef => 3,
+        0xf0..=0xf4 => 4,
+        _ => return None,
+    };
+    bytes
+        .get(1..length)?
+        .iter()
+        .all(|byte| matches!(byte, 0x80..=0xbf))
+        .then_some(length)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::htmlspecialchars;
+
+    /// Recorded with PHP 8.4.27.
+    #[test]
+    fn htmlspecialchars_substitutes_invalid_utf8() {
+        for (string, expected) in [
+            (b"a\xC3b".as_slice(), "a\u{FFFD}b"),
+            (b"a\xE2\x80b", "a\u{FFFD}b"),
+            (b"\xF0\x9F\x98x", "\u{FFFD}x"),
+            (b"\xED\xA0\x80", "\u{FFFD}"),
+            (b"\xC0\xAE", "\u{FFFD}\u{FFFD}"),
+            (b"\xF4\x90\x80\x80", "\u{FFFD}"),
+            (b"\xFF&<>\"'", "\u{FFFD}&amp;&lt;&gt;&quot;'"),
+            (b"\xE2\x28\xA1", "\u{FFFD}(\u{FFFD}"),
+            (b"\xE2\x80", "\u{FFFD}"),
+        ] {
+            assert_eq!(htmlspecialchars(string), expected.as_bytes());
+        }
     }
 }
