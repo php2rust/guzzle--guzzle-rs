@@ -3,6 +3,7 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlFactoryTest.php
 
 use guzzle::Client;
+use guzzle::php::callable;
 use php_curl::constants::{CURL_VERSION_SSL, CURLHEADER_SEPARATE, CURLOPT_HEADEROPT};
 use php_curl::constants::{CURLOPT_HTTPHEADER, CURLOPT_PROXYHEADER};
 use php_value::{PhpArray, PhpString, Value};
@@ -244,7 +245,9 @@ fn test_client_mapped_uppercase_no_proxy_beats_lowercase_environment_proxy() {
     ];
     let test = "proxy_env::test_client_mapped_uppercase_no_proxy_beats_lowercase_environment_proxy";
     with_proxy_environment(test, &environment, || {
-        let client = Client::new(none()).unwrap();
+        // Only its option counts: no handler is called
+        let handler = callable(|_| Ok(Value::Null));
+        let client = Client::new(arr([("handler", handler)])).unwrap();
         let mapped = client.get_config(Some("proxy"));
         let no = list(&[".example.com", "internal.test", "other.test"]);
         assert_eq!(mapped, Value::Array(arr([("no", no)])));

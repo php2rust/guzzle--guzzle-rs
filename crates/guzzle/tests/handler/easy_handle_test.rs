@@ -7,7 +7,9 @@ use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value};
 use psr_http_message::{MessageInterface as _, ResponseInterface as _};
 use rstest::rstest;
 
-use crate::support::{arr, expect_thrown, get, new_request, response_with_body, std_class};
+use crate::support::{
+    arr, expect_thrown, get, new_request, response_with_body, std_class, transfer_exception,
+};
 
 /// `self::createEasyHandle()` with its sink and headers.
 fn easy_handle(sink: &str, headers: &[&str]) -> EasyHandle {
@@ -120,7 +122,8 @@ fn test_invalid_response_framing_skips_decoded_header_rewrites() {
     easy.options = decode_content(Value::Bool(true));
 
     let response = created(&mut easy);
-    let failure = easy.failures.response_header.clone().unwrap();
+    let thrown = easy.failures.response_header.clone().unwrap();
+    let failure = transfer_exception(&thrown);
     assert_header(failure.get_response().unwrap(), "Content-Length", "7");
     assert_eq!(
         failure.get_message().to_string_lossy(),
@@ -128,10 +131,7 @@ fn test_invalid_response_framing_skips_decoded_header_rewrites() {
     );
     let previous = failure.get_previous().unwrap();
     assert!(instance_of(previous, "RuntimeException"));
-    assert!(instance_of(
-        &failure.clone().into_value(),
-        RESPONSE_TRANSFER_EXCEPTION
-    ));
+    assert!(instance_of(&thrown, RESPONSE_TRANSFER_EXCEPTION));
     assert_header(&response, "Content-Encoding", "gzip");
     assert_header(&response, "Content-Length", "7");
     assert_header(&response, "Transfer-Encoding", "chunked");
@@ -147,9 +147,8 @@ fn test_create_response_stores_overflow_as_plain_response_exception() {
 
     let response = created(&mut easy);
     let failure = easy.failures.response_header.clone().unwrap();
-    let previous = failure.get_previous().unwrap();
+    let previous = transfer_exception(&failure).get_previous().unwrap();
     assert!(instance_of(previous, "OverflowException"));
-    let failure = failure.into_value();
     assert!(instance_of(&failure, RESPONSE_EXCEPTION));
     assert!(!instance_of(&failure, RESPONSE_TRANSFER_EXCEPTION));
     assert_header(&response, "Content-Length", &overflow);
@@ -159,7 +158,7 @@ fn test_create_response_stores_overflow_as_plain_response_exception() {
 fn test_bodiless_response_ignores_invalid_framing_and_clears_earlier_failure() {
     let mut easy = easy_handle("", &["HTTP/1.1 200 OK", "Content-Length: bad"]);
     easy.create_response().unwrap();
-    let failure = easy.failures.response_header.clone().unwrap().into_value();
+    let failure = easy.failures.response_header.clone().unwrap();
     assert!(instance_of(&failure, RESPONSE_TRANSFER_EXCEPTION));
 
     easy.request = new_request("HEAD", "http://example.com", &[], None);

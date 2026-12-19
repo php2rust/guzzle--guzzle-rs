@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 use guzzle::exception;
 use guzzle::handler::CurlHandler;
 use guzzle::handler::curl_factory::{self, CurlFactory, CurlFactoryInterface, FactoryObject};
+use guzzle::handler::curl_functions::{Capture, capture};
 use guzzle::handler::easy_handle::{EasyHandle, EasyRef};
 use guzzle::php::{as_response, callable, to_thrown};
 use guzzle::transfer_stats::{TransferStats, as_transfer_stats};
@@ -184,6 +185,7 @@ fn test_releases_handle_when_on_stats_throws_on_successful_transfer() {
 
 #[test]
 fn test_releases_handle_when_on_stats_throws_on_error_transfer() {
+    capture(Capture::default());
     let events = Events::default();
     let sentinel = throwable("RuntimeException", "stats failed");
     let factory = recording_factory(&events);

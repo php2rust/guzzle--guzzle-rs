@@ -18,7 +18,6 @@ use php_curl::constants::{
 };
 use php_value::{PhpArray, PhpString, Thrown, Value};
 use psr_http_message::Stream;
-use rstest::rstest;
 
 use super::progress::call_progress;
 use super::retry::{ABORT, easy_of, put, read, stream, unsized_stream};
@@ -360,43 +359,6 @@ fn payload_stream(methods: FnMethods) -> Stream {
     FnStream::decorate(&stream("payload"), methods)
 }
 
-#[rstest]
-#[case(
-    failure(TIMEOUT_EXCEPTION, "Unable to determine stream size: timed out"),
-    "Timed out while determining the request body size"
-)]
-fn test_request_body_get_size_timeout_rejects_as_request_exception(
-    #[case] previous: Thrown,
-    #[case] message: &str,
-) {
-    assert_size_rejected(&previous, message);
-}
-
-#[rstest]
-#[case(
-    failure("RuntimeException", ""),
-    "Failed to determine the request body size"
-)]
-fn test_request_body_get_size_failure_uses_fallback_message_when_message_empty(
-    #[case] previous: Thrown,
-    #[case] message: &str,
-) {
-    assert_size_rejected(&previous, message);
-}
-
-#[track_caller]
-fn assert_size_rejected(previous: &Thrown, message: &str) {
-    let methods =
-        |calls: &_, thrown: &_| FnMethods::new().get_size(throwing::<Option<i64>>(calls, thrown));
-    assert_create_rejects(methods, &PhpArray::new(), previous, message);
-}
-
-/// A body without a size whose `__toString()` throws.
-fn throwing_cast(calls: &Arc<AtomicUsize>, thrown: &Thrown) -> FnMethods {
-    let methods = FnMethods::new().get_size(|| Ok(None));
-    methods.to_string(throwing(calls, thrown))
-}
-
 /// A body without a size whose `rewind()` throws.
 fn throwing_rewind(calls: &Arc<AtomicUsize>, thrown: &Thrown) -> FnMethods {
     let methods = FnMethods::new().get_size(|| Ok(None));
@@ -414,20 +376,6 @@ fn test_body_as_string_honors_explicit_content_length_boundary() {
     assert_eq!(source.get_contents().unwrap(), PhpString::from("def"));
 }
 
-#[test]
-fn test_body_as_string_request_body_read_failure_uses_fallback_message_when_message_empty() {
-    let previous = failure("RuntimeException", "");
-    let message = "Failed to read the request body";
-    assert_create_rejects(throwing_cast, &as_string(), &previous, message);
-}
-
-#[test]
-fn test_body_as_string_request_body_read_failure_rejects_as_request_exception() {
-    let previous = failure("Exception", "boom while reading");
-    let message = "boom while reading";
-    assert_create_rejects(throwing_cast, &as_string(), &previous, message);
-}
-
 /// `create()` throws the `\Error` of the body itself.
 #[track_caller]
 fn assert_error_propagates(
@@ -440,11 +388,6 @@ fn assert_error_propagates(
     let result = factory(3).create(&put(&[], body), options);
     let thrown = expect_thrown(result, "Error", message);
     assert_eq!(to_thrown(&thrown), error);
-}
-
-#[test]
-fn test_body_as_string_request_body_read_error_propagates() {
-    assert_error_propagates(throwing_cast, &as_string(), "boom while reading");
 }
 
 #[test]

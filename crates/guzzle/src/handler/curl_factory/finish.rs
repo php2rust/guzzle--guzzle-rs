@@ -266,7 +266,7 @@ fn create_stats(easy: &EasyHandle) -> Throws<TransferStats> {
         Failures {
             response_header: Some(e),
             ..
-        } => e.clone().into_value(),
+        } => e.clone(),
         Failures {
             response_body_size: Some(e),
             ..
@@ -383,7 +383,7 @@ const fn has_local_failure(easy: &EasyHandle) -> bool {
 /// `shouldRetryFailedRewind($easy)`: a reused connection died before any
 /// response, and libcurl could not rewind the body to send it again.
 /// Without a response libcurl before 7.61.1 reports success instead.
-fn should_retry_failed_rewind(easy: &EasyHandle, context: &ErrorContext) -> bool {
+const fn should_retry_failed_rewind(easy: &EasyHandle, context: &ErrorContext) -> bool {
     if has_local_failure(easy) || is_response_rewind_failure(easy) {
         return false;
     }
@@ -474,7 +474,7 @@ fn local_rejection(easy: &EasyHandle) -> Option<Value> {
         return Some(error.into_value());
     }
     if let Some(failure) = &failures.response_header {
-        return Some(failure.clone().into_value());
+        return Some(failure.clone());
     }
 
     let fixed = |previous: &Option<Value>, message: &str| {

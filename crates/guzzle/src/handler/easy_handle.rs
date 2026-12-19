@@ -135,7 +135,7 @@ pub struct Failures {
     /// `$createResponseException`.
     pub create_response: Option<Value>,
     /// `$responseHeaderException`.
-    pub response_header: Option<TransferException>,
+    pub response_header: Option<Value>,
     /// `$bodyReadTimeoutException`.
     pub body_read_timeout: Option<Value>,
     /// `$bodyRewindTimeoutException`.
@@ -275,6 +275,7 @@ impl EasyHandle {
             let message = to_thrown(&failure).message;
             let request = self.request.clone();
             TransferException::response(class, message, request, response, Some(failure))
+                .into_value()
         });
         Ok(())
     }

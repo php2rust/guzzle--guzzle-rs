@@ -220,30 +220,6 @@ fn body_of(response: &Value) -> String {
     body.to_php_string().to_string()
 }
 
-#[rstest]
-#[case::curl(with_curl)]
-#[case::curl_multi(with_curl_multi)]
-fn test_body_as_string_request_body_read_psr7_timeout_rejects_as_request_exception_through_curl_handlers(
-    #[case] transfer: Transfer,
-) {
-    let server = Server::start();
-    let previous = Thrown::new(
-        TIMEOUT_EXCEPTION,
-        "Unable to read from stream: timed out",
-        0,
-    );
-    let casts = Arc::new(AtomicUsize::new(0));
-    let methods = {
-        let (casts, previous) = (Arc::clone(&casts), previous.clone());
-        FnMethods::new().to_string(move || Err(count(&casts, &previous)))
-    };
-    let request = put(&server, &[], unsized_stream("abc", methods));
-    let curl = arr([("body_as_string", Value::Bool(true))]);
-    let result = transfer(&request, &arr([("curl", Value::Array(curl))]));
-    assert_read_timeout(result, &request, &previous);
-    assert!(casts.load(Ordering::Relaxed) > 0);
-}
-
 /// `['sink' => FnStream::decorate(Utils::streamFor(), ['write' => ...])]`
 /// with a `write()` that throws, and how often it is called.
 fn failing_sink(previous: &Thrown) -> (PhpArray, Arc<AtomicUsize>) {

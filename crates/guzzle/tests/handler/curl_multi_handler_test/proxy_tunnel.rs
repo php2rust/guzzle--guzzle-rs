@@ -21,7 +21,7 @@ use super::{
     curl_multi, default_handler, delay, handler, has_multi_handle,
 };
 use crate::handler::recording::{Events, recording_factory};
-use crate::support::{arr, expect_thrown, get, strings};
+use crate::support::{arr, expect_thrown, get, strings, thrown_message};
 
 /// `self::easyWithSignature($signature)`.
 fn easy_with_signature(signature: Option<&str>) -> EasyRef {
@@ -159,9 +159,13 @@ fn test_fails_closed_when_connection_cap_cannot_be_reapplied_after_proxy_tunnel_
     let easy = easy_with_signature(Some("sig-b"));
     handler.apply_proxy_tunnel_ownership(&easy).unwrap();
     change_capture(|capture| capture.multi_setopt_fail = Some(CURLMOPT_MAX_HOST_CONNECTIONS));
-    let message = "Unable to apply the cURL multi option CURLMOPT_MAX_HOST_CONNECTIONS; it was \
-                   rejected by the runtime libcurl";
-    expect_thrown(handler.multi_handle(), INVALID_ARGUMENT, message);
+    let message = "Unable to apply the cURL multi option CURLMOPT_MAX_HOST_CONNECTIONS";
+    let thrown = expect_thrown(handler.multi_handle(), INVALID_ARGUMENT, message);
+    let message = thrown_message(&thrown).to_string();
+    assert!(
+        message.contains("rejected by the runtime libcurl"),
+        "{message}"
+    );
     assert!(!has_multi_handle(&handler));
 }
 

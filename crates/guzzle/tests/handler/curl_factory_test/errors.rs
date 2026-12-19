@@ -352,6 +352,7 @@ fn test_rejects_invalid_response_framing_before_on_headers(
     let result = refuse_headers(&request, &options, &lines, |easy| {
         let easy = easy.lock();
         let failure = easy.failures.response_header.as_ref().unwrap();
+        let failure = transfer_exception(failure);
         assert_eq!(failure.class_name(), RESPONSE_TRANSFER);
         assert_eq!(failure.get_message(), &PhpString::from(expected));
     });
