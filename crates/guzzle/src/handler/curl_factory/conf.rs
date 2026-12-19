@@ -31,7 +31,7 @@ use php_value::numeric::int_cast;
 use php_value::path::{pathinfo_extension, to_path};
 use php_value::string::trim;
 use php_value::{Key, PhpArray, PhpString, Value};
-use psr_http_message::{MessageInterface as _, RequestInterface as _, UriInterface as _};
+use psr_http_message::{MessageInterface as _, RequestInterface as _};
 
 use super::callbacks;
 use super::finish::caught;

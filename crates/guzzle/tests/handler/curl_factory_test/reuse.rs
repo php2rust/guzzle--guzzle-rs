@@ -5,6 +5,7 @@
 use guzzle::handler::CurlHandler;
 use guzzle::handler::curl_factory::CurlFactoryInterface as _;
 use guzzle::handler::curl_functions::{Capture, capture, captured};
+use guzzle::php::as_int;
 use guzzle::transfer_stats::as_transfer_stats;
 use guzzle_psr7::Request;
 use guzzle_psr7::utils::stream_for;
@@ -160,7 +161,7 @@ fn test_opens_new_connection_after_expectation_failed_response() {
         let port = as_transfer_stats(&stats)
             .unwrap()
             .get_handler_stat(b"local_port");
-        port.as_int().unwrap()
+        as_int(&port).unwrap()
     };
     assert!(port(1) > 0);
     assert_ne!(port(0), port(1));

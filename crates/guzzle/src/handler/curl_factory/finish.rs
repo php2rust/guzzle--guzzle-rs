@@ -27,7 +27,7 @@ use crate::exception::{
 };
 use crate::handler::easy_handle::{EasyHandle, EasyRef, Failures};
 use crate::handler::uri_diagnostic;
-use crate::php::{call, from_thrown, get, isset, request_value, response_value, to_thrown};
+use crate::php::{as_int, call, from_thrown, get, isset, request_value, response_value, to_thrown};
 use crate::stand_ins::str_replace;
 use crate::transfer_stats::TransferStats;
 
@@ -331,7 +331,7 @@ fn finish_error(
     let header_size = curl_getinfo(handle, Some(CURLINFO_HEADER_SIZE));
     let mut context = ErrorContext {
         error: curl_error(handle).as_bytes().to_vec(),
-        header_size: header_size.as_int().unwrap_or_default(),
+        header_size: as_int(&header_size).unwrap_or_default(),
     };
 
     if should_retry_failed_rewind(&easy, &context) {
@@ -346,8 +346,8 @@ fn finish_error(
     report(stats)?;
 
     if is_response_rewind_failure(&easy) {
-        let status = easy.response.as_ref().map(Response::get_status_code);
-        context.error = if matches!(status, Some(401 | 407)) {
+        let code = easy.response.as_ref().map(Response::get_status_code);
+        context.error = if matches!(code, Some(401 | 407)) {
             "The server issued an authentication challenge after the request body had already \
              been sent, and the body could not be rewound to resend it. The request was not \
              retried because a retry replays the same challenge. See \
@@ -631,7 +631,7 @@ fn retry_failed_rewind(
         return Ok(rejection(easy, &context, Some(previous)));
     }
 
-    let retries = get(&easy.options, CURL_RETRIES).and_then(Value::as_int);
+    let retries = get(&easy.options, CURL_RETRIES).and_then(as_int);
     if retries == Some(2) {
         context.error = "The cURL request was retried 3 times and did not succeed. The most \
                          likely reason for the failure is that cURL was unable to rewind the \

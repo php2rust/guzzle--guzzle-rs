@@ -398,17 +398,18 @@ fn authorization_values(conf: &PhpArray) -> Vec<&[u8]> {
     let Some(Value::Array(headers)) = option(conf, CURLOPT_PROXYHEADER) else {
         return Vec::new();
     };
-    let value = |header: &'_ Value| {
-        let Value::String(header) = header else {
-            return None;
-        };
-        let header = header.as_bytes();
-        let colon = header.iter().position(|&b| b == b':')?;
-        let value = trim(&header[colon + 1..]);
-        let is_authorization = caseless_equals(trim(&header[..colon]), b"Proxy-Authorization");
-        (is_authorization && !value.is_empty()).then_some(value)
+    headers.values().filter_map(authorization_value).collect()
+}
+
+fn authorization_value(header: &Value) -> Option<&[u8]> {
+    let Value::String(header) = header else {
+        return None;
     };
-    headers.values().filter_map(value).collect()
+    let header = header.as_bytes();
+    let colon = header.iter().position(|&b| b == b':')?;
+    let value = trim(&header[colon + 1..]);
+    let is_authorization = caseless_equals(trim(&header[..colon]), b"Proxy-Authorization");
+    (is_authorization && !value.is_empty()).then_some(value)
 }
 
 /// `proxyTunnelSignature($request, $conf)`: tells apart the proxy

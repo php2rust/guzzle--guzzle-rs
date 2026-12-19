@@ -4,7 +4,7 @@
 
 use guzzle::handler::curl_factory::CurlFactoryInterface as _;
 use guzzle::handler::easy_handle::EasyRef;
-use guzzle::php::{self, callable};
+use guzzle::php::{self, as_int, callable};
 use php_curl::constants::{
     CURL_PREREQFUNC_OK, CURLE_ABORTED_BY_CALLBACK, CURLOPT_PREREQFUNCTION,
     CURLOPT_PROGRESSFUNCTION, CURLOPT_XFERINFOFUNCTION,
@@ -55,7 +55,7 @@ fn test_progress_return_value_controls_curl_abort() {
     let factory = factory(3);
     let called = Calls::new();
     let callback = called.closure(|arguments| {
-        let downloaded = arguments[1].as_int().unwrap();
+        let downloaded = as_int(&arguments[1]).unwrap();
         Ok(Value::Bool(downloaded > 0))
     });
     let easy = factory.create(&get(URL), &progress(callback)).unwrap();

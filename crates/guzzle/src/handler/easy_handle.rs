@@ -3,6 +3,7 @@
 //!
 //! Upstream: guzzlehttp/guzzle src/Handler/EasyHandle.php
 
+use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use guzzle_promises::exception::Throws;
@@ -22,7 +23,7 @@ use crate::request_options;
     clippy::struct_excessive_bools,
     reason = "upstream's public properties, each a fact about the transfer"
 )]
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct EasyHandle {
     /// `$handle`; `None` when it has been released ([`Self::handle`]).
     pub handle: Option<CurlHandle>,
@@ -72,6 +73,15 @@ pub struct EasyHandle {
     pub response_body_bytes: i64,
     /// What was thrown while libcurl ran.
     pub failures: Failures,
+}
+
+impl fmt::Debug for EasyHandle {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("EasyHandle")
+            .field("handle", &self.handle)
+            .field("errno", &self.errno)
+            .finish_non_exhaustive()
+    }
 }
 
 /// An [`EasyHandle`] that its factory, its handler and the callbacks of
@@ -299,7 +309,7 @@ fn new_response(options: &PhpArray, status: i64, reason: &PhpString) -> Throws<R
     let Some(response) = response else {
         let option = request_options::RESPONSE_FACTORY;
         let message = format!("{option} must be an instance of {interface}");
-        return Err(invalid_argument(&message, 0, None));
+        return Err(invalid_argument(message, 0, None));
     };
     let response = response.map_err(from_thrown)?;
     as_response(&response).cloned().ok_or_else(|| {

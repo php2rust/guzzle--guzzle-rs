@@ -145,8 +145,11 @@ impl CurlShareHandleState {
         for lock in locks {
             let set = curl_functions::curl_share_setopt(&handle, CURLSHOPT_SHARE, lock);
             let set = set.map_err(|e| {
-                let message = to_thrown(&e).message.to_string_lossy();
-                let message = format!("Unable to configure cURL share handle: {message}");
+                let reason = to_thrown(&e).message;
+                let message = format!(
+                    "Unable to configure cURL share handle: {}",
+                    reason.to_string_lossy()
+                );
                 invalid_argument(message, 0, Some(e))
             })?;
             if !set {

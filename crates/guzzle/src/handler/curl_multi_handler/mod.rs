@@ -17,8 +17,8 @@ use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use guzzle_promises::exception::Throws;
 use guzzle_promises::promise::Promise;
-use guzzle_promises::promise_interface::{PromiseInterface as _, State as PromiseState};
-use guzzle_promises::task_queue::{TaskQueueInterface as _, task};
+use guzzle_promises::promise_interface::State as PromiseState;
+use guzzle_promises::task_queue::task;
 use guzzle_promises::utils::queue;
 use guzzle_promises::{PromiseInterface, PromiseRef};
 use guzzle_psr7::{Request, diagnostic_value, utils};

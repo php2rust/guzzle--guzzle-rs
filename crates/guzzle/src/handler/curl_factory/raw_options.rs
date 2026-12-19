@@ -286,10 +286,11 @@ pub fn reject_disabled_reuse(options: &PhpArray) -> Throws<()> {
 
 /// What `applyCurlOptions()` throws for an exception of `curl_setopt()`.
 pub fn setopt_error(option: &Key, thrown: Value) -> Value {
-    let message = to_thrown(&thrown).message.to_string_lossy();
+    let reason = to_thrown(&thrown).message;
     let message = format!(
-        "Unable to set cURL option {}: {message}",
-        format_option(option)
+        "Unable to set cURL option {}: {}",
+        format_option(option),
+        reason.to_string_lossy()
     );
     invalid_argument(message, 0, Some(thrown))
 }

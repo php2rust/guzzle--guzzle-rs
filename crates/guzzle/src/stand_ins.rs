@@ -8,6 +8,7 @@
 //!   one, for running scripts);
 //! - `htmlspecialchars`: `htmlspecialchars()` with `ENT_COMPAT |
 //!   ENT_SUBSTITUTE` (php-value's has `ENT_QUOTES` only);
+//! - `rtrim`: `rtrim()`;
 //! - `gethostname`: `gethostname()`;
 //! - `stdout`: `STDOUT`, the stream `php://stdout`.
 //!
@@ -50,6 +51,14 @@ pub fn str_replace(search: &[u8], replace: &[u8], subject: &[u8]) -> Vec<u8> {
         return subject.to_vec();
     }
     split_on(subject, search).join(replace)
+}
+
+/// `rtrim($string)`.
+pub fn rtrim(string: &[u8]) -> &[u8] {
+    let kept = string
+        .iter()
+        .rposition(|byte| !b" \n\r\t\x0B\0".contains(byte));
+    kept.map_or(&[], |last| &string[..=last])
 }
 
 /// `htmlspecialchars($string, ENT_COMPAT | ENT_SUBSTITUTE, 'UTF-8')`.

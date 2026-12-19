@@ -358,6 +358,14 @@ pub fn response_value(response: Response) -> Value {
     Value::new_object(ResponseObject(response))
 }
 
+/// The integer of a value that is one.
+pub const fn as_int(value: &Value) -> Option<i64> {
+    match value {
+        Value::Int(value) => Some(*value),
+        _ => None,
+    }
+}
+
 /// The request a PHP value holds (`$value instanceof RequestInterface`).
 pub fn as_request(value: &Value) -> Option<&Request> {
     match value {

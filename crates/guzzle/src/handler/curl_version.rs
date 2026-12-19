@@ -17,6 +17,7 @@ use php_value::version::version_compare;
 use php_value::{Key, Value};
 
 use crate::exception::{NetworkClass, TransferException, invalid_argument};
+use crate::php::as_int;
 
 const MIN_VERSION: &str = "7.34.0";
 const TLS_13_VERSION: &str = "7.52.0";
@@ -87,12 +88,12 @@ impl VersionInfo {
     fn read() -> Option<Self> {
         let info = php_curl::curl_version();
         let text = |key: &str| match info.get(&Key::from(key)) {
-            Some(Value::String(text)) => Some(text.to_string_lossy()),
+            Some(Value::String(text)) => Some(text.to_string_lossy().into_owned()),
             _ => None,
         };
         Some(Self {
             version: text("version")?,
-            features: info.get(&Key::from("features"))?.as_int()?,
+            features: as_int(info.get(&Key::from("features"))?)?,
             ssl_version: text("ssl_version").unwrap_or_default(),
         })
     }
@@ -248,7 +249,7 @@ fn ensure_sharing(is_supported: bool, requirement: &str) -> Throws<()> {
         return Ok(());
     }
     let message = format!("The \"transport_sharing\" option requires libcurl {requirement}.");
-    Err(invalid_argument(&message, 0, None))
+    Err(invalid_argument(message, 0, None))
 }
 
 /// `CurlVersion::ensureHandlerSharingSupported()`.
