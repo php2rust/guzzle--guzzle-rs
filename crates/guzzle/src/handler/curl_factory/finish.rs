@@ -266,8 +266,8 @@ fn create_stats(easy: &EasyHandle) -> Throws<TransferStats> {
         Failures {
             response_header: Some(e),
             ..
-        } => e.clone(),
-        Failures {
+        }
+        | Failures {
             response_body_size: Some(e),
             ..
         } => e.clone(),

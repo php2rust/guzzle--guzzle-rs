@@ -27,7 +27,7 @@ use php_curl::constants::{CURL_PREREQFUNC_OK, CURL_VERSION_SSL, CURLOPT_PREREQFU
 use php_value::{Key, PhpArray, Value};
 use psr_http_message::RequestInterface as _;
 
-use crate::server::Server;
+use crate::server::{Part, Queued, Server};
 use crate::support::{arr, expect_thrown, get, new_response, response, status, transfer_exception};
 
 type Handler = Arc<CurlMultiHandler>;
@@ -224,12 +224,20 @@ fn limited(name: &str, callback: Value) -> PhpArray {
     arr([("timeout", Value::Int(5)), (name, callback)])
 }
 
+/// [`large_response()`], whose last byte is late: no transfer is complete
+/// before the test has cancelled it.
+fn slow_large_response() -> Queued {
+    let mut bytes = b"HTTP/1.1 200 OK\r\nContent-Length: 1048576\r\n\r\n".to_vec();
+    bytes.extend(vec![b'x'; 1_048_575]);
+    let end = Part::Bytes(b"x".to_vec());
+    Queued::Raw(vec![Part::Bytes(bytes), Part::Delay(1000), end])
+}
+
 /// A server with large responses, and then small ones.
 fn large_server(large: usize, small: usize) -> Server {
     let server = Server::start();
-    let mut responses = vec![large_response(); large];
-    responses.extend(vec![response(200); small]);
-    server.enqueue(&responses);
+    server.queue(vec![slow_large_response(); large]);
+    server.enqueue(&vec![response(200); small]);
     server
 }
 
