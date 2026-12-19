@@ -825,7 +825,7 @@ dependencies = [
 [[package]]
 name = "psr-log"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/php-fig--log-rs?rev=59cb03fc9ee01be17fbfe9d00b7e75a483045290#59cb03fc9ee01be17fbfe9d00b7e75a483045290"
+source = "git+https://github.com/php2rust/php-fig--log-rs?rev=c57d971657cf942ac05d0a09cc379371640c5c9c#c57d971657cf942ac05d0a09cc379371640c5c9c"
 dependencies = [
  "php2rust-value",
 ]

@@ -11,7 +11,7 @@ php-intl = { package = "php2rust-intl", git = "https://github.com/php2rust/compa
 # psr/http-message, the interfaces of the messages upstream sends.
 psr-http-message = { git = "https://github.com/php2rust/php-fig--http-message-rs", rev = "HTTP_MESSAGE_NEXT" }
 # psr/log (PSR-3), the logger of Middleware::log().
-psr-log = { git = "https://github.com/php2rust/php-fig--log-rs", rev = "59cb03fc9ee01be17fbfe9d00b7e75a483045290" }
+psr-log = { git = "https://github.com/php2rust/php-fig--log-rs", rev = "c57d971657cf942ac05d0a09cc379371640c5c9c" }
 # guzzlehttp/psr7 and guzzlehttp/promises, which upstream requires.
 guzzle-psr7 = { git = "https://github.com/php2rust/guzzle--psr7-rs", rev = "PSR7_NEXT" }
 psr-http-factory = { git = "https://github.com/php2rust/php-fig--http-factory-rs", rev = "HTTP_FACTORY_NEXT" }
