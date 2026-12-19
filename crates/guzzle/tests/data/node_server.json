@@ -1,0 +1,1619 @@
+{
+  "empty queue": {
+    "responses": [],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 500 Internal Server Error\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n15\r\nNo responses in queue\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": []
+  },
+  "content length and a reused connection": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {
+          "Content-Length": "3",
+          "X-Foo": "bar"
+        },
+        "body": "abc"
+      },
+      {
+        "status": "201",
+        "reason": "Created",
+        "headers": {},
+        "body": "next"
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n",
+      "GET /two HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nContent-Length: 3\r\nX-Foo: bar\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\nabcHTTP/1.1 201 Created\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n4\r\nnext\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      },
+      {
+        "http_method": "GET",
+        "uri": "/two",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "pipelined requests": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": "one"
+      },
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": "two"
+      }
+    ],
+    "send": [
+      "GET /1 HTTP/1.1\r\nHost: localhost\r\n\r\nGET /2 HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n3\r\none\r\n0\r\n\r\nHTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n3\r\ntwo\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/1",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      },
+      {
+        "http_method": "GET",
+        "uri": "/2",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "no body": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "content length zero": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {
+          "Content-Length": "0"
+        },
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nContent-Length: 0\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "head request": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": "abc"
+      },
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {
+          "Content-Length": "3"
+        },
+        "body": "abc"
+      }
+    ],
+    "send": [
+      "HEAD / HTTP/1.1\r\nHost: localhost\r\n\r\n",
+      "HEAD / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 3\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "HEAD",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      },
+      {
+        "http_method": "HEAD",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "http 1.0": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": "abc"
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.0\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: close\r\n\r\nabc",
+    "closed": true,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {},
+        "version": "1.0",
+        "body": ""
+      }
+    ]
+  },
+  "http 1.0 keep alive": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {
+          "Content-Length": "3"
+        },
+        "body": "abc"
+      },
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": "def"
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.0\r\nConnection: keep-alive\r\n\r\n",
+      "GET / HTTP/1.0\r\nConnection: keep-alive\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nContent-Length: 3\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\nabcHTTP/1.1 200 OK\r\nDate: *\r\nConnection: close\r\n\r\ndef",
+    "closed": true,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "connection": "keep-alive"
+        },
+        "version": "1.0",
+        "body": ""
+      },
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "connection": "keep-alive"
+        },
+        "version": "1.0",
+        "body": ""
+      }
+    ]
+  },
+  "connection close request": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": "abc"
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: close\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n",
+    "closed": true,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost",
+          "connection": "close"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "bodiless statuses": {
+    "responses": [
+      {
+        "status": "204",
+        "reason": "No Content",
+        "headers": {},
+        "body": ""
+      },
+      {
+        "status": "304",
+        "reason": "Not Modified",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n",
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 204 No Content\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\nHTTP/1.1 304 Not Modified\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      },
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "connection close response": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {
+          "Connection": "close"
+        },
+        "body": "abc"
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nConnection: close\r\nDate: *\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n",
+    "closed": true,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "connection keep-alive response": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {
+          "connection": "keep-alive"
+        },
+        "body": "abc"
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nconnection: keep-alive\r\nDate: *\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "given date and transfer encoding": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {
+          "Date": "today",
+          "Transfer-Encoding": "chunked"
+        },
+        "body": "abc"
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: today\r\nTransfer-Encoding: chunked\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n3\r\nabc\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "content length that is wrong": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {
+          "Content-Length": "10"
+        },
+        "body": "abc"
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nContent-Length: 10\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\nabc",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "reason phrases": {
+    "responses": [
+      {
+        "status": 999,
+        "reason": "Incorrect",
+        "headers": {
+          "X-Foo": "bar"
+        },
+        "body": "abc 123"
+      },
+      {
+        "status": "200",
+        "reason": "",
+        "headers": {},
+        "body": "x"
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n",
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 999 Incorrect\r\nX-Foo: bar\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n7\r\nabc 123\r\n0\r\n\r\nHTTP/1.1 200 \r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n1\r\nx\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      },
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "header lists": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {
+          "X-Foo": [
+            "a",
+            "b"
+          ],
+          "x-num": 5
+        },
+        "body": "x"
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nX-Foo: a\r\nX-Foo: b\r\nx-num: 5\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n1\r\nx\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "response without headers or body": {
+    "responses": [
+      {
+        "status": 200
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "request body": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      },
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5\r\nContent-Type: text/plain\r\n\r\nhello",
+      "PUT / HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\nTrailer: X-T\r\n\r\n3;x=y\r\nabc\r\n2\r\nde\r\n0\r\nX-T: 1\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\nHTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "POST",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost",
+          "content-length": "5",
+          "content-type": "text/plain"
+        },
+        "version": "1.1",
+        "body": "hello"
+      },
+      {
+        "http_method": "PUT",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost",
+          "transfer-encoding": "chunked",
+          "trailer": "X-T"
+        },
+        "version": "1.1",
+        "body": "abcde"
+      }
+    ]
+  },
+  "expect continue": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "PUT / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5\r\nExpect: 100-continue\r\n\r\n",
+      "hello"
+    ],
+    "received": "HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "PUT",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost",
+          "content-length": "5",
+          "expect": "100-continue"
+        },
+        "version": "1.1",
+        "body": "hello"
+      }
+    ]
+  },
+  "other expectation": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "PUT / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5\r\nExpect: other\r\n\r\nhello"
+    ],
+    "received": "HTTP/1.1 417 Expectation Failed\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": []
+  },
+  "body that is not utf-8": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5\r\n\r\na\u00ffb\u00e3\u0081"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "POST",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost",
+          "content-length": "5"
+        },
+        "version": "1.1",
+        "body": "a\ufffdb\ufffd"
+      }
+    ]
+  },
+  "request headers": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\nX-Foo: a\r\nx-foo:  b \r\nCookie: a=1\r\nCookie: b=2\r\nUser-Agent: one\r\nUser-Agent: two\r\nSet-Cookie: x\r\nSet-Cookie: y\r\nAccept: a\r\nAccept: b\r\nX-Empty:\r\nX-Latin: \u00e9\r\nAuthorization: a\r\nAuthorization: b\r\nReferer: c\r\nReferer: d\r\nX-Last: 1\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost",
+          "x-foo": "a, b",
+          "cookie": "a=1; b=2",
+          "user-agent": "one",
+          "set-cookie": [
+            "x",
+            "y"
+          ],
+          "accept": "a, b",
+          "x-empty": "",
+          "x-latin": "\u00e9",
+          "authorization": "a",
+          "referer": "c",
+          "x-last": "1"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "target: query": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET /a/b?c=d&e HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/a/b",
+        "query_string": "c=d&e",
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "target: empty query": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET /? HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": "",
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "target: escapes": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET /a%20b?x=%zz&y=\"<>`{}|\\^' HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/a%20b",
+        "query_string": "x=%zz&y=\"<>`{}|\\^'",
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "target: characters": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET /a\"<>`{}|\\^'b HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/a\"<>`{}|/^'b",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "target: absolute uri": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET http://example.com:81/x?y=z HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/x",
+        "query_string": "y=z",
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "target: absolute uri without a path": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET http://example.com HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "target: double slash": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET //foo/bar?x HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "//foo/bar",
+        "query_string": "x",
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "target: fragment": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET /a?b#c HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/a",
+        "query_string": "b",
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "target: semicolon": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET /a;b=1@c HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/a;b=1@c",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "target: latin": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET /\u00e9?\u00e9 HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n",
+    "closed": true,
+    "requests": []
+  },
+  "target: asterisk": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "OPTIONS * HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "OPTIONS",
+        "uri": "*",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "raw bytes": {
+    "responses": [
+      {
+        "raw": true,
+        "body": "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello"
+      }
+    ],
+    "send": [
+      "HEAD / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello",
+    "closed": true,
+    "requests": [
+      {
+        "http_method": "HEAD",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "raw parts": {
+    "responses": [
+      {
+        "raw": true,
+        "parts": [
+          "HTTP/1.1 200 OK\r\n",
+          50,
+          "Content-Length: 1\r\n\r\n",
+          "x",
+          50
+        ]
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nx",
+    "closed": true,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "request after raw parts": {
+    "responses": [
+      {
+        "raw": true,
+        "parts": [
+          "HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nx",
+          2000
+        ]
+      },
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n",
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nx",
+    "closed": true,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "control: garbage": {
+    "responses": [],
+    "send": [
+      "GET /guzzle-server/garbage HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "220 example.com ESMTP\r\n200 This is garbage\r\n\r\n",
+    "closed": true,
+    "requests": []
+  },
+  "control: bad-status": {
+    "responses": [],
+    "send": [
+      "GET /guzzle-server/bad-status HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 700 BAD\r\nContent-Length: 16\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\nBody of response",
+    "closed": false,
+    "requests": []
+  },
+  "control: perf": {
+    "responses": [],
+    "send": [
+      "GET /guzzle-server/perf HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nContent-Length: 16\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\nBody of response",
+    "closed": false,
+    "requests": []
+  },
+  "control: drip-timeout": {
+    "responses": [],
+    "send": [
+      "GET /guzzle-server/drip-timeout HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n1\r\n.\r\n1\r\n.\r\n1\r\n.\r\n1\r\n.\r\n1\r\n.\r\n1\r\n.\r\n1\r\n.\r\n1\r\n.\r\n1\r\n.\r\n1\r\n.\r\n1\r\n.\r\n1\r\n.\r\n1\r\n.\r\n1\r\n.\r\n1\r\n.\r\n1\r\n.\r\n1\r\n.\r\n1\r\n.\r\n1\r\n.\r\n1\r\n.\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": []
+  },
+  "control: drip-timeout-gzip": {
+    "responses": [],
+    "send": [
+      "GET /guzzle-server/drip-timeout-gzip HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n5\r\n\u001f\u008b\b\u0000\u0000\r\n5\r\n\u0000\u0000\u0000\u0000\u0003\r\n5\r\n\u00ed\u00ca\u00c1\t\u00c0\r\n5\r\n \f\u0005\u00d0{\r\n5\r\n\u00a7\u00f8\u0013d\u00a7\r\n5\r\nJ\u0083\t\bJ\r\n5\r\n\"\u008a\u009d\u00bec\r\n5\r\n\u00f4\u00f2\u00df\u00f9\u0099\r\n5\r\nc\u009a\u0086BD\r\n5\r\n0\u00cd\u0013\u00f5\u00f5\r\n5\r\n\u0081\u00d2\u009f\u0083;\r\n5\r\n\u00c2\u0097&\u00b2\u00f5\r\n5\r\n\u00dd\u00cee\u00ac\u00ac\r\n5\r\n\u00ac\u00ac\u00ac\u00ac\u00ac\r\n5\r\n\u00ac\u00ac\u00ac\u007f\u00d7\r\n5\r\n\u000fSiN5\r\n4\r\n\u00c0\n\u0000\u0000\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": []
+  },
+  "control: drip-timeout-headers": {
+    "responses": [],
+    "send": [
+      "GET /guzzle-server/drip-timeout-headers HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nX-Drip-0: 0\r\nX-Drip-1: 1\r\nX-Drip-2: 2\r\nX-Drip-3: 3\r\nX-Drip-4: 4\r\nX-Drip-5: 5\r\nX-Drip-6: 6\r\nX-Drip-7: 7\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok",
+    "closed": true,
+    "requests": []
+  },
+  "control: stall-brief": {
+    "responses": [],
+    "send": [
+      "GET /guzzle-server/stall-brief HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n8\r\npartial-\r\n4\r\nrest\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": []
+  },
+  "control: read-timeout": {
+    "responses": [],
+    "send": [
+      "GET /guzzle-server/read-timeout HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n18\r\nsleeping 60 seconds ...\n\r\n",
+    "closed": false,
+    "requests": []
+  },
+  "control: read-timeout-gzip": {
+    "responses": [],
+    "send": [
+      "GET /guzzle-server/read-timeout-gzip HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n29\r\n\u001f\u008b\b\u0000\u0000\u0000\u0000\u0000\u0000\u0003\u00ed\u00ca\u00b1\r\u00800\u0010\u0003\u00c0\u009e)<\u00c1\u000f\u00850\u00f8\u009b\u0080\u00f2\u0011R2=c\u00d0\u00f8\u00eaSb\u0088\r\n",
+    "closed": false,
+    "requests": []
+  },
+  "control: bad-status by head": {
+    "responses": [],
+    "send": [
+      "HEAD /guzzle-server/bad-status HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 700 BAD\r\nContent-Length: 16\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+    "closed": false,
+    "requests": []
+  },
+  "digest with qop": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": "in"
+      }
+    ],
+    "send": [
+      "GET /secure/by-digest/qop-auth/echo?a=1 HTTP/1.1\r\nHost: localhost\r\n\r\n",
+      {
+        "method": "GET",
+        "url": "/secure/by-digest/qop-auth/echo?a=1",
+        "qop": "auth"
+      }
+    ],
+    "received": "HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Digest realm=\"Digest Test\", nonce=\"*\", algorithm=MD5, qop=\"auth\"\r\nContent-Length: 0\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\nHTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nin\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/secure/by-digest/qop-auth/echo",
+        "query_string": "a=1",
+        "headers": {
+          "host": "localhost",
+          "authorization": "*"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "digest without qop": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": "in"
+      }
+    ],
+    "send": [
+      "GET /secure/by-digest/echo HTTP/1.1\r\nHost: localhost\r\n\r\n",
+      {
+        "method": "GET",
+        "url": "/secure/by-digest/echo"
+      }
+    ],
+    "received": "HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Digest realm=\"Digest Test\", nonce=\"*\", algorithm=MD5\r\nContent-Length: 0\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\nHTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nin\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/secure/by-digest/echo",
+        "query_string": null,
+        "headers": {
+          "host": "localhost",
+          "authorization": "*"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "digest for another uri": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": "in"
+      }
+    ],
+    "send": [
+      "GET /secure/by-digest/echo HTTP/1.1\r\nHost: localhost\r\n\r\n",
+      {
+        "method": "GET",
+        "path": "/secure/by-digest/other",
+        "url": "/secure/by-digest/echo"
+      }
+    ],
+    "received": "HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Digest realm=\"Digest Test\", nonce=\"*\", algorithm=MD5\r\nContent-Length: 0\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\nHTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Digest realm=\"Digest Test\", nonce=\"*\", algorithm=MD5\r\nContent-Length: 0\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+    "closed": false,
+    "requests": []
+  },
+  "digest of a control request": {
+    "responses": [],
+    "send": [
+      "GET /secure/by-digest/qop-auth/guzzle-server/perf HTTP/1.1\r\nHost: localhost\r\n\r\n",
+      {
+        "method": "GET",
+        "url": "/secure/by-digest/qop-auth/guzzle-server/perf",
+        "qop": "auth"
+      }
+    ],
+    "received": "HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Digest realm=\"Digest Test\", nonce=\"*\", algorithm=MD5, qop=\"auth\"\r\nContent-Length: 0\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 16\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\nBody of response",
+    "closed": false,
+    "requests": []
+  },
+  "malformed request": {
+    "responses": [],
+    "send": [
+      "GARBAGE\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n",
+    "closed": true,
+    "requests": []
+  },
+  "unknown method": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "FOO / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n",
+    "closed": true,
+    "requests": []
+  },
+  "no host header": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 400 Bad Request\r\nConnection: close\r\nDate: *\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "closed": true,
+    "requests": []
+  },
+  "connect": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\n\r\n"
+    ],
+    "received": "",
+    "closed": true,
+    "requests": []
+  },
+  "no content with a transfer encoding": {
+    "responses": [
+      {
+        "status": "204",
+        "reason": "No Content",
+        "headers": {
+          "Transfer-Encoding": "chunked"
+        },
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 204 No Content\r\nTransfer-Encoding: chunked\r\nDate: *\r\nConnection: close\r\n\r\n",
+    "closed": true,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "http 1.0 head": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": "abc"
+      }
+    ],
+    "send": [
+      "HEAD / HTTP/1.0\r\nConnection: keep-alive\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: close\r\n\r\n",
+    "closed": true,
+    "requests": [
+      {
+        "http_method": "HEAD",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "connection": "keep-alive"
+        },
+        "version": "1.0",
+        "body": ""
+      }
+    ]
+  },
+  "http 1.0 no content": {
+    "responses": [
+      {
+        "status": "204",
+        "reason": "No Content",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.0\r\nConnection: keep-alive\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 204 No Content\r\nDate: *\r\nConnection: close\r\n\r\n",
+    "closed": true,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "connection": "keep-alive"
+        },
+        "version": "1.0",
+        "body": ""
+      }
+    ]
+  },
+  "transfer encoding and content length": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {
+          "Transfer-Encoding": "chunked",
+          "Content-Length": "3"
+        },
+        "body": "abc"
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nContent-Length: 3\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n3\r\nabc\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "other transfer encoding": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {
+          "Transfer-Encoding": "gzip"
+        },
+        "body": "abc"
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\nabc",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "connection close request and keep-alive response": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {
+          "Connection": "keep-alive"
+        },
+        "body": "abc"
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nConnection: keep-alive\r\nDate: *\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost",
+          "connection": "close"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "connection upgrade response": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {
+          "Connection": "x-foo"
+        },
+        "body": "abc"
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nConnection: x-foo\r\nDate: *\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "upgrade request": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": "abc"
+      }
+    ],
+    "send": [
+      "GET / HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade, HTTP2-Settings\r\nUpgrade: h2c\r\nHTTP2-Settings: AAA\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 200 OK\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": null,
+        "headers": {
+          "host": "localhost",
+          "connection": "Upgrade, HTTP2-Settings",
+          "upgrade": "h2c",
+          "http2-settings": "AAA"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  },
+  "unknown control path": {
+    "responses": [
+      {
+        "status": "200",
+        "reason": "OK",
+        "headers": {},
+        "body": ""
+      }
+    ],
+    "send": [
+      "GET /guzzle-server/foo HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "",
+    "closed": false,
+    "requests": []
+  },
+  "control path in a query": {
+    "responses": [],
+    "send": [
+      "GET /?/guzzle-server HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    ],
+    "received": "HTTP/1.1 500 Internal Server Error\r\nDate: *\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\nTransfer-Encoding: chunked\r\n\r\n15\r\nNo responses in queue\r\n0\r\n\r\n",
+    "closed": false,
+    "requests": [
+      {
+        "http_method": "GET",
+        "uri": "/",
+        "query_string": "/guzzle-server",
+        "headers": {
+          "host": "localhost"
+        },
+        "version": "1.1",
+        "body": ""
+      }
+    ]
+  }
+}

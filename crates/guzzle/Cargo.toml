@@ -31,7 +31,11 @@ psr-http-message = { workspace = true }
 symfony-deprecation-contracts = { workspace = true }
 
 [dev-dependencies]
+# The test server parses requests with it.
+httparse = "1"
 rstest = { version = "0.25", default-features = false }
+# The recorded answers of the node.js test server.
+serde_json = { version = "1", features = ["preserve_order"] }
 
 [lints]
 workspace = true
