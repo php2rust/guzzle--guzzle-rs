@@ -227,15 +227,13 @@ impl InflateBodyStream {
 }
 
 impl StreamInterface for InflateBodyStream {
-    fn to_php_string(&self) -> PhpString {
-        self.get_contents().unwrap_or_default()
+    fn to_php_string(&self) -> Result<PhpString, Thrown> {
+        self.get_contents()
     }
 
-    fn close(&self) {
+    fn close(&self) -> Result<(), Thrown> {
         let stream = lock(&self.state).release();
-        if let Some(stream) = stream {
-            stream.close();
-        }
+        stream.map_or(Ok(()), |stream| stream.close())
     }
 
     fn detach(&self) -> Option<Resource> {
@@ -243,8 +241,8 @@ impl StreamInterface for InflateBodyStream {
         None
     }
 
-    fn get_size(&self) -> Option<i64> {
-        None
+    fn get_size(&self) -> Result<Option<i64>, Thrown> {
+        Ok(None)
     }
 
     fn tell(&self) -> Result<i64, Thrown> {

@@ -3,11 +3,14 @@
 use std::sync::Arc;
 
 use guzzle::body_summarizer::{BodySummarizer, BodySummarizerInterface};
+use guzzle::php::to_thrown;
 use guzzle_psr7::Response;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::utils::{StreamSource, stream_for};
 use php_value::{PhpArray, Thrown};
 use psr_http_message::{Stream as PsrStream, Whence};
+
+use crate::support::{expect_thrown, same_object, throwable};
 
 fn abcdef() -> PsrStream {
     stream_for("abcdef".into(), &PhpArray::new()).unwrap()
@@ -50,4 +53,15 @@ fn test_summarize_returns_null_when_body_summary_fails() {
     let response = response(FnStream::decorate(&abcdef(), methods));
     let summary = BodySummarizer::default().summarize(&response).unwrap();
     assert!(summary.is_none());
+}
+
+#[test]
+fn test_summarize_propagates_body_summary_error() {
+    let previous = throwable("Error", "tell bug");
+    let thrown = to_thrown(&previous);
+    let methods = FnMethods::new().tell(move || Err(thrown.clone()));
+    let response = response(FnStream::decorate(&abcdef(), methods));
+    let result = BodySummarizer::default().summarize(&response);
+    let thrown = expect_thrown(result, "Error", "");
+    assert!(same_object(&previous, Some(&thrown)));
 }

@@ -7,8 +7,7 @@ use guzzle_psr7::message;
 use php_value::{PhpString, Value};
 use psr_http_message::MessageInterface;
 
-use crate::exception::instance_of;
-use crate::php::from_thrown;
+use crate::php::catch_exception;
 
 /// `GuzzleHttp\BodySummarizerInterface`.
 pub trait BodySummarizerInterface: Send + Sync {
@@ -36,14 +35,7 @@ impl BodySummarizerInterface for BodySummarizer {
     fn summarize(&self, message: &dyn MessageInterface) -> Result<Option<PhpString>, Value> {
         match message::body_summary(message, self.truncate_at) {
             Ok(summary) => Ok(summary),
-            Err(thrown) => {
-                let e = from_thrown(thrown);
-                if instance_of(&e, "Exception") {
-                    Ok(None)
-                } else {
-                    Err(e)
-                }
-            }
+            Err(thrown) => catch_exception(thrown).map(|_| None),
         }
     }
 }

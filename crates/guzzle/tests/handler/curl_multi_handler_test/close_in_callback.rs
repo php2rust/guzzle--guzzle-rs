@@ -182,7 +182,7 @@ fn test_can_close_from_on_trailers_callback() {
     let answer = promise.wait(true).unwrap();
     assert_eq!(status(&answer), 200);
     let body = as_response(&answer).unwrap().get_body();
-    assert_eq!(body.to_php_string().to_string(), "abc");
+    assert_eq!(body.to_php_string().unwrap().to_string(), "abc");
     let expected = Value::Array(arr([("x-checksum", list(&["abc123"]))]));
     assert!(trailers.get().identical(&expected));
     assert_unusable(&handler);

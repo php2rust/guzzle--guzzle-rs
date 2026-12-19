@@ -4,7 +4,8 @@
 //! Upstream's handlers, middleware and callbacks are PHP callables, its
 //! promises are fulfilled with response objects and its options are an
 //! array. guzzle-psr7 keeps requests and responses as Rust values, and
-//! php-value's `Closure` cannot throw, so this module gives the glue.
+//! guzzle-promises has exceptions as objects where php-value has a
+//! [`Thrown`], so this module gives the glue.
 //!
 //! This module is temporary. What is public is only what a caller needs to
 //! write a handler, a middleware or a callback and to read its result:
@@ -17,7 +18,7 @@
 //! Upstream: none
 
 use std::fmt;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use guzzle_promises::exception::{Exception, Throws};
 use guzzle_promises::{PromiseRef, as_promise};
@@ -28,68 +29,16 @@ use php_value::{Key, Object, PhpArray, PhpObject, PhpString, Thrown, Value, nume
 use psr_http_message::{MessageInterface, ResponseInterface, Uri as PsrUri};
 
 use crate::auth_middleware::AuthMiddleware;
-use crate::exception::ancestors;
+use crate::exception::{ancestors, instance_of};
 use crate::handler::{CurlHandler, CurlMultiHandler, MockHandler};
 use crate::handler_stack::HandlerStack;
 use crate::prepare_body_middleware::PrepareBodyMiddleware;
 use crate::redirect_middleware::RedirectMiddleware;
 use crate::retry_middleware::RetryMiddleware;
 
-/// The function a [`Callable`] runs.
-pub(crate) type CallableFn = dyn Fn(&[Value]) -> Throws<Value> + Send + Sync;
-
-/// A PHP `\Closure` whose body can throw an exception object.
-#[expect(
-    clippy::disallowed_types,
-    reason = "a PHP closure is an object: copies of the value share the instance"
-)]
-#[derive(Clone)]
-pub(crate) struct Callable(Arc<CallableFn>);
-
-impl Callable {
-    /// A closure running `f`.
-    #[expect(
-        clippy::disallowed_types,
-        reason = "a PHP closure is an object: copies of the value share the instance"
-    )]
-    pub fn new(f: impl Fn(&[Value]) -> Throws<Value> + Send + Sync + 'static) -> Self {
-        Self(Arc::new(f))
-    }
-
-    /// `$closure(...$arguments)`.
-    pub fn call(&self, arguments: &[Value]) -> Throws<Value> {
-        (self.0)(arguments)
-    }
-}
-
-impl fmt::Debug for Callable {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("Closure")
-    }
-}
-
-impl PhpObject for Callable {
-    fn class(&self) -> &str {
-        Closure::CLASS
-    }
-
-    fn properties(&self) -> PhpArray {
-        PhpArray::new()
-    }
-
-    fn methods(&self) -> Vec<String> {
-        vec!["__invoke".to_owned()]
-    }
-
-    fn call_method(&self, name: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {
-        name.eq_ignore_ascii_case("__invoke")
-            .then(|| self.call(arguments).map_err(|e| to_thrown(&e)))
-    }
-}
-
-/// A closure as a PHP value.
+/// A `\Closure` whose body can throw an exception object, as a PHP value.
 pub fn callable(f: impl Fn(&[Value]) -> Throws<Value> + Send + Sync + 'static) -> Value {
-    Value::new_object(Callable::new(f))
+    Closure::throwing_object(move |arguments| f(arguments).map_err(|e| to_thrown(&e)))
 }
 
 /// `is_callable($value)`: a closure or an object with `__invoke()`.
@@ -100,8 +49,7 @@ pub fn callable(f: impl Fn(&[Value]) -> Throws<Value> + Send + Sync + 'static) -
 pub(crate) fn is_callable(value: &Value) -> bool {
     match value {
         Value::Object(o) => {
-            o.downcast_ref::<Callable>().is_some()
-                || o.downcast_ref::<Closure>().is_some()
+            o.downcast_ref::<Closure>().is_some()
                 || o.methods()
                     .iter()
                     .any(|m| m.eq_ignore_ascii_case("__invoke"))
@@ -116,12 +64,6 @@ pub fn call(callable: &Value, arguments: &[Value]) -> Throws<Value> {
     if let Value::Object(o) = callable {
         if let Some(i) = as_invokable(o) {
             return i.invoke(arguments);
-        }
-        if let Some(c) = o.downcast_ref::<Callable>() {
-            return c.call(arguments);
-        }
-        if let Some(c) = o.downcast_ref::<Closure>() {
-            return Ok(c.call(arguments));
         }
         if let Some(result) = o.call_method("__invoke", arguments) {
             return result.map_err(from_thrown);
@@ -211,26 +153,21 @@ pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// An exception object as a [`Thrown`], for the methods of PHP objects.
+/// An exception object as a [`Thrown`], which keeps the object.
 pub fn to_thrown(exception: &Value) -> Thrown {
     match exception {
-        Value::Object(o) => {
-            let message = o
-                .call_method("getMessage", &[])
-                .and_then(Result::ok)
-                .and_then(|m| m.to_php_string())
-                .unwrap_or_default();
-            let code = match o.call_method("getCode", &[]) {
-                Some(Ok(Value::Int(code))) => code,
-                _ => 0,
-            };
-            let mut thrown = Thrown::new(o.class(), message, code);
-            if let Some(Ok(previous @ Value::Object(_))) = o.call_method("getPrevious", &[]) {
-                thrown.previous = Some(Box::new(to_thrown(&previous)));
-            }
-            thrown
-        }
+        Value::Object(o) => Thrown::from_object(o.clone()),
         _ => Thrown::new("Exception", "", 0),
+    }
+}
+
+/// `catch (\Exception $e)`: the exception object. An `\Error` goes on.
+pub(crate) fn catch_exception(thrown: Thrown) -> Throws<Value> {
+    let thrown = from_thrown(thrown);
+    if instance_of(&thrown, "Exception") {
+        Ok(thrown)
+    } else {
+        Err(thrown)
     }
 }
 
@@ -239,9 +176,12 @@ pub(crate) fn error(class: &str, message: impl Into<PhpString>) -> Value {
     Exception::new(class, message).into_value()
 }
 
-/// A [`Thrown`] of guzzle-psr7 as an exception object, with the parents
-/// of its class.
+/// A [`Thrown`] as an exception object: the thrown one, or a new one with
+/// the parents of its class when it was thrown without.
 pub fn from_thrown(thrown: Thrown) -> Value {
+    if let Some(object) = thrown.object {
+        return Value::Object(object);
+    }
     let parents = ancestors(&thrown.class);
     let mut exception = Exception::new(&thrown.class, thrown.message).with_code(thrown.code);
     if !parents.is_empty() {

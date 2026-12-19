@@ -217,7 +217,7 @@ fn test_short_streaming_request_body_does_not_poison_next_curl_transfer() {
 #[track_caller]
 fn body_of(response: &Value) -> String {
     let body = as_response(response).unwrap().get_body();
-    body.to_php_string().to_string()
+    body.to_php_string().unwrap().to_string()
 }
 
 /// `['sink' => FnStream::decorate(Utils::streamFor(), ['write' => ...])]`

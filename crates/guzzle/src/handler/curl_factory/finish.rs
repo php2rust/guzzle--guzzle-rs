@@ -27,7 +27,9 @@ use crate::exception::{
 };
 use crate::handler::easy_handle::{EasyHandle, EasyRef, Failures};
 use crate::handler::uri_diagnostic;
-use crate::php::{as_int, call, from_thrown, get, isset, request_value, response_value, to_thrown};
+use crate::php::{
+    as_int, call, catch_exception, get, isset, request_value, response_value, to_thrown,
+};
 use crate::stand_ins::str_replace;
 use crate::transfer_stats::TransferStats;
 
@@ -213,12 +215,7 @@ fn finalize(easy: &EasyHandle, response: &Response) -> Throws<Option<TransferExc
 /// for an empty one. An `\Error` goes on.
 pub(super) fn caught(thrown: Thrown, default: &str) -> Throws<(PhpString, Value)> {
     let message = or_default(thrown.message.clone(), default);
-    let thrown = from_thrown(thrown);
-    if instance_of(&thrown, "Exception") {
-        Ok((message, thrown))
-    } else {
-        Err(thrown)
-    }
+    Ok((message, catch_exception(thrown)?))
 }
 
 fn or_default(message: PhpString, default: &str) -> PhpString {

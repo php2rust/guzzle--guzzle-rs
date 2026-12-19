@@ -2,11 +2,13 @@
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use guzzle::exception::REQUEST_EXCEPTION;
 use guzzle::handler::request_framing::RequestFraming;
 use guzzle::middleware;
-use guzzle::php::{as_request, callable, request_value};
+use guzzle::php::{as_request, callable, request_value, to_thrown};
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::Request;
+use guzzle_psr7::exception::TIMEOUT_EXCEPTION;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::no_seek_stream::NoSeekStream;
 use guzzle_psr7::utils::{StreamSource, stream_for, try_fopen};
@@ -14,7 +16,10 @@ use php_value::{PhpArray, Thrown, Value};
 use psr_http_message::{MessageInterface, Stream as PsrStream};
 use rstest::rstest;
 
-use crate::support::{arr, mock, res, send, stack_of, status, strings};
+use crate::support::{
+    arr, expect_thrown, mock, res, same_object, same_request, send, stack_of, status, strings,
+    throwable, thrown_message, transfer_exception,
+};
 
 fn string_stream(body: &str) -> PsrStream {
     stream_for(body.into(), &PhpArray::new()).unwrap()
@@ -209,4 +214,50 @@ fn test_ignores_if_expect_is_present() {
         assert_eq!(request.get_header(b"Expect").len(), 1);
     });
     assert_eq!(status(&response.unwrap()), 200);
+}
+
+/// Prepares a request with a body whose `getSize()` throws: the request
+/// and the result.
+fn prepare_unsized(previous: &Value) -> (Request, Throws<Value>) {
+    let thrown = to_thrown(previous);
+    let methods = FnMethods::new().get_size(move || Err(thrown.clone()));
+    let body = FnStream::decorate(&string_stream("payload"), methods);
+    let request = request("POST", "http://example.com", &[], body, "1.1");
+    let result = prepare(request.clone(), PhpArray::new(), |_| {
+        panic!("The request should fail before reaching the handler.")
+    });
+    (request, result)
+}
+
+#[rstest]
+#[case::timeout(
+    throwable(TIMEOUT_EXCEPTION, "Unable to determine stream size: timed out"),
+    "Timed out while determining the request body size"
+)]
+#[case::empty_message(
+    throwable("RuntimeException", ""),
+    "Failed to determine the request body size"
+)]
+#[case::custom_message(
+    throwable("RuntimeException", "cannot stat custom stream"),
+    "cannot stat custom stream"
+)]
+fn test_request_body_get_size_failure_uses_expected_message(
+    #[case] previous: Value,
+    #[case] expected: &str,
+) {
+    let (request, result) = prepare_unsized(&previous);
+    let thrown = expect_thrown(result, REQUEST_EXCEPTION, "");
+    assert_eq!(thrown_message(&thrown), expected);
+    let exception = transfer_exception(&thrown);
+    assert!(same_request(&request, exception.get_request()));
+    assert!(same_object(&previous, exception.get_previous()));
+}
+
+#[test]
+fn test_request_body_get_size_error_propagates() {
+    let previous = throwable("Error", "custom stream bug");
+    let (_, result) = prepare_unsized(&previous);
+    let thrown = expect_thrown(result, "Error", "");
+    assert!(same_object(&previous, Some(&thrown)));
 }

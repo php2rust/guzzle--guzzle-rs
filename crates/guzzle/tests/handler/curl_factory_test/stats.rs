@@ -91,7 +91,7 @@ fn test_on_trailers_receives_rewound_response_body() {
     let callback = calls.closure(|arguments| {
         let body = as_response(&arguments[1]).unwrap().get_body();
         assert_eq!(body.tell().unwrap(), 0);
-        assert_eq!(body.to_php_string(), PhpString::from("abc 123"));
+        assert_eq!(body.to_php_string().unwrap(), PhpString::from("abc 123"));
         Ok(Value::Null)
     });
     let options = arr([("on_trailers", callback)]);

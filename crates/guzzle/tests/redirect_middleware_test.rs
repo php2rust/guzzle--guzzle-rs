@@ -182,7 +182,7 @@ fn test_non_seekable_body_is_not_rewound_when_redirect_discards_body() {
 fn assert_bodiless_get(request: &Value) {
     let request = as_request(request).unwrap();
     assert_eq!(request.get_method().as_bytes(), b"GET");
-    assert_eq!(request.get_body().to_php_string().as_bytes(), b"");
+    assert_eq!(request.get_body().to_php_string().unwrap().as_bytes(), b"");
 }
 
 #[test]
@@ -587,7 +587,7 @@ fn assert_query(request: &Value, body: &str) {
     let request = as_request(request).unwrap();
     assert_eq!(request.get_method().as_bytes(), b"QUERY");
     assert_eq!(
-        request.get_body().to_php_string().as_bytes(),
+        request.get_body().to_php_string().unwrap().as_bytes(),
         body.as_bytes()
     );
 }
@@ -751,5 +751,5 @@ fn test_modify_request_follow_request_method_and_body(
         .modify_request(&request, &options, &response(200))
         .unwrap();
     assert_eq!(modified.get_method().as_bytes(), expected.as_bytes());
-    assert_eq!(modified.get_body().get_size(), Some(0));
+    assert_eq!(modified.get_body().get_size(), Ok(Some(0)));
 }

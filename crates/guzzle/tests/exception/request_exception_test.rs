@@ -87,7 +87,10 @@ fn test_escapes_unsafe_generated_response_diagnostics_without_changing_the_respo
     assert!(same_response(&response, e.get_response()));
     let response = e.get_response().unwrap();
     assert_eq!(response.get_reason_phrase().as_bytes(), reason);
-    assert_eq!(response.get_body().to_php_string().as_bytes(), b"raw body");
+    assert_eq!(
+        response.get_body().to_php_string().unwrap().as_bytes(),
+        b"raw body"
+    );
 }
 
 #[test]
@@ -171,5 +174,5 @@ fn test_redacts_sensitive_uri_components_without_removing_body_summary() {
     assert!(same_response(&response, e.get_response()));
     let stream = response.get_body();
     assert!(stream.is_readable());
-    assert_eq!(stream.to_php_string().as_bytes(), body.as_bytes());
+    assert_eq!(stream.to_php_string().unwrap().as_bytes(), body.as_bytes());
 }

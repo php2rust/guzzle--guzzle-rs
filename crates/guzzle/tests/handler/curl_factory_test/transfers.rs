@@ -53,7 +53,7 @@ fn first(server: &Server) -> Request {
 }
 
 fn body_of(response: &Response) -> String {
-    response.get_body().to_php_string().to_string()
+    response.get_body().to_php_string().unwrap().to_string()
 }
 
 #[track_caller]
@@ -105,7 +105,7 @@ fn test_head_requests_with_a_body_do_not_wait_for_a_response_body() {
     assert_eq!(received.get_method().to_string(), "HEAD");
     assert!(!received.has_header(b"Content-Length"));
     assert!(!received.has_header(b"Transfer-Encoding"));
-    assert_eq!(received.get_body().to_php_string().to_string(), "");
+    assert_eq!(received.get_body().to_php_string().unwrap().to_string(), "");
 }
 
 #[test]
@@ -118,7 +118,7 @@ fn test_head_requests_preserve_zero_content_length() {
     let received = first(&server);
     assert_eq!(received.get_method().to_string(), "HEAD");
     assert_eq!(received.get_header_line(b"Content-Length").to_string(), "0");
-    assert_eq!(received.get_body().to_php_string().to_string(), "");
+    assert_eq!(received.get_body().to_php_string().unwrap().to_string(), "");
 }
 
 #[test]
@@ -348,7 +348,10 @@ fn test_does_not_force_decode() {
     let options = arr([("decode_content", Value::Bool(false))]);
     let (sent, answer) = decode("GET", None, &options);
     assert!(!sent.has_header(b"Accept-Encoding"));
-    assert_eq!(answer.get_body().to_php_string().as_bytes(), gzip("test"));
+    assert_eq!(
+        answer.get_body().to_php_string().unwrap().as_bytes(),
+        gzip("test")
+    );
 }
 
 #[test]
@@ -380,7 +383,7 @@ fn test_saves_to_stream() {
 fn test_saves_to_guzzle_stream() {
     let sink = stream("");
     save_to(stream_to_value(sink.clone()));
-    assert_eq!(sink.to_php_string().to_string(), "test");
+    assert_eq!(sink.to_php_string().unwrap().to_string(), "test");
 }
 
 #[test]
@@ -399,7 +402,7 @@ fn test_does_not_add_multiple_content_length_headers() {
     let sent = first(&server);
     assert_eq!(sent.get_header_line(b"Content-Length").to_string(), "3");
     assert!(!sent.has_header(b"Transfer-Encoding"));
-    assert_eq!(sent.get_body().to_php_string().to_string(), "foo");
+    assert_eq!(sent.get_body().to_php_string().unwrap().to_string(), "foo");
 }
 
 #[test]

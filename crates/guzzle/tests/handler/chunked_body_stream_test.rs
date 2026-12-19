@@ -115,7 +115,7 @@ fn test_reports_failure_rather_than_stale_timeout(#[case] wire: &str, #[case] me
 fn test_discards_buffered_bytes_on_close() {
     let body = ChunkedBodyStream::new(stream(b"3\r\nabc\r\n0\r\n\r\n")) as PsrStream;
     assert_eq!(read(&body, 1), "a");
-    body.close();
+    body.close().unwrap();
     assert_failure(body.read(1), "Stream is detached");
 }
 

@@ -25,8 +25,8 @@ An unofficial Rust port of [guzzlehttp/guzzle](https://github.com/guzzle/guzzle)
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| guzzlehttp/guzzle | 2017 | 1422 | 0 | 595 |
-| **Total** | 2017 | 1422 | 0 | 595 |
+| guzzlehttp/guzzle | 2017 | 1436 | 0 | 581 |
+| **Total** | 2017 | 1436 | 0 | 581 |
 
 The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
 

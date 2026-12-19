@@ -11,7 +11,9 @@ use php_value::clock::time;
 use php_value::datetime::{DateTimeImmutable, date_default_timezone_get, gmdate};
 use php_value::string::{trim, truthy};
 use php_value::{PhpString, Value};
-use psr_http_message::{MessageInterface, RequestInterface, ResponseInterface};
+use psr_http_message::{
+    MessageInterface, RequestInterface, ResponseInterface, Stream as PsrStream,
+};
 
 use crate::php::{from_thrown, to_thrown};
 use crate::stand_ins::gethostname;
@@ -138,8 +140,8 @@ fn value_of(
         b"response" => response.map_or_else(|| Ok(Vec::new()), |r| to_string(r.into()))?,
         b"req_headers" => request_head(request),
         b"res_headers" => of_response(response_head),
-        b"req_body" => request.get_body().to_php_string().to_vec(),
-        b"res_body" => of_response(response_body),
+        b"req_body" => body_text(&request.get_body())?,
+        b"res_body" => response.map_or_else(|| Ok(null()), response_body)?,
         b"ts" | b"date_iso_8601" => gmdate("c", time()).into_bytes(),
         b"date_common_log" => {
             DateTimeImmutable::from_timestamp(time(), 0, date_default_timezone_get())
@@ -207,13 +209,19 @@ fn response_head(response: &Response) -> Vec<u8> {
     .concat()
 }
 
-fn response_body(response: &Response) -> Vec<u8> {
+fn response_body(response: &Response) -> Throws<Vec<u8>> {
     let body = response.get_body();
     if body.is_seekable() {
-        body.to_php_string().to_vec()
+        body_text(&body)
     } else {
-        b"RESPONSE_NOT_LOGGEABLE".to_vec()
+        Ok(b"RESPONSE_NOT_LOGGEABLE".to_vec())
     }
+}
+
+/// `$body->__toString()`.
+fn body_text(body: &PsrStream) -> Throws<Vec<u8>> {
+    let text = body.to_php_string().map_err(from_thrown)?;
+    Ok(text.to_vec())
 }
 
 /// `headers($message)`: the header lines.

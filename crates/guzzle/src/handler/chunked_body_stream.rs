@@ -357,13 +357,13 @@ impl StreamDecoratorTrait for ChunkedBodyStream {
 impl StreamInterface for ChunkedBodyStream {
     decorated!(to_php_string, is_readable, get_contents);
 
-    fn close(&self) {
+    fn close(&self) -> Result<(), Thrown> {
         {
             let mut state = lock(&self.state);
             state.decoder.clear();
             state.detachable = false;
         }
-        self.decorated_close();
+        self.decorated_close()
     }
 
     fn detach(&self) -> Option<Resource> {
@@ -381,8 +381,8 @@ impl StreamInterface for ChunkedBodyStream {
         None
     }
 
-    fn get_size(&self) -> Option<i64> {
-        None
+    fn get_size(&self) -> Result<Option<i64>, Thrown> {
+        Ok(None)
     }
 
     fn tell(&self) -> Result<i64, Thrown> {

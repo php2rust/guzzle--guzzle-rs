@@ -1,8 +1,4 @@
 //! Upstream: guzzlehttp/guzzle tests/AuthMiddlewareTest.php
-//!
-//! The tests without the `test_` prefix are upstream's without their
-//! `assertSame($previous, ...)`: a stream's exception is a php-value
-//! `Thrown`, so the object that arrives is a copy. Their rows are pending.
 
 use std::slice;
 use std::sync::{Arc, Mutex};
@@ -14,7 +10,7 @@ use guzzle::exception::{
     RESPONSE_TIMEOUT_EXCEPTION, ResponseClass, TransferException,
 };
 use guzzle::handler::MockHandler;
-use guzzle::php::{as_request, as_response, callable, response_value};
+use guzzle::php::{as_request, as_response, callable, response_value, to_thrown};
 use guzzle::{Client, HandlerStack, middleware};
 use guzzle_promises::create::promise_for;
 use guzzle_promises::exception::Throws;
@@ -439,7 +435,10 @@ fn assert_response(e: &Value, status: i64, body: Option<&str>) {
     let response = transfer_exception(e).get_response().unwrap();
     assert_eq!(response.get_status_code(), status);
     if let Some(body) = body {
-        assert_eq!(response.get_body().to_php_string().to_string(), body);
+        assert_eq!(
+            response.get_body().to_php_string().unwrap().to_string(),
+            body
+        );
     }
 }
 
@@ -469,7 +468,10 @@ fn test_digest_unchallenged_probe_without_body_returns_response() {
 #[track_caller]
 fn assert_body(response: &Value, body: &str) {
     let response = as_response(response).unwrap();
-    assert_eq!(response.get_body().to_php_string().to_string(), body);
+    assert_eq!(
+        response.get_body().to_php_string().unwrap().to_string(),
+        body
+    );
 }
 
 #[test]
@@ -594,65 +596,70 @@ fn test_digest_zero_size_non_tellable_request_body_succeeds() {
     assert!(header(&calls, 1, "Authorization").starts_with("Digest "));
 }
 
-/// A body at its end that throws `new $class('cannot rewind')`.
-fn unrewindable(class: &'static str) -> PsrStream {
+/// A body at its end whose `rewind()` throws `$previous`.
+fn unrewindable(previous: &Value) -> PsrStream {
+    let thrown = to_thrown(previous);
     let methods = FnMethods::new()
         .tell(|| Ok(4))
-        .rewind(move || Err(Thrown::new(class, "cannot rewind", 0)));
+        .rewind(move || Err(thrown.clone()));
     FnStream::decorate(&string_stream("data"), methods)
 }
 
 /// The exception of a body that cannot be rewound.
 #[track_caller]
-fn assert_rewind_failure(result: Throws<Value>) -> Value {
+fn assert_rewind_failure(result: Throws<Value>, previous: &Value) -> Value {
     let e = expect_thrown(result, RESPONSE_EXCEPTION, "");
     assert_eq!(thrown_message(&e), REWIND_MESSAGE);
-    let previous = transfer_exception(&e).get_previous().unwrap();
-    assert_eq!(thrown_message(previous), "cannot rewind");
+    assert!(same_object(previous, transfer_exception(&e).get_previous()));
     e
 }
 
 #[test]
-fn digest_stale_retry_still_fails_when_consumed_body_cannot_rewind() {
+fn test_digest_stale_retry_still_fails_when_consumed_body_cannot_rewind() {
     let calls = Calls::new();
+    let previous = throwable("RuntimeException", "cannot rewind");
+    let thrown = to_thrown(&previous);
     let methods = FnMethods::new()
         .is_seekable(|| Ok(false))
-        .rewind(|| Err(Thrown::new("RuntimeException", "cannot rewind", 0)));
+        .rewind(move || Err(thrown.clone()));
     let body = FnStream::decorate(&string_stream("payload"), methods);
     let (client, _) = auth_client(&[
         challenge(NONCE_ONE),
         record_body(&calls, challenge(NONCE_TWO_STALE)),
     ]);
-    assert_rewind_failure(client.send(&post_request(body), digest([])));
+    assert_rewind_failure(client.send(&post_request(body), digest([])), &previous);
     assert_bodies(&calls, &["payload"]);
 }
 
 #[test]
-fn digest_body_rewind_failure_rejects() {
+fn test_digest_body_rewind_failure_rejects() {
     let (client, _) = auth_client(&[challenge(CHALLENGE)]);
-    let request = post_request(unrewindable("RuntimeException"));
-    assert_rewind_failure(client.send(&request, digest([])));
+    let previous = throwable("RuntimeException", "cannot rewind");
+    let request = post_request(unrewindable(&previous));
+    assert_rewind_failure(client.send(&request, digest([])), &previous);
 }
 
 #[test]
-fn digest_body_rewind_failure_restores_original_sink() {
+fn test_digest_body_rewind_failure_restores_original_sink() {
     let sink = TempFile::new();
     let (client, _) = auth_client(&[challenge_with_body()]);
-    let request = post_request(unrewindable("RuntimeException"));
+    let previous = throwable("RuntimeException", "cannot rewind");
+    let request = post_request(unrewindable(&previous));
     let options = digest([("sink", Value::from(sink.path()))]);
-    let e = assert_rewind_failure(client.send(&request, options));
+    let e = assert_rewind_failure(client.send(&request, options), &previous);
     assert_eq!(sink.read(), "challenge");
     assert_response(&e, 401, Some("challenge"));
 }
 
 #[test]
-fn digest_body_rewind_error_propagates() {
+fn test_digest_body_rewind_error_propagates() {
     let sink = TempFile::new();
     let (client, _) = auth_client(&[challenge_with_body()]);
-    let request = post_request(unrewindable("Error"));
+    let previous = throwable("Error", "cannot rewind");
+    let request = post_request(unrewindable(&previous));
     let options = digest([("sink", Value::from(sink.path()))]);
     let e = expect_thrown(client.send(&request, options), "Error", "");
-    assert_eq!(thrown_message(&e), "cannot rewind");
+    assert!(same_object(&previous, Some(&e)));
 }
 
 #[test]
@@ -673,7 +680,7 @@ fn php_temp() -> Resource {
 fn assert_sink(sink: &Resource, contents: &str) {
     let source = StreamSource::Value(Value::Resource(sink.clone()));
     let stream = stream_for(source, &PhpArray::new()).unwrap();
-    assert_eq!(stream.to_php_string().to_string(), contents);
+    assert_eq!(stream.to_php_string().unwrap().to_string(), contents);
     stream.detach();
 }
 
@@ -684,7 +691,7 @@ fn test_digest_restored_resource_sink_detaches_on_close() {
     let options = digest([("sink", Value::Resource(sink.clone()))]);
     let response = request(&client, "GET", URI, options).unwrap();
     assert_body(&response, "ok");
-    as_response(&response).unwrap().get_body().close();
+    as_response(&response).unwrap().get_body().close().unwrap();
     // assertIsResource($sink): it is still open.
     assert_sink(&sink, "ok");
 }
@@ -772,13 +779,15 @@ fn test_digest_sink_restore_failure_rejects_with_response_exception() {
 }
 
 #[test]
-fn digest_sink_restore_error_propagates() {
-    let methods = FnMethods::new().write(|_| Err(Thrown::new("Error", "sink bug", 0)));
+fn test_digest_sink_restore_error_propagates() {
+    let previous = throwable("Error", "sink bug");
+    let thrown = to_thrown(&previous);
+    let methods = FnMethods::new().write(move |_| Err(thrown.clone()));
     let sink = FnStream::decorate(&string_stream(""), methods);
     let (client, _) = auth_client(&[ok()]);
     let options = digest([("sink", stream_to_value(sink))]);
     let e = expect_thrown(request(&client, "GET", URI, options), "Error", "");
-    assert_eq!(thrown_message(&e), "sink bug");
+    assert!(same_object(&previous, Some(&e)));
 }
 
 /// A queue entry that returns a `ResponseException` for the request.
@@ -899,7 +908,11 @@ fn test_digest_preemptive_auth_skipped_for_body_bearing_requests() {
     assert_eq!(calls.count(), 4);
     assert_unauthorized(&calls, 2);
     let request = calls.argument(2, 0);
-    let body = as_request(&request).unwrap().get_body().to_php_string();
+    let body = as_request(&request)
+        .unwrap()
+        .get_body()
+        .to_php_string()
+        .unwrap();
     assert_eq!(body.as_bytes(), b"");
 }
 

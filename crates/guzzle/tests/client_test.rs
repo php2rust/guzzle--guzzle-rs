@@ -132,7 +132,7 @@ fn last_header(mock: &MockHandler, name: &str) -> String {
 /// `(string) $mock->getLastRequest()->getBody()`.
 #[track_caller]
 fn last_body(mock: &MockHandler) -> String {
-    last(mock).get_body().to_php_string().to_string()
+    last(mock).get_body().to_php_string().unwrap().to_string()
 }
 
 /// `$mock->getLastRequest()->getUri()->getQuery()`.
@@ -1504,7 +1504,7 @@ fn json_response(method: &str) -> Value {
 fn test_response_body_as_string() {
     let response = json_response("GET");
     let body = as_response(&response).unwrap().get_body();
-    assert_eq!(body.to_php_string().to_string(), RESPONSE_BODY);
+    assert_eq!(body.to_php_string().unwrap().to_string(), RESPONSE_BODY);
 }
 
 #[test]

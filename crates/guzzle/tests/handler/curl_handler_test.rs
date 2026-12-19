@@ -173,7 +173,7 @@ fn test_caller_owned_write_only_resource_sink_does_not_use_stream_factory() {
 
     assert_eq!(status(&response), 200);
     assert_eq!(factory.calls.load(Ordering::Relaxed), 0);
-    body(&response).close();
+    body(&response).close().unwrap();
     assert!(is_resource(&Value::Resource(sink.clone())));
     fclose(&sink).unwrap();
     assert_eq!(file.read(), "hi there");

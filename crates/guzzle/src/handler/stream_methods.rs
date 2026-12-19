@@ -32,13 +32,13 @@ pub(super) fn metadata_after_failure(
 /// it does not declare.
 macro_rules! decorated {
     (@ to_php_string) => {
-        fn to_php_string(&self) -> PhpString {
-            self.decorated_to_string().unwrap_or_default()
+        fn to_php_string(&self) -> Result<PhpString, Thrown> {
+            self.decorated_to_string()
         }
     };
     (@ close) => {
-        fn close(&self) {
-            self.decorated_close();
+        fn close(&self) -> Result<(), Thrown> {
+            self.decorated_close()
         }
     };
     (@ detach) => {
@@ -47,7 +47,7 @@ macro_rules! decorated {
         }
     };
     (@ get_size) => {
-        fn get_size(&self) -> Option<i64> {
+        fn get_size(&self) -> Result<Option<i64>, Thrown> {
             self.decorated_get_size()
         }
     };

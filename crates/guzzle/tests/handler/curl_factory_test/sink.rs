@@ -84,6 +84,6 @@ fn test_does_not_close_resource_sink_when_response_is_destroyed() {
 fn test_does_not_close_resource_sink_when_response_body_is_closed() {
     let (file, sink) = temporary();
     let response = save_to(&sink);
-    as_response(&response).unwrap().get_body().close();
+    as_response(&response).unwrap().get_body().close().unwrap();
     assert_contents(&sink, &file);
 }

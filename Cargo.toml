@@ -3,31 +3,31 @@ members = ["crates/*"]
 resolver = "3"
 
 [workspace.dependencies]
-php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "ab1f1529b2546e589bebfc8a54e84cd8e1bd4934" }
+php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "CT_NEXT" }
 # PHP's curl, hash and intl extensions.
-php-curl = { package = "php2rust-curl", git = "https://github.com/php2rust/compatibility-tools", rev = "ab1f1529b2546e589bebfc8a54e84cd8e1bd4934" }
-php-hash = { package = "php2rust-hash", git = "https://github.com/php2rust/compatibility-tools", rev = "ab1f1529b2546e589bebfc8a54e84cd8e1bd4934" }
-php-intl = { package = "php2rust-intl", git = "https://github.com/php2rust/compatibility-tools", rev = "ab1f1529b2546e589bebfc8a54e84cd8e1bd4934" }
+php-curl = { package = "php2rust-curl", git = "https://github.com/php2rust/compatibility-tools", rev = "CT_NEXT" }
+php-hash = { package = "php2rust-hash", git = "https://github.com/php2rust/compatibility-tools", rev = "CT_NEXT" }
+php-intl = { package = "php2rust-intl", git = "https://github.com/php2rust/compatibility-tools", rev = "CT_NEXT" }
 # psr/http-message, the interfaces of the messages upstream sends.
-psr-http-message = { git = "https://github.com/php2rust/php-fig--http-message-rs", rev = "694d4cb4baef6f97af84a2f501cdb6e2d936621d" }
+psr-http-message = { git = "https://github.com/php2rust/php-fig--http-message-rs", rev = "HTTP_MESSAGE_NEXT" }
 # psr/log (PSR-3), the logger of Middleware::log().
 psr-log = { git = "https://github.com/php2rust/php-fig--log-rs", rev = "59cb03fc9ee01be17fbfe9d00b7e75a483045290" }
 # guzzlehttp/psr7 and guzzlehttp/promises, which upstream requires.
-guzzle-psr7 = { git = "https://github.com/php2rust/guzzle--psr7-rs", rev = "554d3c11d11f0c7a910406b0dd3b8f080cfe4366" }
-psr-http-factory = { git = "https://github.com/php2rust/php-fig--http-factory-rs", rev = "f0b120c47a994442007602e49f17e260afd7c5be" }
+guzzle-psr7 = { git = "https://github.com/php2rust/guzzle--psr7-rs", rev = "PSR7_NEXT" }
+psr-http-factory = { git = "https://github.com/php2rust/php-fig--http-factory-rs", rev = "HTTP_FACTORY_NEXT" }
 # symfony/deprecation-contracts, as guzzlehttp/psr7 pins it.
 symfony-deprecation-contracts = { package = "php2rust-symfony-deprecation-contracts", git = "https://github.com/php2rust/symfony--symfony-rs", rev = "0e9272ee6165d0a2852e9ad9b3b9cb66afc92404" }
-guzzle-promises = { git = "https://github.com/php2rust/guzzle--promises-rs", rev = "f3602c4872be3834b89202a72641b53f8787f1c2" }
+guzzle-promises = { git = "https://github.com/php2rust/guzzle--promises-rs", rev = "PROMISES_NEXT" }
 
 # One compatibility-tools revision for the whole build: the git dependencies
 # above pin older ones, whose types are others. Cargo refuses a patch that
 # names the same URL, so this is the repository's earlier name.
 [patch."https://github.com/php2rust/compatibility-tools"]
-php2rust-value = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "ab1f1529b2546e589bebfc8a54e84cd8e1bd4934" }
-php2rust-curl = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "ab1f1529b2546e589bebfc8a54e84cd8e1bd4934" }
-php2rust-hash = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "ab1f1529b2546e589bebfc8a54e84cd8e1bd4934" }
-php2rust-intl = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "ab1f1529b2546e589bebfc8a54e84cd8e1bd4934" }
-php2rust-regex = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "ab1f1529b2546e589bebfc8a54e84cd8e1bd4934" }
+php2rust-value = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
+php2rust-curl = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
+php2rust-hash = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
+php2rust-intl = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
+php2rust-regex = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
 
 # Lints for every member (`[lints] workspace = true`), the same rule set as
 # symfony-rs and php2rust-compatibility-tools, plus the Google Rust style

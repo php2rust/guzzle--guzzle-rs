@@ -141,7 +141,8 @@ impl MockHandler {
                 if let Some(res) = as_response(&value)
                     && let Some(sink) = get(&options, "sink")
                 {
-                    write_sink(sink, &res.get_body().to_php_string())?;
+                    let contents = res.get_body().to_php_string().map_err(from_thrown)?;
+                    write_sink(sink, &contents)?;
                 }
                 Ok(value)
             })

@@ -681,7 +681,11 @@ fn test_successfully_calls_on_headers_before_writing_to_sink() {
     assert!(same_request(&request, as_request(&given).unwrap()));
     assert_eq!(status(&result), 200);
     assert_eq!(foo(&result), "bar");
-    let body = as_response(&result).unwrap().get_body().to_php_string();
+    let body = as_response(&result)
+        .unwrap()
+        .get_body()
+        .to_php_string()
+        .unwrap();
     assert_eq!(body, PhpString::from("abc 123"));
 }
 
