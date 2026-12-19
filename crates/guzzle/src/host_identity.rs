@@ -8,6 +8,8 @@ use guzzle_psr7::utils::ascii_to_lower;
 use php_value::filter::{FILTER_VALIDATE_IP, filter_var};
 use php_value::{PhpString, Value};
 
+use crate::handler::host_validator::is_numeric_ipv4_host;
+
 /// `HostIdentity::canonicalHost($host)`: an IPv6 literal in its canonical
 /// form, any other host in lower case.
 pub fn canonical_host(host: &[u8]) -> Vec<u8> {
@@ -60,6 +62,49 @@ pub fn canonical_host_header(header: &[u8]) -> Vec<u8> {
         }
     }
     ascii_to_lower(header)
+}
+
+/// `HostIdentity::numericIpv4ToBinary($host)`: the address of a host that a
+/// transport reads as a numeric IPv4 address (`127.1`, `0x7f000001`), `None`
+/// when it reads a name.
+///
+/// Every part but the last has to fit one byte, the last the bytes that
+/// are left.
+pub fn numeric_ipv4_to_binary(host: &[u8]) -> Option<[u8; 4]> {
+    if !is_numeric_ipv4_host(host) {
+        return None;
+    }
+    let parts: Vec<u64> = host
+        .split(|&b| b == b'.')
+        .map(numeric_ipv4_part_value)
+        .collect();
+    let (&last, leading) = parts.split_last()?;
+    let free_bits = 32 - 8 * u32::try_from(leading.len()).ok()?;
+    if leading.iter().any(|&part| part > 0xff) || last >> free_bits != 0 {
+        return None;
+    }
+    let leading = leading.iter().fold(0, |bytes, part| (bytes << 8) | part);
+    u32::try_from((leading << free_bits) | last)
+        .ok()
+        .map(u32::to_be_bytes)
+}
+
+/// `numericIpv4PartValue($part)`; a value too large for four bytes stays
+/// too large.
+fn numeric_ipv4_part_value(part: &[u8]) -> u64 {
+    let (digits, base) = match part {
+        [b'0', b'x' | b'X', digits @ ..] => (digits, 16),
+        [b'0', ..] => (part, 8),
+        _ => (part, 10),
+    };
+    digits
+        .iter()
+        .filter_map(|&digit| char::from(digit).to_digit(base))
+        .fold(0_u64, |value, digit| {
+            value
+                .saturating_mul(u64::from(base))
+                .saturating_add(u64::from(digit))
+        })
 }
 
 fn is_dns_suffix_eligible(host: &[u8]) -> bool {

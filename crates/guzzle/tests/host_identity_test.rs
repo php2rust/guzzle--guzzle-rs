@@ -1,6 +1,9 @@
 //! Upstream: guzzlehttp/guzzle tests/HostIdentityTest.php
 
-use guzzle::host_identity::{canonical_cookie_domain, canonical_host, canonical_host_header};
+use guzzle::host_identity::{
+    canonical_cookie_domain, canonical_host, canonical_host_header, numeric_ipv4_to_binary,
+};
+use php_value::net::inet_ntop;
 
 /// Every input gives the output after it.
 #[track_caller]
@@ -88,4 +91,40 @@ fn test_folds_host_headers_without_one_valid_port_suffix_textually() {
             ("[2001:0DB8::1]:80 x", "[2001:0db8::1]:80 x"),
         ],
     );
+}
+
+#[test]
+fn test_folds_numeric_ipv4_spellings() {
+    for (host, expected) in [
+        ("127.0.0.1", "127.0.0.1"),
+        ("127.1", "127.0.0.1"),
+        ("2130706433", "127.0.0.1"),
+        ("0x7f000001", "127.0.0.1"),
+        ("0x00000000007f000001", "127.0.0.1"),
+        ("0177.0.0.1", "127.0.0.1"),
+        ("0127.0.0.1", "87.0.0.1"),
+        ("4294967295", "255.255.255.255"),
+        ("0", "0.0.0.0"),
+    ] {
+        let binary = numeric_ipv4_to_binary(host.as_bytes()).unwrap();
+        assert_eq!(inet_ntop(&binary).as_deref(), Some(expected), "{host}");
+    }
+}
+
+#[test]
+fn test_treats_other_hosts_as_names() {
+    for host in [
+        "example.com",
+        "127.0.0.1.",
+        "127.0.0.256",
+        "1.2.3.4.5",
+        "08",
+        "0x",
+        "4294967296",
+        "0x10000000000000000",
+        "01000000000000000000000",
+        "",
+    ] {
+        assert_eq!(numeric_ipv4_to_binary(host.as_bytes()), None, "{host}");
+    }
 }

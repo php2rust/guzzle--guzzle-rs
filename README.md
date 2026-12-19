@@ -25,8 +25,8 @@ An unofficial Rust port of [guzzlehttp/guzzle](https://github.com/guzzle/guzzle)
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| guzzlehttp/guzzle | 2017 | 556 | 0 | 1461 |
-| **Total** | 2017 | 556 | 0 | 1461 |
+| guzzlehttp/guzzle | 2017 | 612 | 0 | 1405 |
+| **Total** | 2017 | 612 | 0 | 1405 |
 
 The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
 
@@ -38,11 +38,14 @@ The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
 - `HandlerStack`, `Middleware` (all but `log()`) and the prepare body,
   redirect, retry and auth (Basic and Digest) middleware;
 - `MockHandler`, the cookie jars, and `HeaderProcessor`, `RequestFraming`
-  and `Clock`.
+  and `Clock`;
+- the checks and choices every transport makes: `ProxyOptions`,
+  `ProxySelection`, `ProxyEnv`, `Env`, `HostValidator`, `HostIdentity`,
+  `Protocols` and `UriDiagnostic`.
 
 Pending: the transports (`CurlHandler`, `CurlMultiHandler`,
-`StreamHandler`) and their helpers, `Pool`, `MessageFormatter`,
-`ProxyOptions`, `HostValidator` and `functions.php`.
+`StreamHandler`) and their helpers, `Pool` and `MessageFormatter` with
+`Middleware::log()`.
 
 ### Contract
 
@@ -76,6 +79,8 @@ Pending: the transports (`CurlHandler`, `CurlMultiHandler`,
   1984'])` has expired in PHP; here `get_expires()` is `None` and
   `is_expired()` is `false`. The usual HTTP date formats and `Max-Age`
   work.
+- `Env` and `ProxyEnv` read the variables of the process only, as PHP's
+  command line does; there is no `$_SERVER` of a web request to prefer.
 - `unserialize()` of a handler stack or a cookie jar is not refused with
   upstream's exception.
 

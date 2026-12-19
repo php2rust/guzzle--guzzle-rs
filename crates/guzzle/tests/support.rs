@@ -3,9 +3,10 @@
 //! Upstream: none
 
 use std::path::PathBuf;
+use std::process::{self, Command};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
-use std::{env, fs, process};
+use std::{env, fs};
 
 use guzzle::HandlerStack;
 use guzzle::exception::{self, TransferException, as_transfer_exception};
@@ -17,6 +18,7 @@ use guzzle_promises::PromiseRef;
 use guzzle_promises::exception::{Exception, Throws};
 use guzzle_psr7::utils::StreamSource;
 use guzzle_psr7::{Request, Response};
+use php_value::object::StdClass;
 use php_value::{PhpArray, Value};
 use psr_http_message::{MessageInterface, RequestInterface, ResponseInterface};
 
@@ -203,6 +205,48 @@ pub fn stack_of(handler: Value, middleware: &[Value]) -> Arc<HandlerStack> {
 pub fn send(handler: &Value, request: Value, options: PhpArray) -> Throws<PromiseRef> {
     let promise = php::call(handler, &[request, Value::Array(options)])?;
     Ok(guzzle_promises::as_promise(&promise).unwrap())
+}
+
+/// `new \stdClass()`.
+pub fn std_class() -> Value {
+    StdClass::object(PhpArray::new())
+}
+
+/// The variables of an environment.
+pub type Environment<'a> = &'a [(&'a str, &'a str)];
+
+/// Runs `check` with each value in its environment, without the other variables of
+/// `names`, for upstream's `putenv()`.
+///
+/// Setting a variable is unsafe in Rust, so the test `test` runs itself in
+/// a new process for each environment.
+#[track_caller]
+pub fn with_environments<T>(
+    test: &str,
+    names: &[&str],
+    environments: &[(Environment<'_>, T)],
+    check: impl Fn(&T),
+) {
+    const INDEX: &str = "GUZZLE_TEST_ENVIRONMENT";
+    if let Ok(index) = env::var(INDEX) {
+        check(&environments[index.parse::<usize>().unwrap()].1);
+        return;
+    }
+    for (index, (variables, _)) in environments.iter().enumerate() {
+        let mut command = Command::new(env::current_exe().unwrap());
+        command.args([test, "--exact"]);
+        for name in names {
+            command.env_remove(name);
+        }
+        let output = command
+            .envs(variables.iter().copied())
+            .env(INDEX, index.to_string())
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(output.status.success(), "{variables:?}: {stdout}");
+        assert!(stdout.contains("1 passed"), "{stdout}");
+    }
 }
 
 /// The calls of a PHP closure, as `use (&$calls)` collects them.
