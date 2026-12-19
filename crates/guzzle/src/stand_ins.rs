@@ -104,29 +104,6 @@ fn complete_sequence(bytes: &[u8]) -> Option<usize> {
         .then_some(length)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::htmlspecialchars;
-
-    /// Recorded with PHP 8.4.27.
-    #[test]
-    fn htmlspecialchars_substitutes_invalid_utf8() {
-        for (string, expected) in [
-            (b"a\xC3b".as_slice(), "a\u{FFFD}b"),
-            (b"a\xE2\x80b", "a\u{FFFD}b"),
-            (b"\xF0\x9F\x98x", "\u{FFFD}x"),
-            (b"\xED\xA0\x80", "\u{FFFD}"),
-            (b"\xC0\xAE", "\u{FFFD}\u{FFFD}"),
-            (b"\xF4\x90\x80\x80", "\u{FFFD}"),
-            (b"\xFF&<>\"'", "\u{FFFD}&amp;&lt;&gt;&quot;'"),
-            (b"\xE2\x28\xA1", "\u{FFFD}(\u{FFFD}"),
-            (b"\xE2\x80", "\u{FFFD}"),
-        ] {
-            assert_eq!(htmlspecialchars(string), expected.as_bytes());
-        }
-    }
-}
-
 /// The stream `php://stdout` on a pipe.
 struct Stdout {
     position: i64,
@@ -201,4 +178,27 @@ impl CustomStream for Stdout {
 pub fn stdout() -> Resource {
     static STDOUT: LazyLock<Resource> = LazyLock::new(|| Resource::custom(Stdout { position: 0 }));
     STDOUT.clone()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::htmlspecialchars;
+
+    /// Recorded with PHP 8.4.27.
+    #[test]
+    fn htmlspecialchars_substitutes_invalid_utf8() {
+        for (string, expected) in [
+            (b"a\xC3b".as_slice(), "a\u{FFFD}b"),
+            (b"a\xE2\x80b", "a\u{FFFD}b"),
+            (b"\xF0\x9F\x98x", "\u{FFFD}x"),
+            (b"\xED\xA0\x80", "\u{FFFD}"),
+            (b"\xC0\xAE", "\u{FFFD}\u{FFFD}"),
+            (b"\xF4\x90\x80\x80", "\u{FFFD}"),
+            (b"\xFF&<>\"'", "\u{FFFD}&amp;&lt;&gt;&quot;'"),
+            (b"\xE2\x28\xA1", "\u{FFFD}(\u{FFFD}"),
+            (b"\xE2\x80", "\u{FFFD}"),
+        ] {
+            assert_eq!(htmlspecialchars(string), expected.as_bytes());
+        }
+    }
 }

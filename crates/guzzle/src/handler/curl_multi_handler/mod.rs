@@ -191,6 +191,7 @@ impl CurlMultiHandler {
     /// `max_host_connections`, `max_idle_handles`, `max_total_connections`,
     /// `multiplex`, `options` (of `curl_multi_setopt()`), `select_timeout`
     /// and `transport_sharing`.
+    #[expect(clippy::disallowed_types, reason = "every copy is the same object")]
     pub fn new(options: &PhpArray) -> Throws<Arc<Self>> {
         let (settings, factory, share) = options::read(options)?;
         Ok(Arc::new_cyclic(|this| Self {
@@ -261,7 +262,7 @@ impl CurlMultiHandler {
         let promise = self.promise(id, token, &easy);
         let entry = Entry {
             easy: easy.clone(),
-            deferred: Arc::<Promise>::clone(&promise) as PromiseRef,
+            deferred: PromiseRef::clone(&promise),
             token,
             attached: false,
         };
@@ -273,7 +274,7 @@ impl CurlMultiHandler {
     }
 
     /// The promise of a request.
-    fn promise(&self, id: i64, token: Token, easy: &EasyRef) -> Arc<Promise> {
+    fn promise(&self, id: i64, token: Token, easy: &EasyRef) -> PromiseRef {
         let wait = {
             let (this, easy) = (self.this.upgrade(), easy.clone());
             move |promise: &Promise| {
@@ -376,11 +377,8 @@ impl CurlMultiHandler {
                  request with its \"version\" option set to \"1.1\".",
             ));
         }
-        let requires_sharing = {
-            let state = self.state();
-            let mode = state.share.as_ref().map(|share| share.mode);
-            mode == Some(transport_sharing::PERSISTENT_REQUIRE)
-        };
+        let mode = self.state().share.as_ref().map(|share| share.mode);
+        let requires_sharing = mode == Some(transport_sharing::PERSISTENT_REQUIRE);
         if requires_sharing {
             // It forbids the fresh connection below
             return Err(invalid(
@@ -504,7 +502,9 @@ impl CurlMultiHandler {
             }
             let now = clock::now();
             let due = state.delays.iter().filter(|(_, time)| now >= **time);
-            due.map(|(id, _)| *id).collect()
+            let due = due.map(|(id, _)| *id).collect();
+            drop(state);
+            due
         };
         for id in due {
             let entry = {
@@ -752,8 +752,12 @@ impl CurlMultiHandler {
 
     fn seconds_to_next(&self) -> f64 {
         let now = clock::now();
-        let state = self.state();
-        let next = state.delays.values().copied().fold(f64::MAX, f64::min);
+        let next = self
+            .state()
+            .delays
+            .values()
+            .copied()
+            .fold(f64::MAX, f64::min);
         (next - now).max(0.0)
     }
 

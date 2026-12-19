@@ -34,7 +34,7 @@ impl<'a> SecureArea<'a> {
     }
 
     /// The `WWW-Authenticate` header, with a new nonce.
-    pub fn challenge(&self, state: &State) -> String {
+    pub(super) fn challenge(&self, state: &State) -> String {
         let nonce = u128::from_be_bytes(random_array().unwrap());
         let nonce = format!("{nonce:032x}");
         let qop = self.qop.map(|qop| format!(", qop=\"{qop}\""));
@@ -47,7 +47,7 @@ impl<'a> SecureArea<'a> {
     }
 
     /// Whether the `Authorization` header of the request is right.
-    pub fn authorizes(&self, head: &Head, state: &State) -> bool {
+    pub(super) fn authorizes(&self, head: &Head, state: &State) -> bool {
         let header = head.header("authorization").unwrap_or_default();
         parameters(header).is_some_and(|params| self.accepts(&params, head, state))
     }

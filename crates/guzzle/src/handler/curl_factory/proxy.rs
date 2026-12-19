@@ -106,7 +106,7 @@ pub fn assert_supported(proxy: Option<&PhpString>, request: &Request) -> Throws<
     let authority = after(proxy, b"://").unwrap_or(proxy);
     let host = after(authority, b"@").unwrap_or(authority);
     let is_dot = matches!(host, [b'.'] | [b'.', b':' | b'/', ..]);
-    if proxy.iter().filter(|&&b| b == b'@').count() > 1 || is_dot {
+    if proxy.split(|&b| b == b'@').nth(2).is_some() || is_dot {
         return Err(invalid("Invalid proxy URL."));
     }
 

@@ -31,6 +31,7 @@ pub struct CurlHandler {
 }
 
 /// `$factory` and `$ownsFactory` of both curl handlers.
+#[expect(clippy::disallowed_types, reason = "the caller keeps its factory too")]
 pub(super) enum Factory {
     Own(CurlFactory),
     Given(Arc<dyn CurlFactoryInterface>),
@@ -117,6 +118,7 @@ impl CurlHandler {
 
     /// `new CurlHandler($options)`, with the options `handle_factory` (a
     /// [`FactoryObject`]), `max_idle_handles` and `transport_sharing`.
+    #[expect(clippy::disallowed_types, reason = "every copy is the same object")]
     pub fn new(options: &PhpArray) -> Throws<Arc<Self>> {
         for name in options.keys() {
             let name = name.bytes();

@@ -396,7 +396,7 @@ fn should_retry_failed_rewind(easy: &EasyHandle, context: &ErrorContext) -> bool
 
 /// `isResponseRewindFailure($easy)`: libcurl could not send the body again
 /// in reply to a response; a retry would get the same response.
-fn is_response_rewind_failure(easy: &EasyHandle) -> bool {
+const fn is_response_rewind_failure(easy: &EasyHandle) -> bool {
     easy.errno == CURLE_SEND_FAIL_REWIND && easy.response.is_some() && !has_local_failure(easy)
 }
 

@@ -275,11 +275,13 @@ impl CurlMultiHandler {
     /// Takes out the attached transfers, whose callbacks PHP skipped while
     /// an exception was on its way.
     pub(super) fn cancel_interrupted_transfers(&self) -> Vec<Entry> {
-        let entries: Vec<_> = {
-            let state = self.state();
-            let attached = state.handles.iter().filter(|(_, entry)| entry.attached);
-            attached.map(|(id, entry)| (*id, entry.clone())).collect()
-        };
+        let entries: Vec<_> = self
+            .state()
+            .handles
+            .iter()
+            .filter(|(_, entry)| entry.attached)
+            .map(|(id, entry)| (*id, entry.clone()))
+            .collect();
         for (id, entry) in &entries {
             let removed = self.state().handles.shift_remove(id);
             drop(removed);

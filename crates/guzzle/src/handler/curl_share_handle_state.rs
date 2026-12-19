@@ -7,12 +7,12 @@
 //!
 //! Upstream: guzzlehttp/guzzle src/Handler/CurlShareHandleState.php
 
-use std::sync::Arc;
+use std::iter;
 
 use guzzle_promises::exception::Throws;
 use php_curl::CurlShareHandle;
 use php_curl::constants::{CURL_LOCK_DATA_DNS, CURL_LOCK_DATA_SSL_SESSION, CURLSHOPT_SHARE};
-use php_value::{Object, PhpArray, PhpObject, Value};
+use php_value::{PhpArray, PhpObject, Value};
 
 use super::{curl_functions, curl_version};
 use crate::exception::invalid_argument;
@@ -75,9 +75,7 @@ impl CurlShareHandleState {
 
     /// The state as a PHP object.
     pub fn into_value(self) -> Value {
-        #[expect(clippy::disallowed_types, reason = "php-value's objects are Arcs")]
-        let object: Object = Arc::new(self);
-        Value::Object(object)
+        Value::new_object(self)
     }
 
     /// `CurlShareHandleState::normalizeMode($sharing, $option)`.
@@ -137,9 +135,7 @@ impl CurlShareHandleState {
             curl_version::ensure_ssl_session_sharing_supported()?;
         }
         let ssl = curl_version::supports_ssl_session_sharing();
-        let locks = [CURL_LOCK_DATA_DNS]
-            .into_iter()
-            .chain(ssl.then_some(CURL_LOCK_DATA_SSL_SESSION));
+        let locks = iter::once(CURL_LOCK_DATA_DNS).chain(ssl.then_some(CURL_LOCK_DATA_SSL_SESSION));
 
         let handle = curl_functions::curl_share_init()?;
         for lock in locks {

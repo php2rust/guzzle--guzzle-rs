@@ -112,6 +112,10 @@ fn is_at_least(version: &str, minimum: &str) -> bool {
 }
 
 thread_local! {
+    #[expect(
+        clippy::option_option,
+        reason = "PHP's property: null until it is read, false without information"
+    )]
     /// `CurlVersion::$versionInfo`: `None` until it is read, `Some(None)`
     /// when there is no information.
     static VERSION_INFO: RefCell<Option<Option<VersionInfo>>> = const { RefCell::new(None) };
@@ -120,6 +124,10 @@ thread_local! {
 /// Replaces the static property, which upstream's tests do by reflection;
 /// `None` is its `null`. It counts for this thread.
 #[doc(hidden)]
+#[expect(
+    clippy::option_option,
+    reason = "PHP's property: null until it is read, false without information"
+)]
 pub fn set_version_info(info: Option<Option<VersionInfo>>) {
     VERSION_INFO.set(info);
 }

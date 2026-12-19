@@ -138,6 +138,10 @@ pub struct CurlFactory {
     state: Mutex<State>,
 }
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "upstream's properties, each a fact about the factory"
+)]
 #[derive(Debug)]
 struct State {
     /// `$handles`: the idle handles.
@@ -173,7 +177,7 @@ fn invalid(message: &str) -> Value {
     invalid_argument(message, 0, None)
 }
 
-/// `/^[a-zA-Z0-9'`#$%&*+.^_|~!-]+$/D`.
+/// Whether `name` is a token of HTTP, as upstream's pattern has it.
 fn is_token(name: &[u8]) -> bool {
     let is_tchar = |b: &u8| b.is_ascii_alphanumeric() || b"'`#$%&*+.^_|~!-".contains(b);
     !name.is_empty() && name.iter().all(is_tchar)
@@ -256,7 +260,7 @@ impl CurlFactory {
         state.share.as_ref().is_some_and(|share| share.is_opaque)
     }
 
-    fn build(max_handles: usize, share: Option<Share>) -> Self {
+    const fn build(max_handles: usize, share: Option<Share>) -> Self {
         Self {
             max_handles,
             state: Mutex::new(State {
@@ -552,7 +556,6 @@ fn refuse_expect_replay(request: &Request, conf: &mut PhpArray) {
 /// over HTTP/1.1.
 fn check_multiplex_auth(conf: &PhpArray) -> Throws<()> {
     match conf.get(&Key::Int(CURLOPT_HTTPAUTH)) {
-        None => Ok(()),
         Some(Value::Null | Value::Array(_) | Value::Object(_) | Value::Resource(_)) => {
             Err(invalid(
                 "The \"multiplex\" request option cannot be required when the final \
@@ -564,7 +567,7 @@ fn check_multiplex_auth(conf: &PhpArray) -> Throws<()> {
              CURLOPT_HTTPAUTH cURL option value permits NTLM; libcurl retries NTLM \
              authentication over HTTP/1.1.",
         )),
-        Some(_) => Ok(()),
+        None | Some(_) => Ok(()),
     }
 }
 
@@ -574,9 +577,9 @@ fn isolate_proxy(share: &Share, request: &Request, conf: &mut PhpArray) -> Throw
     let Some(proxy) = proxy::effective(conf) else {
         return Ok(());
     };
-    if !proxy::requires_fresh_connection(request, &proxy, conf)
-        && !(share.is_opaque && proxy::is_anonymous_tunnel(request, &proxy, conf))
-    {
+    let is_at_risk = proxy::requires_fresh_connection(request, &proxy, conf)
+        || (share.is_opaque && proxy::is_anonymous_tunnel(request, &proxy, conf));
+    if !is_at_risk {
         return Ok(());
     }
     if share.mode == transport_sharing::PERSISTENT_REQUIRE {

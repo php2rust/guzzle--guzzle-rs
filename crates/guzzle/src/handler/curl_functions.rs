@@ -8,6 +8,7 @@
 //! Upstream: none
 
 use std::cell::RefCell;
+use std::mem::ManuallyDrop;
 
 use guzzle_promises::exception::Throws;
 use php_curl::constants::CURLOPT_CUSTOMREQUEST;
@@ -46,27 +47,28 @@ pub struct Capture {
 }
 
 thread_local! {
-    static CAPTURE: RefCell<Option<Capture>> = const { RefCell::new(None) };
+    /// Not dropped with the thread: its handles would use thread-locals
+    /// that are gone by then.
+    static CAPTURE: ManuallyDrop<RefCell<Option<Capture>>> =
+        const { ManuallyDrop::new(RefCell::new(None)) };
 }
 
 /// Starts a capture on this thread (`$_SERVER['curl_test'] = true`).
 pub fn capture(start: Capture) {
     // Dropped here, when nothing borrows the capture any more: a callback in
     // it may own a handler, which calls this module when it goes
-    drop(CAPTURE.replace(Some(start)));
+    drop(CAPTURE.with(|capture| capture.replace(Some(start))));
 }
 
 /// What has been captured on this thread so far.
 pub fn captured() -> Capture {
-    CAPTURE.with_borrow(Clone::clone).unwrap_or_default()
+    CAPTURE.with(|capture| capture.borrow().clone().unwrap_or_default())
 }
 
 /// Changes the capture of this thread, if there is one. `change` must not
 /// drop a value or a handle (see [`capture`]).
 fn record<T>(change: impl FnOnce(&mut Capture) -> T) -> Option<T> {
-    let changed = CAPTURE.try_with(|capture| capture.borrow_mut().as_mut().map(change));
-    // The thread ends
-    changed.ok().flatten()
+    CAPTURE.with(|capture| capture.borrow_mut().as_mut().map(change))
 }
 
 /// `curl_setopt($handle, $option, $value)`.

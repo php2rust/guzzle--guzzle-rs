@@ -122,6 +122,7 @@ pub fn read_body(easy: &EasyRef, body: Stream, content_length: Option<i64>) -> V
         if read > 0 {
             upload.attempt = Some(attempt);
         }
+        drop(upload);
         Ok(Value::String(data))
     })
 }

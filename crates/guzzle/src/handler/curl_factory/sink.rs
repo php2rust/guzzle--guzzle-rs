@@ -34,10 +34,10 @@ pub fn create(request: &Request, options: &PhpArray) -> Throws<Stream> {
             stream.map(|stream| keep_open(&stream)).map_err(from_thrown)
         }
         Some(Value::String(file)) => lazy_file(request, file),
-        Some(sink) => match stream_from_value(sink) {
-            Some(stream) => Ok(stream),
-            None => stream_for(sink.clone().into(), &PhpArray::new()).map_err(from_thrown),
-        },
+        Some(sink) => stream_from_value(sink).map_or_else(
+            || stream_for(sink.clone().into(), &PhpArray::new()).map_err(from_thrown),
+            Ok,
+        ),
     }
 }
 
