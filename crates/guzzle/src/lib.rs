@@ -4,8 +4,8 @@
 //! Ported now: the exceptions, `TransferStats`, the handler stack and its
 //! middleware (`HandlerStack`, `Middleware`, `PrepareBodyMiddleware`,
 //! `RedirectMiddleware`, `RetryMiddleware`, `AuthMiddleware`),
-//! `MockHandler`, the cookie jars, `Client` and the handler helpers that
-//! need no network. The transports (cURL, PHP streams) are pending (see
+//! `MockHandler`, the cookie jars, `Client`, the proxy options and the
+//! handler helpers that need no network. The transports (cURL, PHP streams) are pending (see
 //! `parity/classes/`): a client needs a `handler`.
 //!
 //! Requests and responses are the `guzzle-psr7` types. Upstream passes
@@ -27,6 +27,7 @@ pub mod auth_middleware;
 pub mod body_summarizer;
 pub mod client;
 pub mod cookie;
+mod env;
 pub mod exception;
 pub mod handler;
 pub mod handler_stack;
@@ -36,6 +37,8 @@ pub mod middleware;
 mod option_types;
 pub mod php;
 pub mod prepare_body_middleware;
+pub mod proxy_options;
+pub mod proxy_selection;
 pub mod redirect_middleware;
 pub mod request_options;
 pub mod retry_middleware;
@@ -45,4 +48,5 @@ pub mod utils;
 
 pub use client::Client;
 pub use handler_stack::HandlerStack;
+pub use proxy_selection::ProxySelection;
 pub use transfer_stats::TransferStats;
