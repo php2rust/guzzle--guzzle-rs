@@ -1,14 +1,18 @@
 //! Port of Idn.php: the `idn_conversion` option and converting a URI's
 //! internationalized host to ASCII.
 //!
-//! The conversion is ext-intl's `idn_to_ascii()`; the crate has a stand-in
-//! for it. Its failures do not say which IDNA errors they are, so the
-//! message of the exception has no `(errors: IDNA_ERROR_...)`.
-//!
 //! Upstream: guzzlehttp/guzzle src/Idn.php
 
 use guzzle_promises::exception::Throws;
-use guzzle_psr7::{HttpFactory, rfc3986};
+use guzzle_psr7::{HttpFactory, idna, rfc3986};
+pub use php_intl::idn::{IDNA_DEFAULT, IDNA_NONTRANSITIONAL_TO_ASCII};
+use php_intl::idn::{
+    IDNA_ERROR_BIDI, IDNA_ERROR_CONTEXTJ, IDNA_ERROR_DISALLOWED, IDNA_ERROR_DOMAIN_NAME_TOO_LONG,
+    IDNA_ERROR_EMPTY_LABEL, IDNA_ERROR_HYPHEN_3_4, IDNA_ERROR_INVALID_ACE_LABEL,
+    IDNA_ERROR_LABEL_HAS_DOT, IDNA_ERROR_LABEL_TOO_LONG, IDNA_ERROR_LEADING_COMBINING_MARK,
+    IDNA_ERROR_LEADING_HYPHEN, IDNA_ERROR_PUNYCODE, IDNA_ERROR_TRAILING_HYPHEN,
+    INTL_IDNA_VARIANT_UTS46, idn_to_ascii,
+};
 use php_value::Value;
 use php_value::string::truthy;
 use psr_http_factory::UriFactoryInterface;
@@ -16,8 +20,29 @@ use psr_http_message::Uri as PsrUri;
 
 use crate::exception::invalid_argument;
 use crate::php::from_thrown;
-pub use crate::stand_ins::{IDNA_DEFAULT, IDNA_NONTRANSITIONAL_TO_ASCII};
-use crate::stand_ins::{idn_to_ascii, idna_uri_for};
+
+/// The `IDNA_ERROR_*` constants, in the order of `get_defined_constants()`.
+const ERRORS: [(i64, &str); 13] = [
+    (IDNA_ERROR_EMPTY_LABEL, "IDNA_ERROR_EMPTY_LABEL"),
+    (IDNA_ERROR_LABEL_TOO_LONG, "IDNA_ERROR_LABEL_TOO_LONG"),
+    (
+        IDNA_ERROR_DOMAIN_NAME_TOO_LONG,
+        "IDNA_ERROR_DOMAIN_NAME_TOO_LONG",
+    ),
+    (IDNA_ERROR_LEADING_HYPHEN, "IDNA_ERROR_LEADING_HYPHEN"),
+    (IDNA_ERROR_TRAILING_HYPHEN, "IDNA_ERROR_TRAILING_HYPHEN"),
+    (IDNA_ERROR_HYPHEN_3_4, "IDNA_ERROR_HYPHEN_3_4"),
+    (
+        IDNA_ERROR_LEADING_COMBINING_MARK,
+        "IDNA_ERROR_LEADING_COMBINING_MARK",
+    ),
+    (IDNA_ERROR_DISALLOWED, "IDNA_ERROR_DISALLOWED"),
+    (IDNA_ERROR_PUNYCODE, "IDNA_ERROR_PUNYCODE"),
+    (IDNA_ERROR_LABEL_HAS_DOT, "IDNA_ERROR_LABEL_HAS_DOT"),
+    (IDNA_ERROR_INVALID_ACE_LABEL, "IDNA_ERROR_INVALID_ACE_LABEL"),
+    (IDNA_ERROR_BIDI, "IDNA_ERROR_BIDI"),
+    (IDNA_ERROR_CONTEXTJ, "IDNA_ERROR_CONTEXTJ"),
+];
 
 /// `Idn::normalizeConversionOption($value)`: the IDNA options, `None`
 /// for no conversion.
@@ -40,7 +65,7 @@ pub fn normalize_conversion_option(value: &Value) -> Throws<Option<i64>> {
 pub fn create_uri(uri: &[u8], options: Option<i64>) -> Throws<PsrUri> {
     if let Some(options) = options
         && !has_percent_encoded_host(uri)
-        && let Some(uri) = idna_uri_for(uri, options)
+        && let Ok(uri) = idna::uri_for(uri, Some(options))
     {
         return Ok(uri);
     }
@@ -70,6 +95,22 @@ fn has_percent_encoded_host(uri: &[u8]) -> bool {
     })
 }
 
+const FAILED: &str = "IDN conversion failed";
+
+/// The message of a failed conversion with the `errors` of `$idna_info`.
+fn failure(errors: i64) -> String {
+    let names: Vec<_> = ERRORS
+        .iter()
+        .filter(|(flag, _)| errors & flag != 0)
+        .map(|&(_, name)| name)
+        .collect();
+    if names.is_empty() {
+        FAILED.to_owned()
+    } else {
+        format!("{FAILED} (errors: {})", names.join(", "))
+    }
+}
+
 /// `Idn::convertUri($uri, $options)`: the URI with its host in ASCII.
 pub fn convert_uri(uri: PsrUri, options: i64) -> Throws<PsrUri> {
     let host = uri.get_host();
@@ -77,12 +118,16 @@ pub fn convert_uri(uri: PsrUri, options: i64) -> Throws<PsrUri> {
     if !truthy(host) {
         return Ok(uri);
     }
-    let failed = |previous| invalid_argument("IDN conversion failed", 0, previous);
+    let failed = |previous| invalid_argument(FAILED, 0, previous);
     // ICU can take quadratic time, and no valid name needs more bytes.
-    let ascii = Some(host)
-        .filter(|host| host.len() <= 4096)
-        .and_then(|host| idn_to_ascii(host, options))
-        .ok_or_else(|| failed(None))?;
+    if host.len() > 4096 {
+        return Err(failed(None));
+    }
+    let conversion = idn_to_ascii(host, options, INTL_IDNA_VARIANT_UTS46).map_err(from_thrown)?;
+    let errors = conversion.info().map_or(0, |info| info.errors);
+    let ascii = conversion
+        .into_domain()
+        .ok_or_else(|| invalid_argument(failure(errors), 0, None))?;
     if ascii.as_bytes() == host {
         return Ok(uri);
     }

@@ -29,7 +29,7 @@ use psr_http_message::{MessageInterface, ResponseInterface, Uri as PsrUri};
 
 use crate::auth_middleware::AuthMiddleware;
 use crate::exception::ancestors;
-use crate::handler::mock_handler::MockHandler;
+use crate::handler::{CurlHandler, MockHandler};
 use crate::handler_stack::HandlerStack;
 use crate::prepare_body_middleware::PrepareBodyMiddleware;
 use crate::redirect_middleware::RedirectMiddleware;
@@ -149,6 +149,7 @@ fn as_invokable(object: &Object) -> Option<&dyn Invokable> {
         };
     }
     invokable!(
+        CurlHandler,
         MockHandler,
         HandlerStack,
         PrepareBodyMiddleware,

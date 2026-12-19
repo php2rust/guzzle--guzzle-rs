@@ -2,7 +2,8 @@
 //!
 //! Upstream: none
 
-use md5::{Digest as _, Md5};
+use php_hash::{Output, hash};
+use php_value::random::random_array;
 
 use super::State;
 use super::message::Head;
@@ -34,9 +35,8 @@ impl<'a> SecureArea<'a> {
 
     /// The `WWW-Authenticate` header, with a new nonce.
     pub fn challenge(&self, state: &State) -> String {
-        let mut bytes = [0; 16];
-        getrandom::fill(&mut bytes).unwrap();
-        let nonce = format!("{:032x}", u128::from_be_bytes(bytes));
+        let nonce = u128::from_be_bytes(random_array().unwrap());
+        let nonce = format!("{nonce:032x}");
         let qop = self.qop.map(|qop| format!(", qop=\"{qop}\""));
         let header = format!(
             "Digest realm=\"{REALM}\", nonce=\"{nonce}\", algorithm=MD5{}",
@@ -88,8 +88,10 @@ impl<'a> SecureArea<'a> {
     }
 }
 
-fn md5(text: &str) -> String {
-    format!("{:x}", Md5::digest(text))
+/// `md5($text)`.
+pub fn md5(text: &str) -> String {
+    let digest = hash(b"md5", text.as_bytes(), Output::Hex);
+    digest.unwrap().to_string()
 }
 
 /// The parameters of a `Digest` header with lower-case names; `None` when

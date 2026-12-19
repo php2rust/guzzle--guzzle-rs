@@ -11,7 +11,7 @@
 //! Upstream: none
 
 mod connection;
-mod digest;
+pub mod digest;
 mod message;
 
 use std::collections::{HashSet, VecDeque};

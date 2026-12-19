@@ -1,0 +1,12 @@
+# Workspace build settings, committed. For local `[patch]` entries, use a
+# `.cargo/config.toml` in the folder above this checkout.
+
+[env]
+# curl-sys 0.4.91 compiles the NTLM sources of its bundled libcurl 8.22
+# for the "ntlm" feature, but does not define what libcurl's
+# curl_setup.h needs to turn NTLM on. Without these defines, php2rust-curl's
+# curl_setopt() refuses CURLAUTH_NTLM for CURLOPT_HTTPAUTH and
+# CURLOPT_PROXYAUTH. The defines use OpenSSL's DES; other C builds in the
+# workspace ignore them. A CFLAGS that is set in the environment takes
+# precedence over this value.
+CFLAGS = "-DCURL_ENABLE_NTLM -DHAVE_DES_ECB_ENCRYPT"

@@ -30,6 +30,7 @@ use symfony_deprecation_contracts::trigger_deprecation;
 
 use crate::cookie::CookieJar;
 use crate::exception::{TransferClass, TransferException, invalid_argument};
+use crate::handler::curl_share_handle_state::CurlShareHandleState;
 use crate::handler_stack::HandlerStack;
 use crate::php::{
     self, as_uri, empty, from_thrown, get, is_callable, isset, request_value, to_thrown,
@@ -67,7 +68,10 @@ impl Client {
         }
         let multiplex_none =
             matches!(get(&config, "multiplex"), Some(Value::String(m)) if m.as_bytes() == b"none");
-        let sharing = transport_sharing_mode(config.remove(&Key::from("transport_sharing")))?;
+        let sharing = config
+            .remove(&Key::from("transport_sharing"))
+            .unwrap_or_default();
+        let sharing = CurlShareHandleState::normalize_mode(&sharing, "transport_sharing")?;
         if isset(&config, "handler") {
             check_custom_handler(&config, &handler_options, sharing)?;
         } else {
@@ -244,30 +248,6 @@ impl Client {
             Err(e) => rejection_for(e),
         })
     }
-}
-
-/// `CurlShareHandleState::normalizeMode($sharing, 'transport_sharing')`.
-fn transport_sharing_mode(sharing: Option<Value>) -> Throws<&'static str> {
-    let sharing = sharing.unwrap_or_default();
-    let mode = match &sharing {
-        Value::Null => Some("none"),
-        Value::String(mode) => [
-            "none",
-            "handler_prefer",
-            "handler_require",
-            "persistent_prefer",
-            "persistent_require",
-        ]
-        .into_iter()
-        .find(|m| m.as_bytes() == mode.as_bytes()),
-        _ => None,
-    };
-    mode.ok_or_else(|| {
-        invalid(format!(
-            "The \"transport_sharing\" option must be null or a GuzzleHttp\\TransportSharing::* constant; received {}.",
-            sharing.debug_type()
-        ))
-    })
 }
 
 fn check_custom_handler(

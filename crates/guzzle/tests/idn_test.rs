@@ -31,12 +31,8 @@ fn converted(host: &str) -> PsrUri {
 
 #[track_caller]
 fn assert_fails(uri: PsrUri) {
-    let e = expect_thrown(
-        convert_uri(uri, IDNA_DEFAULT),
-        INVALID_ARGUMENT_EXCEPTION,
-        FAILED,
-    );
-    assert_eq!(thrown_message(&e), FAILED);
+    let result = convert_uri(uri, IDNA_DEFAULT);
+    expect_thrown(result, INVALID_ARGUMENT_EXCEPTION, FAILED);
 }
 
 #[test]
@@ -44,6 +40,25 @@ fn test_convert_uri() {
     let uri = uri_for("https://яндекс.рф/images").unwrap();
     let uri = convert_uri(uri, IDNA_DEFAULT).unwrap();
     assert_eq!(uri.get_host().to_string(), "xn--d1acpjx3f.xn--p1ai");
+}
+
+/// The errors as PHP 8.4.27 with ICU 72.1 gives them.
+#[rstest]
+#[case::leading_hyphen("-яндекс.рф", " (errors: IDNA_ERROR_LEADING_HYPHEN)")]
+#[case::three_errors(
+    "-a..я-",
+    " (errors: IDNA_ERROR_EMPTY_LABEL, IDNA_ERROR_LEADING_HYPHEN, IDNA_ERROR_TRAILING_HYPHEN)"
+)]
+#[case::result_too_long_for_php("\u{3316}", "")]
+fn a_failure_names_its_errors(#[case] host: &str, #[case] errors: &str) {
+    let host = if errors.is_empty() {
+        format!("{}.example", host.repeat(200))
+    } else {
+        host.to_owned()
+    };
+    let result = convert_uri(uri_with_host(&host), IDNA_DEFAULT);
+    let e = expect_thrown(result, INVALID_ARGUMENT_EXCEPTION, FAILED);
+    assert_eq!(thrown_message(&e), format!("{FAILED}{errors}"));
 }
 
 #[test]
