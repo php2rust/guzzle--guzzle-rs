@@ -25,8 +25,8 @@ An unofficial Rust port of [guzzlehttp/guzzle](https://github.com/guzzle/guzzle)
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| guzzlehttp/guzzle | 2017 | 1436 | 0 | 581 |
-| **Total** | 2017 | 1436 | 0 | 581 |
+| guzzlehttp/guzzle | 2017 | 1782 | 0 | 235 |
+| **Total** | 2017 | 1782 | 0 | 235 |
 
 The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
 
@@ -48,9 +48,15 @@ The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
   `InflateBodyStream`, `TransportStream` and `TransferByteCounter`;
 - the cURL transport over compatibility-tools' `php2rust-curl`:
   `CurlFactory`, `CurlHandler`, `CurlMultiHandler`, `CurlShareHandleState`,
-  `CurlVersion`, `EasyHandle`, `TlsVersion`, `TlsGroups` and `Timeout`.
+  `CurlVersion`, `EasyHandle`, `TlsVersion`, `TlsGroups` and `Timeout`;
+- the PHP stream transport over compatibility-tools' `php2rust-http-stream`:
+  `StreamHandler` and `StreamTlsSessionCache`.
 
-Pending: `StreamHandler` and the choice of the default handler.
+Pending: the choice of the default handler. Of the `StreamHandler` and
+`StreamTlsSessionCache` tests, these stay pending: the ones that need PHP
+8.6 (the OpenSSL session API, structured stream errors), a TLS test server,
+PSR-17 spy factories as PHP objects, requests of a custom
+`RequestInterface` class, Fibers, `fgets()`, or `disable_functions`.
 
 ### Contract
 
@@ -101,6 +107,15 @@ Pending: `StreamHandler` and the choice of the default handler.
   stream object nor the `dechunk` filter.
 - `unserialize()` of a handler stack or a cookie jar is not refused with
   upstream's exception.
+- The ini settings the `StreamHandler` reads (`user_agent`, `from`,
+  `default_socket_timeout`, `openssl.cafile` and `openssl.capath`) are
+  php2rust-http-stream's `ini()` and `set_ini()`, which hold them per
+  thread. `html_errors` is not a setting: messages are plain text.
+- As on PHP 8.4, the `StreamHandler` shares no TLS sessions: a required
+  `transport_sharing` is refused.
+- TLS of the `StreamHandler` is rustls through php2rust-http-stream, whose
+  README lists where it is stricter than OpenSSL, for example X.509 v1
+  server certificates are refused.
 
 ## Checks
 

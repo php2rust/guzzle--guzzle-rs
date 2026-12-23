@@ -50,8 +50,8 @@ src/Handler/Protocols.php	Protocols	26	ported	crates/guzzle/src/handler/protocol
 src/Handler/Proxy.php	Proxy	34	pending	
 src/Handler/ProxyEnv.php	ProxyEnv	80	ported	crates/guzzle/src/handler/proxy_env.rs
 src/Handler/RequestFraming.php	RequestFraming	179	ported	crates/guzzle/src/handler/request_framing.rs
-src/Handler/StreamHandler.php	StreamHandler	1590	pending	
-src/Handler/StreamTlsSessionCache.php	StreamTlsSessionCache	378	pending	
+src/Handler/StreamHandler.php	StreamHandler	1590	ported	crates/guzzle/src/handler/stream_handler/context.rs crates/guzzle/src/handler/stream_handler/mod.rs crates/guzzle/src/handler/stream_handler/open.rs crates/guzzle/src/handler/stream_handler/proxy.rs crates/guzzle/src/handler/stream_handler/response.rs
+src/Handler/StreamTlsSessionCache.php	StreamTlsSessionCache	378	ported	crates/guzzle/src/handler/stream_tls_session_cache.rs
 src/Handler/Timeout.php	Timeout	24	ported	crates/guzzle/src/handler/timeout.rs
 src/Handler/TlsGroups.php	TlsGroups	44	ported	crates/guzzle/src/handler/tls_groups.rs
 src/Handler/TlsVersion.php	TlsVersion	56	ported	crates/guzzle/src/handler/tls_version.rs
