@@ -10,6 +10,7 @@ mod decoding;
 mod errors;
 mod framing;
 mod ini;
+mod options;
 mod proxy;
 mod sinks;
 mod tls;
@@ -19,10 +20,8 @@ use std::sync::Arc;
 
 use flate2::Compression;
 use flate2::write::{DeflateEncoder, GzEncoder, ZlibEncoder};
-
-use guzzle::handler::StreamHandler;
-use guzzle::handler::clock;
 use guzzle::handler::stream_handler::{Transport, create_response_for};
+use guzzle::handler::{StreamHandler, clock};
 use guzzle::php::as_response;
 use guzzle_promises::PromiseRef;
 use guzzle_promises::exception::Throws;
@@ -151,7 +150,12 @@ fn create_response(
     headers: &[&str],
 ) -> Throws<PromiseRef> {
     let headers: Vec<PhpString> = headers.iter().map(|line| PhpString::from(*line)).collect();
-    create_response_for((request, options), stream, (0, &headers), (Some(clock::now()), None))
+    create_response_for(
+        (request, options),
+        stream,
+        (0, &headers),
+        (Some(clock::now()), None),
+    )
 }
 
 /// `createResponse()` of a PSR-7 stream, waited for.

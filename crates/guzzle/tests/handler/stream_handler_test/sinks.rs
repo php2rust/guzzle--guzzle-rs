@@ -5,23 +5,34 @@
 
 use std::fs;
 
-use php_value::stream::{fclose, fread, is_resource, rewind, stream_get_contents, stream_get_meta_data, tmpfile};
+use php_value::stream::{
+    fclose, fread, is_resource, rewind, stream_get_contents, stream_get_meta_data, tmpfile,
+};
 use php_value::{Key, PhpArray, Value};
 use psr_http_message::{MessageInterface as _, RequestInterface as _, ResponseInterface as _};
 
-use super::{body, default_handler, new_response, queue_res, request, request_with_body, send, serve, url};
+use super::{
+    body, default_handler, new_response, queue_res, request, request_with_body, send, serve, url,
+};
 use crate::support::{TempFile, arr, strings};
 
 /// `stream_get_meta_data($stream)[$key]`.
 #[track_caller]
 fn meta(stream: &php_value::stream::Resource, key: &str) -> Value {
-    stream_get_meta_data(stream).unwrap().get(&Key::from(key)).cloned().unwrap()
+    stream_get_meta_data(stream)
+        .unwrap()
+        .get(&Key::from(key))
+        .cloned()
+        .unwrap()
 }
 
 /// `stream_get_contents($stream)`.
 #[track_caller]
 fn read_all(stream: &php_value::stream::Resource) -> String {
-    stream_get_contents(stream, None, -1).unwrap().unwrap().to_string()
+    stream_get_contents(stream, None, -1)
+        .unwrap()
+        .unwrap()
+        .to_string()
 }
 
 #[test]
@@ -55,7 +66,11 @@ fn test_stream_attribute_keeps_stream_open() {
 fn test_drains_response_into_temp_stream() {
     let server = queue_res();
     let handler = default_handler();
-    let response = send(&handler, &request("GET", &url(&server), &[]), &PhpArray::new());
+    let response = send(
+        &handler,
+        &request("GET", &url(&server), &[]),
+        &PhpArray::new(),
+    );
     let stream = body(&response).detach().unwrap();
     assert_eq!(meta(&stream, "uri"), Value::from("php://temp"));
     assert_eq!(fread(&stream, 2).unwrap().unwrap(), "hi");
@@ -64,7 +79,9 @@ fn test_drains_response_into_temp_stream() {
 
 #[test]
 fn test_drains_response_into_save_to_body() {
-    let r = php_value::stream::fopen(b"php://temp", b"r+").unwrap().unwrap();
+    let r = php_value::stream::fopen(b"php://temp", b"r+")
+        .unwrap()
+        .unwrap();
     let server = queue_res();
     let handler = default_handler();
     let options = arr([("sink", Value::Resource(r.clone()))]);
@@ -147,7 +164,11 @@ fn test_drains_response_and_reads_only_content_length_bytes() {
         "hi there... This has way too much data!",
     )]);
     let handler = default_handler();
-    let response = send(&handler, &request("GET", &url(&server), &[]), &PhpArray::new());
+    let response = send(
+        &handler,
+        &request("GET", &url(&server), &[]),
+        &PhpArray::new(),
+    );
     let stream = body(&response).detach().unwrap();
     assert_eq!(read_all(&stream), "hi there");
     fclose(&stream).unwrap();

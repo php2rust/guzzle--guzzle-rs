@@ -18,7 +18,10 @@ use super::{
     send, url,
 };
 use crate::server::Server;
-use crate::support::{Environment, arr, expect_thrown, std_class, thrown_message, transfer_exception, with_environments};
+use crate::support::{
+    Environment, arr, expect_thrown, std_class, thrown_message, transfer_exception,
+    with_environments,
+};
 
 /// The proxy variables that `withProxyEnvironment()` clears.
 const PROXY_NAMES: [&str; 8] = [
@@ -61,7 +64,11 @@ fn http_option(context: &PhpArray, name: &str) -> Option<Value> {
 /// `$context['http'][$name]` as a string.
 #[track_caller]
 fn http_string(context: &PhpArray, name: &str) -> String {
-    http_option(context, name).unwrap().to_php_string().unwrap().to_string()
+    http_option(context, name)
+        .unwrap()
+        .to_php_string()
+        .unwrap()
+        .to_string()
 }
 
 /// `applyProxy($uri, $context, $value)`.
@@ -85,8 +92,15 @@ fn test_stream_open_failure_keeps_the_caller_request_instance() {
     let handler = default_handler();
     let request = request("GET", "http://127.0.0.1:8125/", &[]);
 
-    let e = expect_thrown(run(&handler, &request, &PhpArray::new()), CONNECT_EXCEPTION, "");
-    assert!(crate::support::same_request(&request, transfer_exception(&e).get_request()));
+    let e = expect_thrown(
+        run(&handler, &request, &PhpArray::new()),
+        CONNECT_EXCEPTION,
+        "",
+    );
+    assert!(crate::support::same_request(
+        &request,
+        transfer_exception(&e).get_request()
+    ));
 }
 
 #[test]
@@ -100,7 +114,11 @@ fn test_classifies_collapsed_https_proxy_failure_by_message_fallback() {
         ("proxy", Value::from(format!("127.0.0.1:{}", server.port()))),
         ("timeout", Value::Int(5)),
     ]);
-    let result = run(&handler, &request("GET", "https://example.com/", &[]), &options);
+    let result = run(
+        &handler,
+        &request("GET", "https://example.com/", &[]),
+        &options,
+    );
     let e = expect_thrown(result, CONNECT_EXCEPTION, "");
     assert!(thrown_message(&e).contains("Cannot connect to HTTPS server through proxy"));
     assert!(!instance_of(&e, CONNECT_TIMEOUT_EXCEPTION));
@@ -110,11 +128,21 @@ fn test_classifies_collapsed_https_proxy_failure_by_message_fallback() {
 fn test_adds_proxy_by_protocol() {
     let server = queue_res();
     let url = url(&server);
-    let res = get_send_result(&server, arr([("proxy", Value::Array(arr([("http", Value::from(url.as_str()))])))]));
+    let res = get_send_result(
+        &server,
+        arr([(
+            "proxy",
+            Value::Array(arr([("http", Value::from(url.as_str()))])),
+        )]),
+    );
     let opts = http_options(&res.unwrap());
 
     let expected = parse_url(url.as_bytes()).unwrap();
-    let proxy = opts.get(&Key::from("proxy")).unwrap().to_php_string().unwrap();
+    let proxy = opts
+        .get(&Key::from("proxy"))
+        .unwrap()
+        .to_php_string()
+        .unwrap();
     let actual = parse_url(proxy.as_bytes()).unwrap();
     assert_eq!(expected.host, actual.host);
     assert_eq!(expected.port, actual.port);
@@ -207,15 +235,51 @@ const SOCKS: &str = "SOCKS proxies are not supported by the stream handler.";
 #[case("socks5://proxy.example.com:1080", false, SOCKS)]
 #[case("socks5h://proxy.example.com:1080", false, SOCKS)]
 #[case("socks5://proxy.example.com:1080", true, SOCKS)]
-#[case("ftp://proxy.example.com:21", false, "The \"ftp\" proxy scheme is not supported by the stream handler.")]
-#[case("ws://proxy.example.com:80", false, "The \"ws\" proxy scheme is not supported by the stream handler.")]
-#[case("gopher://proxy.example.com:70", false, "The \"gopher\" proxy scheme is not supported by the stream handler.")]
-#[case("socks6://proxy.example.com:1080", false, "The \"socks6\" proxy scheme is not supported by the stream handler.")]
-#[case("htps://proxy.example.com:3128", false, "The \"htps\" proxy scheme is not supported by the stream handler.")]
-#[case("tlsx://proxy.example.com:8125", false, "The \"tlsx\" proxy scheme is not supported by the stream handler.")]
-#[case("tlsfoo://proxy.example.com:8125", false, "The \"tlsfoo\" proxy scheme is not supported by the stream handler.")]
-#[case("udp://127.0.0.1:8125", false, "The \"udp\" proxy scheme is not supported by the stream handler.")]
-#[case("ftp://proxy.example.com:21", true, "The \"ftp\" proxy scheme is not supported by the stream handler.")]
+#[case(
+    "ftp://proxy.example.com:21",
+    false,
+    "The \"ftp\" proxy scheme is not supported by the stream handler."
+)]
+#[case(
+    "ws://proxy.example.com:80",
+    false,
+    "The \"ws\" proxy scheme is not supported by the stream handler."
+)]
+#[case(
+    "gopher://proxy.example.com:70",
+    false,
+    "The \"gopher\" proxy scheme is not supported by the stream handler."
+)]
+#[case(
+    "socks6://proxy.example.com:1080",
+    false,
+    "The \"socks6\" proxy scheme is not supported by the stream handler."
+)]
+#[case(
+    "htps://proxy.example.com:3128",
+    false,
+    "The \"htps\" proxy scheme is not supported by the stream handler."
+)]
+#[case(
+    "tlsx://proxy.example.com:8125",
+    false,
+    "The \"tlsx\" proxy scheme is not supported by the stream handler."
+)]
+#[case(
+    "tlsfoo://proxy.example.com:8125",
+    false,
+    "The \"tlsfoo\" proxy scheme is not supported by the stream handler."
+)]
+#[case(
+    "udp://127.0.0.1:8125",
+    false,
+    "The \"udp\" proxy scheme is not supported by the stream handler."
+)]
+#[case(
+    "ftp://proxy.example.com:21",
+    true,
+    "The \"ftp\" proxy scheme is not supported by the stream handler."
+)]
 fn test_rejects_unsupported_proxy_schemes(
     #[case] proxy: &str,
     #[case] for_http: bool,
@@ -226,12 +290,20 @@ fn test_rejects_unsupported_proxy_schemes(
     } else {
         Value::from(proxy)
     };
-    expect_thrown(try_apply_proxy("http://example.com", value), INVALID_ARGUMENT, message);
+    expect_thrown(
+        try_apply_proxy("http://example.com", value),
+        INVALID_ARGUMENT,
+        message,
+    );
 }
 
 #[test]
 fn test_passes_raw_transport_proxy_schemes_through() {
-    for proxy in ["tcp://127.0.0.1:8125", "ssl://127.0.0.1:8125", "tls://127.0.0.1:8125"] {
+    for proxy in [
+        "tcp://127.0.0.1:8125",
+        "ssl://127.0.0.1:8125",
+        "tls://127.0.0.1:8125",
+    ] {
         let result = try_apply_proxy("http://example.com", Value::from(proxy)).unwrap();
 
         assert_eq!(http_string(&result, "proxy"), proxy);
@@ -244,8 +316,15 @@ fn test_rejects_build_unavailable_raw_transport_proxy_with_request_exception() {
     // does not provide is build-specific, so it throws RequestException
     // rather than the InvalidArgumentException used for a scheme invalid
     // everywhere.
-    let result = try_apply_proxy("http://example.com", Value::from("tlsv1.9://proxy.example.com:443"));
-    expect_thrown(result, REQUEST_EXCEPTION, "proxy transport is not available in this PHP build");
+    let result = try_apply_proxy(
+        "http://example.com",
+        Value::from("tlsv1.9://proxy.example.com:443"),
+    );
+    expect_thrown(
+        result,
+        REQUEST_EXCEPTION,
+        "proxy transport is not available in this PHP build",
+    );
 }
 
 /// `withProxyEnvironment($env, $test)`: the test runs in a process of its
@@ -264,7 +343,11 @@ fn test_resolves_proxy_from_environment_without_proxy_option() {
         || {
             let server = queue_res();
             let handler = default_handler();
-            let result = run(&handler, &request("GET", &url(&server), &[]), &PhpArray::new());
+            let result = run(
+                &handler,
+                &request("GET", &url(&server), &[]),
+                &PhpArray::new(),
+            );
             let e = expect_thrown(result, CONNECT_EXCEPTION, "");
             assert!(thrown_message(&e).to_lowercase().contains("refused"));
         },
@@ -288,9 +371,16 @@ fn test_resolves_lowercase_http_proxy_from_environment() {
 fn test_environment_no_proxy_wildcard_disables_proxy() {
     with_proxy_environment(
         "test_environment_no_proxy_wildcard_disables_proxy",
-        &[("http_proxy", "http://env.example.com:8125"), ("NO_PROXY", "*")],
+        &[
+            ("http_proxy", "http://env.example.com:8125"),
+            ("NO_PROXY", "*"),
+        ],
         || {
-            assert!(try_apply_proxy("http://example.com", Value::Null).unwrap().is_empty());
+            assert!(
+                try_apply_proxy("http://example.com", Value::Null)
+                    .unwrap()
+                    .is_empty()
+            );
         },
     );
 }
@@ -304,7 +394,10 @@ fn test_explicit_proxy_option_beats_environment_proxy() {
             let option = Value::from("http://option.example.com:8125");
             let context = try_apply_proxy("http://example.com", option).unwrap();
 
-            assert_eq!(http_string(&context, "proxy"), "tcp://option.example.com:8125");
+            assert_eq!(
+                http_string(&context, "proxy"),
+                "tcp://option.example.com:8125"
+            );
         },
     );
 }
@@ -330,7 +423,10 @@ fn test_adds_proxy_authorization_header_for_environment_proxy_credentials() {
             let context = try_apply_proxy("http://example.com", Value::Null).unwrap();
 
             assert_eq!(http_string(&context, "proxy"), "tcp://env.example.com:8125");
-            let expected = format!("Proxy-Authorization: Basic {}", base64::encode(b"user:pass"));
+            let expected = format!(
+                "Proxy-Authorization: Basic {}",
+                base64::encode(b"user:pass")
+            );
             assert!(http_string(&context, "header").contains(&expected));
         },
     );
@@ -339,7 +435,10 @@ fn test_adds_proxy_authorization_header_for_environment_proxy_credentials() {
 /// `buildContextWithProxy($request, $proxyValue)`: the context as `send()`
 /// builds it, `getDefaultContext()` first, then `applyProxy()`.
 fn build_context_with_proxy(request: &Request, proxy_value: &Value) -> Throws<PhpArray> {
-    let body = request.get_body().to_php_string().map_err(guzzle::php::from_thrown)?;
+    let body = request
+        .get_body()
+        .to_php_string()
+        .map_err(guzzle::php::from_thrown)?;
     let mut context = get_default_context(request, body.as_bytes())?;
     apply_proxy(request, &mut context, proxy_value)?;
     Ok(context)
@@ -347,12 +446,19 @@ fn build_context_with_proxy(request: &Request, proxy_value: &Value) -> Throws<Ph
 
 #[test]
 fn test_places_proxy_url_credentials_before_request_headers() {
-    let request = request("GET", "https://example.com", &[("Cookie", "pref=proxy-authorization:1")]);
+    let request = request(
+        "GET",
+        "https://example.com",
+        &[("Cookie", "pref=proxy-authorization:1")],
+    );
     let proxy = Value::from("http://user:pass@proxy.example.com:8125");
     let context = build_context_with_proxy(&request, &proxy).unwrap();
 
     let header = http_string(&context, "header");
-    let expected = format!("Proxy-Authorization: Basic {}\r\n", base64::encode(b"user:pass"));
+    let expected = format!(
+        "Proxy-Authorization: Basic {}\r\n",
+        base64::encode(b"user:pass")
+    );
     assert!(header.starts_with(&expected), "{header}");
     assert!(header.contains("Cookie: pref=proxy-authorization:1"));
 }
@@ -375,8 +481,19 @@ fn test_rejects_malformed_proxy_url(#[case] proxy: &str) {
 fn test_uses_proxy() {
     let server = queue_res();
     let handler = default_handler();
-    let request = Request::new(b"GET", "http://www.example.com", &PhpArray::new(), None, b"1.0").unwrap();
-    let response = send(&handler, &request, &arr([("proxy", Value::from(url(&server)))]));
+    let request = Request::new(
+        b"GET",
+        "http://www.example.com",
+        &PhpArray::new(),
+        None,
+        b"1.0",
+    )
+    .unwrap();
+    let response = send(
+        &handler,
+        &request,
+        &arr([("proxy", Value::from(url(&server)))]),
+    );
     assert_eq!(response.get_status_code(), 200);
     assert_eq!(response.get_reason_phrase(), "OK");
     assert_eq!(response.get_header_line(b"Foo"), "Bar");
@@ -389,27 +506,38 @@ const PROXY_AUTHORIZATION_UNSUPPORTED: &str = "Proxy-Authorization request heade
 
 #[test]
 fn test_direct_stream_context_omits_proxy_authorization_header() {
-    with_proxy_environment("test_direct_stream_context_omits_proxy_authorization_header", &[], || {
-        let request = request(
-            "GET",
-            "http://example.com",
-            &[("Proxy-Authorization", PROXY_AUTHORIZATION), ("Foo", "Bar")],
-        );
-        let context = build_context_with_proxy(&request, &Value::from("")).unwrap();
+    with_proxy_environment(
+        "test_direct_stream_context_omits_proxy_authorization_header",
+        &[],
+        || {
+            let request = request(
+                "GET",
+                "http://example.com",
+                &[("Proxy-Authorization", PROXY_AUTHORIZATION), ("Foo", "Bar")],
+            );
+            let context = build_context_with_proxy(&request, &Value::from("")).unwrap();
 
-        assert!(http_option(&context, "proxy").is_none());
-        let header = http_string(&context, "header");
-        assert!(!header.contains("Proxy-Authorization"));
-        assert!(header.contains("Foo: Bar"));
-    });
+            assert!(http_option(&context, "proxy").is_none());
+            let header = http_string(&context, "header");
+            assert!(!header.contains("Proxy-Authorization"));
+            assert!(header.contains("Foo: Bar"));
+        },
+    );
 }
 
 #[test]
 fn test_option_bypassed_stream_context_omits_proxy_authorization_header() {
-    let request = request("GET", "http://example.com", &[("Proxy-Authorization", PROXY_AUTHORIZATION)]);
+    let request = request(
+        "GET",
+        "http://example.com",
+        &[("Proxy-Authorization", PROXY_AUTHORIZATION)],
+    );
     let proxy = arr([
         ("http", Value::from("http://proxy.example.com:8125")),
-        ("no", Value::Array(PhpArray::list([Value::from("example.com")]))),
+        (
+            "no",
+            Value::Array(PhpArray::list([Value::from("example.com")])),
+        ),
     ]);
     let context = build_context_with_proxy(&request, &Value::Array(proxy)).unwrap();
 
@@ -421,10 +549,16 @@ fn test_option_bypassed_stream_context_omits_proxy_authorization_header() {
 fn test_environment_no_proxy_stream_context_omits_proxy_authorization_header() {
     with_proxy_environment(
         "test_environment_no_proxy_stream_context_omits_proxy_authorization_header",
-        &[("http_proxy", "http://env.example.com:8125"), ("NO_PROXY", "example.com")],
+        &[
+            ("http_proxy", "http://env.example.com:8125"),
+            ("NO_PROXY", "example.com"),
+        ],
         || {
-            let request =
-                request("GET", "http://example.com", &[("Proxy-Authorization", PROXY_AUTHORIZATION)]);
+            let request = request(
+                "GET",
+                "http://example.com",
+                &[("Proxy-Authorization", PROXY_AUTHORIZATION)],
+            );
             let context = build_context_with_proxy(&request, &Value::Null).unwrap();
 
             assert!(http_option(&context, "proxy").is_none());
@@ -435,9 +569,17 @@ fn test_environment_no_proxy_stream_context_omits_proxy_authorization_header() {
 
 #[test]
 fn test_rejects_proxy_authorization_header_when_stream_proxy_is_selected() {
-    let request = request("GET", "http://example.com", &[("Proxy-Authorization", PROXY_AUTHORIZATION)]);
+    let request = request(
+        "GET",
+        "http://example.com",
+        &[("Proxy-Authorization", PROXY_AUTHORIZATION)],
+    );
     let result = build_context_with_proxy(&request, &Value::from("http://proxy.example.com:8125"));
-    expect_thrown(result, "InvalidArgumentException", PROXY_AUTHORIZATION_UNSUPPORTED);
+    expect_thrown(
+        result,
+        "InvalidArgumentException",
+        PROXY_AUTHORIZATION_UNSUPPORTED,
+    );
 }
 
 #[test]
@@ -445,7 +587,11 @@ fn test_rejects_empty_proxy_authorization_header_when_stream_proxy_is_selected()
     let request = request("GET", "http://example.com", &[("Proxy-Authorization", "")]);
     let proxy = Value::from("http://user:pass@proxy.example.com:8125");
     let result = build_context_with_proxy(&request, &proxy);
-    expect_thrown(result, "InvalidArgumentException", PROXY_AUTHORIZATION_UNSUPPORTED);
+    expect_thrown(
+        result,
+        "InvalidArgumentException",
+        PROXY_AUTHORIZATION_UNSUPPORTED,
+    );
 }
 
 /// `unsupportedStreamProxySchemePrecedenceProvider()`.
@@ -456,7 +602,11 @@ fn test_unsupported_stream_proxy_scheme_rejection_precedes_proxy_authorization_r
     #[case] proxy: &str,
     #[case] message: &str,
 ) {
-    let request = request("GET", "http://example.com", &[("Proxy-Authorization", PROXY_AUTHORIZATION)]);
+    let request = request(
+        "GET",
+        "http://example.com",
+        &[("Proxy-Authorization", PROXY_AUTHORIZATION)],
+    );
     let result = build_context_with_proxy(&request, &Value::from(proxy));
     expect_thrown(result, INVALID_ARGUMENT, message);
 }
@@ -469,8 +619,11 @@ fn test_direct_stream_request_does_not_send_proxy_authorization_to_origin() {
         || {
             let server = queue_res();
             let handler = default_handler();
-            let request =
-                request("GET", &url(&server), &[("Proxy-Authorization", PROXY_AUTHORIZATION)]);
+            let request = request(
+                "GET",
+                &url(&server),
+                &[("Proxy-Authorization", PROXY_AUTHORIZATION)],
+            );
             let response = send(&handler, &request, &arr([("proxy", Value::from(""))]));
 
             assert_eq!(response.get_status_code(), 200);
@@ -511,8 +664,16 @@ fn test_selected_stream_proxy_rejects_proxy_authorization_before_stream_creation
     let server = Server::start();
     let handler = default_handler();
 
-    let request = request("GET", "http://www.example.com", &[("Proxy-Authorization", header_value)]);
-    let result = run(&handler, &request, &arr([("proxy", Value::from(url(&server)))]));
+    let request = request(
+        "GET",
+        "http://www.example.com",
+        &[("Proxy-Authorization", header_value)],
+    );
+    let result = run(
+        &handler,
+        &request,
+        &arr([("proxy", Value::from(url(&server)))]),
+    );
     let e = expect_thrown(result, "InvalidArgumentException", "");
     assert_eq!(thrown_message(&e), PROXY_AUTHORIZATION_UNSUPPORTED);
 

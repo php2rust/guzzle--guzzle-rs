@@ -27,9 +27,15 @@ use super::{REQUEST_EXCEPTION, body, default_handler, queue_res, request, run, u
 use crate::support::{arr, expect_thrown, std_class, thrown_message};
 
 /// `__FILE__`.
-const FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/handler/stream_handler_test/tls.rs");
+const FILE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/handler/stream_handler_test/tls.rs"
+);
 /// `__DIR__`.
-const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/handler/stream_handler_test");
+const DIR: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/handler/stream_handler_test"
+);
 
 /// `TlsVersion::$streamSupportsTls13` is shared by the tests of this
 /// binary: the tests that set it, and the transfers that read it, take
@@ -42,7 +48,11 @@ fn get_send_result(options: PhpArray) -> Throws<Value> {
     let server = queue_res();
     let mut options = options;
     options.insert("stream", Value::Bool(true));
-    run(&default_handler(), &request("GET", &url(&server), &[]), &options)
+    run(
+        &default_handler(),
+        &request("GET", &url(&server), &[]),
+        &options,
+    )
 }
 
 /// The `$wrapper` options of the context of a response's stream.
@@ -65,7 +75,10 @@ fn wrapper_options(context: &PhpArray, wrapper: &str) -> PhpArray {
 /// `$options[$name]`.
 #[track_caller]
 fn option(options: &PhpArray, name: &str) -> Value {
-    options.get(&Key::from(name)).cloned().unwrap_or_else(|| panic!("{name}: {options:?}"))
+    options
+        .get(&Key::from(name))
+        .cloned()
+        .unwrap_or_else(|| panic!("{name}: {options:?}"))
 }
 
 fn has(options: &PhpArray, name: &str) -> bool {
@@ -121,21 +134,30 @@ fn test_context_timeout_takes_the_idle_timeout_when_the_deadline_is_higher() {
 
 #[test]
 fn test_context_timeout_takes_the_deadline_when_lower_than_the_idle_timeout() {
-    let res = get_send_result(arr([("stream", Value::Bool(true)), ("timeout", Value::Float(0.5))]));
+    let res = get_send_result(arr([
+        ("stream", Value::Bool(true)),
+        ("timeout", Value::Float(0.5)),
+    ]));
     let opts = context_options(&res.unwrap(), "http");
     assert!(loose_equals(&Value::Float(0.5), &option(&opts, "timeout")));
 }
 
 #[test]
 fn test_context_timeout_takes_the_read_timeout_when_set() {
-    let res = get_send_result(arr([("stream", Value::Bool(true)), ("read_timeout", int(200))]));
+    let res = get_send_result(arr([
+        ("stream", Value::Bool(true)),
+        ("read_timeout", int(200)),
+    ]));
     let opts = context_options(&res.unwrap(), "http");
     assert!(loose_equals(&int(200), &option(&opts, "timeout")));
 }
 
 #[test]
 fn test_context_timeout_is_disabled_when_the_read_timeout_is_zero() {
-    let res = get_send_result(arr([("stream", Value::Bool(true)), ("read_timeout", int(0))]));
+    let res = get_send_result(arr([
+        ("stream", Value::Bool(true)),
+        ("read_timeout", int(0)),
+    ]));
     let opts = context_options(&res.unwrap(), "http");
     assert!(loose_equals(&int(-1), &option(&opts, "timeout")));
 }
@@ -148,13 +170,21 @@ fn test_context_timeout_is_disabled_when_the_read_timeout_is_zero() {
 #[case("read_timeout", Value::Int(-1))]
 fn test_rejects_invalid_stream_timeouts(#[case] name: &str, #[case] value: Value) {
     let message = format!("{name} must be 0 or greater than or equal to 0.001 seconds");
-    expect_thrown(get_send_result(arr([(name, value)])), "InvalidArgumentException", &message);
+    expect_thrown(
+        get_send_result(arr([(name, value)])),
+        "InvalidArgumentException",
+        &message,
+    );
 }
 
 #[test]
 fn test_verifies_verify_is_valid_if_path() {
     let result = get_send_result(arr([("verify", Value::from("/does/not/exist"))]));
-    expect_thrown(result, REQUEST_EXCEPTION, "SSL CA bundle not found: /does/not/exist");
+    expect_thrown(
+        result,
+        REQUEST_EXCEPTION,
+        "SSL CA bundle not found: /does/not/exist",
+    );
 }
 
 #[test]
@@ -166,7 +196,11 @@ fn test_verify_can_be_disabled() {
 #[test]
 fn test_verifies_cert_if_valid_path() {
     let result = get_send_result(arr([("cert", Value::from("/does/not/exist"))]));
-    expect_thrown(result, REQUEST_EXCEPTION, "SSL certificate not found: /does/not/exist");
+    expect_thrown(
+        result,
+        REQUEST_EXCEPTION,
+        "SSL certificate not found: /does/not/exist",
+    );
 }
 
 #[test]
@@ -179,7 +213,11 @@ fn test_uses_system_default_bundle() {
 #[test]
 fn test_ensures_verify_option_is_valid() {
     let result = get_send_result(arr([("verify", int(10))]));
-    expect_thrown(result, "InvalidArgumentException", "Invalid verify request option");
+    expect_thrown(
+        result,
+        "InvalidArgumentException",
+        "Invalid verify request option",
+    );
 }
 
 #[test]
@@ -194,7 +232,10 @@ fn test_defaults_https_to_tls12_minimum() {
     let context = apply_default_tls_minimum("https://example.com", context(None, PhpArray::new()));
 
     let ssl = wrapper_options(&context, "ssl");
-    assert_eq!(option(&ssl, "min_proto_version"), int(STREAM_CRYPTO_PROTO_TLSV1_2));
+    assert_eq!(
+        option(&ssl, "min_proto_version"),
+        int(STREAM_CRYPTO_PROTO_TLSV1_2)
+    );
 }
 
 #[test]
@@ -214,10 +255,22 @@ fn test_does_not_default_tls_minimum_when_tls_context_exists() {
 
 /// `testSetsCryptoMethodTls10()` to `testSetsCryptoMethodTls13()`.
 #[rstest]
-#[case::test_sets_crypto_method_tls10(STREAM_CRYPTO_METHOD_TLSV1_0_CLIENT, STREAM_CRYPTO_PROTO_TLSV1_0)]
-#[case::test_sets_crypto_method_tls11(STREAM_CRYPTO_METHOD_TLSV1_1_CLIENT, STREAM_CRYPTO_PROTO_TLSV1_1)]
-#[case::test_sets_crypto_method_tls12(STREAM_CRYPTO_METHOD_TLSV1_2_CLIENT, STREAM_CRYPTO_PROTO_TLSV1_2)]
-#[case::test_sets_crypto_method_tls13(STREAM_CRYPTO_METHOD_TLSV1_3_CLIENT, STREAM_CRYPTO_PROTO_TLSV1_3)]
+#[case::test_sets_crypto_method_tls10(
+    STREAM_CRYPTO_METHOD_TLSV1_0_CLIENT,
+    STREAM_CRYPTO_PROTO_TLSV1_0
+)]
+#[case::test_sets_crypto_method_tls11(
+    STREAM_CRYPTO_METHOD_TLSV1_1_CLIENT,
+    STREAM_CRYPTO_PROTO_TLSV1_1
+)]
+#[case::test_sets_crypto_method_tls12(
+    STREAM_CRYPTO_METHOD_TLSV1_2_CLIENT,
+    STREAM_CRYPTO_PROTO_TLSV1_2
+)]
+#[case::test_sets_crypto_method_tls13(
+    STREAM_CRYPTO_METHOD_TLSV1_3_CLIENT,
+    STREAM_CRYPTO_PROTO_TLSV1_3
+)]
 fn test_sets_crypto_method(#[case] method: i64, #[case] proto: i64) {
     let res = get_send_result(arr([("crypto_method", int(method))]));
     let opts = context_options(&res.unwrap(), "ssl");
@@ -231,7 +284,10 @@ fn test_sets_https_crypto_method_tls13() {
     let context = build_https_tls_context("https://example.com", &options).unwrap();
 
     let ssl = wrapper_options(&context, "ssl");
-    assert_eq!(option(&ssl, "min_proto_version"), int(STREAM_CRYPTO_PROTO_TLSV1_3));
+    assert_eq!(
+        option(&ssl, "min_proto_version"),
+        int(STREAM_CRYPTO_PROTO_TLSV1_3)
+    );
 }
 
 #[test]
@@ -252,8 +308,16 @@ fn test_rejects_https_crypto_method_tls13_when_tls13_unavailable() {
 
 /// `cryptoMethodWithoutTls13Provider()`.
 #[rstest]
-#[case::tls_1_3_for_http("http://example.com", STREAM_CRYPTO_METHOD_TLSV1_3_CLIENT, STREAM_CRYPTO_PROTO_TLSV1_3)]
-#[case::tls_1_2_for_https("https://example.com", STREAM_CRYPTO_METHOD_TLSV1_2_CLIENT, STREAM_CRYPTO_PROTO_TLSV1_2)]
+#[case::tls_1_3_for_http(
+    "http://example.com",
+    STREAM_CRYPTO_METHOD_TLSV1_3_CLIENT,
+    STREAM_CRYPTO_PROTO_TLSV1_3
+)]
+#[case::tls_1_2_for_https(
+    "https://example.com",
+    STREAM_CRYPTO_METHOD_TLSV1_2_CLIENT,
+    STREAM_CRYPTO_PROTO_TLSV1_2
+)]
 fn test_allows_crypto_method_when_tls13_unavailable(
     #[case] uri: &str,
     #[case] crypto_method: i64,
@@ -270,8 +334,14 @@ fn test_allows_crypto_method_when_tls13_unavailable(
 
 /// `testSetsCryptoMethodMaxTls12()` and `testSetsCryptoMethodMaxTls13()`.
 #[rstest]
-#[case::test_sets_crypto_method_max_tls12(STREAM_CRYPTO_METHOD_TLSV1_2_CLIENT, STREAM_CRYPTO_PROTO_TLSV1_2)]
-#[case::test_sets_crypto_method_max_tls13(STREAM_CRYPTO_METHOD_TLSV1_3_CLIENT, STREAM_CRYPTO_PROTO_TLSV1_3)]
+#[case::test_sets_crypto_method_max_tls12(
+    STREAM_CRYPTO_METHOD_TLSV1_2_CLIENT,
+    STREAM_CRYPTO_PROTO_TLSV1_2
+)]
+#[case::test_sets_crypto_method_max_tls13(
+    STREAM_CRYPTO_METHOD_TLSV1_3_CLIENT,
+    STREAM_CRYPTO_PROTO_TLSV1_3
+)]
 fn test_sets_crypto_method_max(#[case] method: i64, #[case] proto: i64) {
     let res = get_send_result(arr([("crypto_method_max", int(method))]));
 
@@ -284,20 +354,32 @@ fn test_sets_crypto_method_max(#[case] method: i64, #[case] proto: i64) {
 fn test_sets_crypto_method_range_tls10_to_tls11() {
     let res = get_send_result(arr([
         ("crypto_method", int(STREAM_CRYPTO_METHOD_TLSV1_0_CLIENT)),
-        ("crypto_method_max", int(STREAM_CRYPTO_METHOD_TLSV1_1_CLIENT)),
+        (
+            "crypto_method_max",
+            int(STREAM_CRYPTO_METHOD_TLSV1_1_CLIENT),
+        ),
     ]));
 
     let opts = context_options(&res.unwrap(), "ssl");
 
-    assert_eq!(option(&opts, "min_proto_version"), int(STREAM_CRYPTO_PROTO_TLSV1_0));
-    assert_eq!(option(&opts, "max_proto_version"), int(STREAM_CRYPTO_PROTO_TLSV1_1));
+    assert_eq!(
+        option(&opts, "min_proto_version"),
+        int(STREAM_CRYPTO_PROTO_TLSV1_0)
+    );
+    assert_eq!(
+        option(&opts, "max_proto_version"),
+        int(STREAM_CRYPTO_PROTO_TLSV1_1)
+    );
 }
 
 #[test]
 fn test_rejects_inverted_crypto_method_range() {
     let result = get_send_result(arr([
         ("crypto_method", int(STREAM_CRYPTO_METHOD_TLSV1_2_CLIENT)),
-        ("crypto_method_max", int(STREAM_CRYPTO_METHOD_TLSV1_1_CLIENT)),
+        (
+            "crypto_method_max",
+            int(STREAM_CRYPTO_METHOD_TLSV1_1_CLIENT),
+        ),
     ]));
     expect_thrown(result, "InvalidArgumentException", "crypto_method_max");
 }
@@ -308,24 +390,42 @@ fn test_crypto_method_max_tls12_keeps_default_https_tls12_minimum() {
     let context = apply_default_tls_minimum("https://example.com", context(None, ssl));
 
     let ssl = wrapper_options(&context, "ssl");
-    assert_eq!(option(&ssl, "min_proto_version"), int(STREAM_CRYPTO_PROTO_TLSV1_2));
-    assert_eq!(option(&ssl, "max_proto_version"), int(STREAM_CRYPTO_PROTO_TLSV1_2));
+    assert_eq!(
+        option(&ssl, "min_proto_version"),
+        int(STREAM_CRYPTO_PROTO_TLSV1_2)
+    );
+    assert_eq!(
+        option(&ssl, "max_proto_version"),
+        int(STREAM_CRYPTO_PROTO_TLSV1_2)
+    );
 }
 
 #[test]
 fn test_https_crypto_method_max_tls12_request_option_keeps_default_minimum() {
-    let options = arr([("crypto_method_max", int(STREAM_CRYPTO_METHOD_TLSV1_2_CLIENT))]);
+    let options = arr([(
+        "crypto_method_max",
+        int(STREAM_CRYPTO_METHOD_TLSV1_2_CLIENT),
+    )]);
     let context = build_https_tls_context("https://example.com", &options).unwrap();
 
     let ssl = wrapper_options(&context, "ssl");
-    assert_eq!(option(&ssl, "min_proto_version"), int(STREAM_CRYPTO_PROTO_TLSV1_2));
-    assert_eq!(option(&ssl, "max_proto_version"), int(STREAM_CRYPTO_PROTO_TLSV1_2));
+    assert_eq!(
+        option(&ssl, "min_proto_version"),
+        int(STREAM_CRYPTO_PROTO_TLSV1_2)
+    );
+    assert_eq!(
+        option(&ssl, "max_proto_version"),
+        int(STREAM_CRYPTO_PROTO_TLSV1_2)
+    );
 }
 
 #[test]
 fn test_rejects_https_crypto_method_max_below_default_minimum() {
     let request = request("GET", "https://example.com", &[]);
-    let options = arr([("crypto_method_max", int(STREAM_CRYPTO_METHOD_TLSV1_1_CLIENT))]);
+    let options = arr([(
+        "crypto_method_max",
+        int(STREAM_CRYPTO_METHOD_TLSV1_1_CLIENT),
+    )]);
     let result = assert_tls_version_range_for_options(&request, &options);
     expect_thrown(result, "InvalidArgumentException", "crypto_method_max");
 }
@@ -337,8 +437,14 @@ fn test_allows_tls13_for_proxied_https() {
     let context = apply_proxy_tls_maximum("https://example.com", context);
 
     let ssl = wrapper_options(&context, "ssl");
-    assert_eq!(option(&ssl, "min_proto_version"), int(STREAM_CRYPTO_PROTO_TLSV1_2));
-    assert_eq!(option(&ssl, "max_proto_version"), int(STREAM_CRYPTO_PROTO_TLSV1_3));
+    assert_eq!(
+        option(&ssl, "min_proto_version"),
+        int(STREAM_CRYPTO_PROTO_TLSV1_2)
+    );
+    assert_eq!(
+        option(&ssl, "max_proto_version"),
+        int(STREAM_CRYPTO_PROTO_TLSV1_3)
+    );
 }
 
 #[test]
@@ -381,7 +487,10 @@ fn test_keeps_crypto_method_max_for_proxied_https() {
     let context = apply_proxy_tls_maximum("https://example.com", context);
 
     let ssl = wrapper_options(&context, "ssl");
-    assert_eq!(option(&ssl, "max_proto_version"), int(STREAM_CRYPTO_PROTO_TLSV1_2));
+    assert_eq!(
+        option(&ssl, "max_proto_version"),
+        int(STREAM_CRYPTO_PROTO_TLSV1_2)
+    );
 }
 
 fn crypto_groups() -> Value {
@@ -396,7 +505,11 @@ fn test_rejects_crypto_groups_for_https_requests() {
     let response = get_send_result(options.clone()).unwrap();
     assert_eq!(as_response(&response).unwrap().get_status_code(), 200);
 
-    let result = run(&default_handler(), &request("GET", "https://example.com", &[]), &options);
+    let result = run(
+        &default_handler(),
+        &request("GET", "https://example.com", &[]),
+        &options,
+    );
     let message =
         "Invalid crypto_groups request option: TLS groups not supported by the stream handler";
     expect_thrown(result, REQUEST_EXCEPTION, message);
@@ -413,7 +526,11 @@ fn test_rejects_crypto_groups_for_https_requests() {
     "Invalid crypto_method_max request option: crypto_groups requires TLS 1.3"
 )]
 fn test_validates_crypto_groups(#[case] options: PhpArray, #[case] message: &str) {
-    expect_thrown(get_send_result(options), "InvalidArgumentException", message);
+    expect_thrown(
+        get_send_result(options),
+        "InvalidArgumentException",
+        message,
+    );
 }
 
 /// `conflictingStreamContextProvider()`.
@@ -425,22 +542,47 @@ fn test_validates_crypto_groups(#[case] options: PhpArray, #[case] message: &str
 #[case::http_header("http", "header", Value::from("X-Test: 1"), "request headers")]
 #[case::http_max_redirects("http", "max_redirects", int(5), "allow_redirects")]
 #[case::http_method("http", "method", Value::from("POST"), "request method")]
-#[case::http_protocol_version("http", "protocol_version", Value::from("1.0"), "request protocol version")]
+#[case::http_protocol_version(
+    "http",
+    "protocol_version",
+    Value::from("1.0"),
+    "request protocol version"
+)]
 #[case::http_proxy("http", "proxy", Value::from("tcp://proxy.example.com:8125"), "proxy")]
 #[case::http_timeout("http", "timeout", int(1), "timeout")]
 #[case::ssl_allow_self_signed("ssl", "allow_self_signed", Value::Bool(true), "verify")]
 #[case::ssl_cafile("ssl", "cafile", Value::from(FILE), "verify")]
 #[case::ssl_capath("ssl", "capath", Value::from(DIR), "verify")]
-#[case::ssl_crypto_method("ssl", "crypto_method", int(STREAM_CRYPTO_METHOD_TLSV1_0_CLIENT), "crypto_method")]
+#[case::ssl_crypto_method(
+    "ssl",
+    "crypto_method",
+    int(STREAM_CRYPTO_METHOD_TLSV1_0_CLIENT),
+    "crypto_method"
+)]
 #[case::ssl_local_cert("ssl", "local_cert", Value::from(FILE), "cert")]
 #[case::ssl_local_pk("ssl", "local_pk", Value::from(FILE), "ssl_key")]
-#[case::ssl_max_protocol_version("ssl", "max_proto_version", int(STREAM_CRYPTO_PROTO_TLSV1_2), "crypto_method_max")]
-#[case::ssl_min_protocol_version("ssl", "min_proto_version", int(STREAM_CRYPTO_PROTO_TLSV1_0), "crypto_method")]
+#[case::ssl_max_protocol_version(
+    "ssl",
+    "max_proto_version",
+    int(STREAM_CRYPTO_PROTO_TLSV1_2),
+    "crypto_method_max"
+)]
+#[case::ssl_min_protocol_version(
+    "ssl",
+    "min_proto_version",
+    int(STREAM_CRYPTO_PROTO_TLSV1_0),
+    "crypto_method"
+)]
 #[case::ssl_passphrase("ssl", "passphrase", Value::from("secret"), "cert")]
 #[case::ssl_peer_name("ssl", "peer_name", Value::from("example.com"), "request URI")]
 #[case::ssl_verify_peer("ssl", "verify_peer", Value::Bool(false), "verify")]
 #[case::ssl_verify_peer_name("ssl", "verify_peer_name", Value::Bool(false), "verify")]
-#[case::stream_error_handler("stream", "error_handler", Value::from("callback"), "stream error handling")]
+#[case::stream_error_handler(
+    "stream",
+    "error_handler",
+    Value::from("callback"),
+    "stream error handling"
+)]
 #[case::stream_error_mode("stream", "error_mode", Value::from("error"), "stream error handling")]
 #[case::stream_error_store("stream", "error_store", Value::from("none"), "stream error handling")]
 fn test_rejects_conflicting_stream_context_options(
@@ -453,8 +595,14 @@ fn test_rejects_conflicting_stream_context_options(
     let result = get_send_result(arr([("stream_context", Value::Array(stream_context))]));
     let e = expect_thrown(result, "InvalidArgumentException", "");
     let message = thrown_message(&e);
-    assert!(message.contains(&format!("stream_context.{wrapper}.{name}")), "{message}");
-    assert!(message.contains("conflicts with Guzzle-managed"), "{message}");
+    assert!(
+        message.contains(&format!("stream_context.{wrapper}.{name}")),
+        "{message}"
+    );
+    assert!(
+        message.contains("conflicts with Guzzle-managed"),
+        "{message}"
+    );
     assert!(message.contains(replacement), "{message}");
 }
 
@@ -589,7 +737,11 @@ impl InvalidKey {
 fn test_ensures_cert_option_shape_is_valid(#[case] cert: InvalidKey) {
     let request = request("GET", "http://example.com", &[]);
     let result = run(&default_handler(), &request, &arr([("cert", cert.value())]));
-    expect_thrown(result, "InvalidArgumentException", "Invalid cert request option");
+    expect_thrown(
+        result,
+        "InvalidArgumentException",
+        "Invalid cert request option",
+    );
 }
 
 /// `invalidSslKeyOptionProvider()`.
@@ -601,6 +753,14 @@ fn test_ensures_cert_option_shape_is_valid(#[case] cert: InvalidKey) {
 #[case(InvalidKey::Object)]
 fn test_ensures_ssl_key_option_shape_is_valid(#[case] ssl_key: InvalidKey) {
     let request = request("GET", "http://example.com", &[]);
-    let result = run(&default_handler(), &request, &arr([("ssl_key", ssl_key.value())]));
-    expect_thrown(result, "InvalidArgumentException", "Invalid ssl_key request option");
+    let result = run(
+        &default_handler(),
+        &request,
+        &arr([("ssl_key", ssl_key.value())]),
+    );
+    expect_thrown(
+        result,
+        "InvalidArgumentException",
+        "Invalid ssl_key request option",
+    );
 }

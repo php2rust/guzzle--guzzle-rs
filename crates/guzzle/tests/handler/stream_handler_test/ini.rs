@@ -54,7 +54,12 @@ fn test_does_not_inject_user_agent_from_ini() {
     let handler = default_handler();
     ini_set(Some("IniAgent/1.0"), None);
 
-    run(&handler, &request("GET", &url(&server), &[]), &PhpArray::new()).unwrap();
+    run(
+        &handler,
+        &request("GET", &url(&server), &[]),
+        &PhpArray::new(),
+    )
+    .unwrap();
 
     assert!(!server.received()[0].has_header(b"User-Agent"));
 }
@@ -78,7 +83,12 @@ fn test_does_not_send_the_from_ini_value() {
     let handler = default_handler();
     ini_set(None, Some("ini@example.com"));
 
-    run(&handler, &request("GET", &url(&server), &[]), &PhpArray::new()).unwrap();
+    run(
+        &handler,
+        &request("GET", &url(&server), &[]),
+        &PhpArray::new(),
+    )
+    .unwrap();
 
     // The wrapper offers no way to omit the From header entirely when the
     // ini is configured, so accept absence or an empty value.
@@ -91,7 +101,12 @@ fn test_does_not_send_a_from_header_when_the_ini_is_not_set() {
     let handler = default_handler();
     ini_set(None, None);
 
-    run(&handler, &request("GET", &url(&server), &[]), &PhpArray::new()).unwrap();
+    run(
+        &handler,
+        &request("GET", &url(&server), &[]),
+        &PhpArray::new(),
+    )
+    .unwrap();
     let after = ini().from;
 
     assert!(!server.received()[0].has_header(b"From"));
@@ -121,7 +136,9 @@ fn serve_two() -> crate::server::Server {
 /// `$handler(new Request('GET', $uri), [])->wait()` from a callback.
 fn nested(handler: &Arc<StreamHandler>, uri: &str) -> Result<(), Thrown> {
     let request = request("GET", uri, &[]);
-    run(handler, &request, &PhpArray::new()).map(|_| ()).map_err(|e| guzzle::php::to_thrown(&e))
+    run(handler, &request, &PhpArray::new())
+        .map(|_| ())
+        .map_err(|e| guzzle::php::to_thrown(&e))
 }
 
 #[test]
@@ -141,7 +158,12 @@ fn test_does_not_send_a_from_ini_value_set_during_another_transfer() {
         }
         Ok(Value::Null)
     });
-    run(&handler, &request("GET", &url(&server), &[]), &arr([("progress", progress)])).unwrap();
+    run(
+        &handler,
+        &request("GET", &url(&server), &[]),
+        &arr([("progress", progress)]),
+    )
+    .unwrap();
 
     // The nested transfer started inside the outer open.
     assert_eq!(outer_from.lock().unwrap().as_deref(), Some(""));

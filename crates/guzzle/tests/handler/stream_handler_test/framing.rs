@@ -12,15 +12,17 @@ use guzzle::exception::{
 };
 use guzzle::php::{as_response, callable};
 use guzzle::transfer_stats::as_transfer_stats;
+use guzzle_psr7::Request;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::utils::stream_to_value;
-use guzzle_psr7::Request;
 use php_value::stream::stream_context_get_options;
 use php_value::{Key, PhpArray, PhpString, Thrown, Value};
 use psr_http_message::{MessageInterface as _, ResponseInterface as _, Stream};
 use rstest::rstest;
 
-use super::{body, contents, create_response_of, default_handler, request, send, serve_raw, stream_of, url};
+use super::{
+    body, contents, create_response_of, default_handler, request, send, serve_raw, stream_of, url,
+};
 use crate::support::{
     Calls, arr, expect_thrown, same_object, same_request, same_response, thrown_message,
     transfer_exception,
@@ -35,7 +37,12 @@ fn get() -> Request {
 
 /// `createResponse()` that fulfills: its response.
 #[track_caller]
-fn respond(request: &Request, options: &PhpArray, stream: Stream, headers: &[&str]) -> guzzle_psr7::Response {
+fn respond(
+    request: &Request,
+    options: &PhpArray,
+    stream: Stream,
+    headers: &[&str],
+) -> guzzle_psr7::Response {
     let response = create_response_of(request, options, stream, headers).unwrap();
     as_response(&response).unwrap().clone()
 }
@@ -84,7 +91,10 @@ fn test_throws_response_transfer_exception_when_content_length_body_is_short() {
     let stats = stats.argument(0, 0);
     let stats = as_transfer_stats(&stats).unwrap();
     assert!(stats.has_response());
-    assert!(same_response(exception.get_response().unwrap(), stats.get_response()));
+    assert!(same_response(
+        exception.get_response().unwrap(),
+        stats.get_response()
+    ));
     assert!(same_object(&e, Some(stats.get_handler_error_data())));
 }
 
@@ -132,7 +142,13 @@ fn test_short_content_length_body_on205_rejects() {
 
     let result = create_response_of(&get(), &PhpArray::new(), stream_of("ab"), &headers);
     let e = expect_thrown(result, RESPONSE_TRANSFER_EXCEPTION, "");
-    assert_eq!(transfer_exception(&e).get_response().unwrap().get_status_code(), 205);
+    assert_eq!(
+        transfer_exception(&e)
+            .get_response()
+            .unwrap()
+            .get_status_code(),
+        205
+    );
 }
 
 #[test]
@@ -185,10 +201,19 @@ fn test_rejects_conflicting_content_length_before_reading_body() {
 
     let result = create_response_of(&get(), &PhpArray::new(), source, &headers);
     let e = expect_thrown(result, RESPONSE_TRANSFER_EXCEPTION, "");
-    assert_eq!(thrown_message(&e), "Invalid Content-Length response header: values conflict");
+    assert_eq!(
+        thrown_message(&e),
+        "Invalid Content-Length response header: values conflict"
+    );
     let exception = transfer_exception(&e);
-    assert!(instance_of(exception.get_previous().unwrap(), "RuntimeException"));
-    let lengths = exception.get_response().unwrap().get_header(b"Content-Length");
+    assert!(instance_of(
+        exception.get_previous().unwrap(),
+        "RuntimeException"
+    ));
+    let lengths = exception
+        .get_response()
+        .unwrap()
+        .get_header(b"Content-Length");
     assert_eq!(lengths, [PhpString::from("3"), PhpString::from("5")]);
 
     assert!(!was_read.load(Ordering::SeqCst));
@@ -335,7 +360,8 @@ fn test_rejects_content_length_with_transfer_encoding_before_callbacks_or_body_r
     assert!(!on_headers_called.load(Ordering::SeqCst));
 }
 
-const CHUNKED: &[u8] = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n";
+const CHUNKED: &[u8] =
+    b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n";
 
 #[test]
 fn test_chunked_response_without_content_length_remains_valid() {
@@ -348,20 +374,31 @@ fn test_chunked_response_without_content_length_remains_valid() {
     let Value::Array(wrapper_data) = body(&response).get_metadata(Some(b"wrapper_data")) else {
         panic!("wrapper_data is not an array");
     };
-    assert!(wrapper_data.values().any(|line| *line == Value::from("Transfer-Encoding: chunked")));
+    assert!(
+        wrapper_data
+            .values()
+            .any(|line| *line == Value::from("Transfer-Encoding: chunked"))
+    );
     assert_eq!(contents(&response), "abc");
     let context = stream_context_get_options(&body(&response).detach().unwrap()).unwrap();
     let Some(Value::Array(http)) = context.get(&Key::from("http")) else {
         panic!("{context:?}");
     };
-    assert_eq!(http.get(&Key::from("auto_decode")), Some(&Value::Bool(false)));
+    assert_eq!(
+        http.get(&Key::from("auto_decode")),
+        Some(&Value::Bool(false))
+    );
 }
 
 #[test]
 fn test_buffers_chunked_response_without_exposing_transfer_encoding() {
     let server = serve_raw(CHUNKED);
     let handler = default_handler();
-    let response = send(&handler, &request("GET", &url(&server), &[]), &PhpArray::new());
+    let response = send(
+        &handler,
+        &request("GET", &url(&server), &[]),
+        &PhpArray::new(),
+    );
 
     assert!(!response.has_header(b"Transfer-Encoding"));
     assert_eq!(contents(&response), "abc");
@@ -369,9 +406,14 @@ fn test_buffers_chunked_response_without_exposing_transfer_encoding() {
 
 #[test]
 fn test_decodes_chunked_http10_response() {
-    let server = serve_raw(b"HTTP/1.0 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n");
+    let server =
+        serve_raw(b"HTTP/1.0 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n");
     let handler = default_handler();
-    let response = send(&handler, &request("GET", &url(&server), &[]), &PhpArray::new());
+    let response = send(
+        &handler,
+        &request("GET", &url(&server), &[]),
+        &PhpArray::new(),
+    );
 
     assert_eq!(response.get_protocol_version(), "1.0");
     assert!(!response.has_header(b"Transfer-Encoding"));
