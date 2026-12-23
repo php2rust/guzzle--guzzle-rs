@@ -22,9 +22,7 @@ use php_value::{Key, PhpArray, PhpString, Thrown, Value};
 use psr_http_message::{MessageInterface as _, RequestInterface as _, ResponseInterface as _};
 
 use super::CurlFactoryInterface;
-use crate::exception::{
-    NetworkClass, ResponseClass, TransferClass, TransferException, instance_of,
-};
+use crate::exception::{NetworkClass, ResponseClass, TransferClass, TransferException};
 use crate::handler::easy_handle::{EasyHandle, EasyRef, Failures};
 use crate::handler::uri_diagnostic;
 use crate::php::{

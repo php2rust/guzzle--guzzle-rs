@@ -19,8 +19,8 @@ use super::clock;
 use crate::exception::{ResponseClass, TransferException, invalid_argument};
 use crate::handler_stack::HandlerStack;
 use crate::php::{
-    self, Invokable, as_request, as_response, error, get, is_callable, is_numeric, isset, to_float,
-    to_thrown,
+    self, Invokable, as_request, as_response, error, from_thrown, get, is_callable, is_numeric,
+    isset, to_float, to_thrown,
 };
 use crate::transfer_stats::TransferStats;
 
