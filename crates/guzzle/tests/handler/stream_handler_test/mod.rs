@@ -4,6 +4,7 @@
 //! Upstream: none
 
 mod basics;
+mod bodies;
 mod bodiless;
 mod chunked;
 mod decoding;
