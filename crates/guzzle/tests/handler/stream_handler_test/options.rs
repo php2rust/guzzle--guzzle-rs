@@ -183,7 +183,7 @@ fn test_preserves_transfer_exception_thrown_by_progress_callback() {
         &arr([("progress", progress)]),
     );
     let e = expect_thrown(result, CONNECT_EXCEPTION, "");
-    assert!(same_object(&nested, &e));
+    assert!(same_object(&nested, Some(&e)));
 }
 
 #[test]

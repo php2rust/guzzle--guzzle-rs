@@ -8,6 +8,7 @@ mod bodiless;
 mod chunked;
 mod decoding;
 mod errors;
+mod failures;
 mod framing;
 mod ini;
 mod options;
