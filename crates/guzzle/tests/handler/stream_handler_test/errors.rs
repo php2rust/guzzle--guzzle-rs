@@ -32,9 +32,15 @@ use crate::support::{
 
 #[test]
 fn test_classifies_stream_timeout_errors() {
-    assert!(is_connect_timeout_error(b"fopen(): SSL: Handshake timed out"));
-    assert!(is_connect_timeout_error(b"fopen(): Failed to open stream: Connection timed out"));
-    assert!(is_connect_timeout_error(b"fopen(): Failed to open stream: Operation timed out"));
+    assert!(is_connect_timeout_error(
+        b"fopen(): SSL: Handshake timed out"
+    ));
+    assert!(is_connect_timeout_error(
+        b"fopen(): Failed to open stream: Connection timed out"
+    ));
+    assert!(is_connect_timeout_error(
+        b"fopen(): Failed to open stream: Operation timed out"
+    ));
     assert!(is_connect_timeout_error(
         b"stream_socket_client(): Unable to connect to example.test:443 (Operation timed out)"
     ));
@@ -88,9 +94,15 @@ fn test_classifies_stream_connection_errors() {
 
 #[test]
 fn test_classifies_stream_send_errors() {
-    assert!(is_send_error(b"Send of 65536 bytes failed with errno=110 Connection timed out"));
-    assert!(is_send_error(b"Send of 8192 bytes failed with errno=60 Operation timed out"));
-    assert!(!is_send_error(b"fopen(): Failed to open stream: Connection timed out"));
+    assert!(is_send_error(
+        b"Send of 65536 bytes failed with errno=110 Connection timed out"
+    ));
+    assert!(is_send_error(
+        b"Send of 8192 bytes failed with errno=60 Operation timed out"
+    ));
+    assert!(!is_send_error(
+        b"fopen(): Failed to open stream: Connection timed out"
+    ));
     assert!(!is_send_error(b"HTTP request failed!"));
 }
 
@@ -108,8 +120,12 @@ fn test_classifies_stream_network_errors() {
           routines::unexpected eof while reading"
     ));
     // A bare connect-phase reset (no "SSL:" prefix) is not a network error.
-    assert!(!is_network_error(b"fopen(): Failed to open stream: Connection reset by peer"));
-    assert!(!is_network_error(b"fopen(): Failed to open stream: Connection refused"));
+    assert!(!is_network_error(
+        b"fopen(): Failed to open stream: Connection reset by peer"
+    ));
+    assert!(!is_network_error(
+        b"fopen(): Failed to open stream: Connection refused"
+    ));
 }
 
 #[test]
@@ -213,7 +229,10 @@ fn body_whose_contents_throw(data: &str, previous: &Value) -> StreamSource {
 fn assert_same_method_and_uri(request: &Request, e: &Value) {
     let exception_request = transfer_exception(e).get_request();
     assert_eq!(request.get_method(), exception_request.get_method());
-    assert_eq!(request.get_uri().to_php_string(), exception_request.get_uri().to_php_string());
+    assert_eq!(
+        request.get_uri().to_php_string(),
+        exception_request.get_uri().to_php_string()
+    );
 }
 
 #[test]
@@ -231,8 +250,14 @@ fn test_rejects_request_exception_when_request_body_read_times_out() {
     let options = arr([("on_stats", stats.returning(Value::Null))]);
     let e = expect_thrown(run(&handler, &request, &options), REQUEST_EXCEPTION, "");
     assert_same_method_and_uri(&request, &e);
-    assert_eq!(thrown_message(&e), "Timed out while reading the request body");
-    assert!(same_object(&previous, transfer_exception(&e).get_previous()));
+    assert_eq!(
+        thrown_message(&e),
+        "Timed out while reading the request body"
+    );
+    assert!(same_object(
+        &previous,
+        transfer_exception(&e).get_previous()
+    ));
     assert!(instance_of(&e, REQUEST_EXCEPTION_INTERFACE));
     assert!(!instance_of(&e, NETWORK_EXCEPTION_INTERFACE));
     assert!(!instance_of(&e, RESPONSE_EXCEPTION));
@@ -242,7 +267,10 @@ fn test_rejects_request_exception_when_request_body_read_times_out() {
     let stats = as_transfer_stats(&stats).unwrap();
     assert!(!stats.has_response());
     let exception_request = transfer_exception(&e).get_request();
-    assert_eq!(exception_request.get_method(), stats.get_request().get_method());
+    assert_eq!(
+        exception_request.get_method(),
+        stats.get_request().get_method()
+    );
     assert_eq!(
         exception_request.get_uri().to_php_string(),
         stats.get_request().get_uri().to_php_string()
@@ -258,10 +286,17 @@ fn test_request_body_read_failure_uses_fallback_message_when_message_empty() {
     let body = body_whose_contents_throw("data", &previous);
     let request = request_with_body("PUT", &url(&server), &PhpArray::new(), body);
 
-    let e = expect_thrown(run(&handler, &request, &PhpArray::new()), REQUEST_EXCEPTION, "");
+    let e = expect_thrown(
+        run(&handler, &request, &PhpArray::new()),
+        REQUEST_EXCEPTION,
+        "",
+    );
     assert_same_method_and_uri(&request, &e);
     assert_eq!(thrown_message(&e), "Failed to read the request body");
-    assert!(same_object(&previous, transfer_exception(&e).get_previous()));
+    assert!(same_object(
+        &previous,
+        transfer_exception(&e).get_previous()
+    ));
 }
 
 /// `transportLookingRequestBodyFailureMessageProvider()`.
@@ -298,10 +333,17 @@ fn test_request_body_failure_is_not_repromoted_to_network_exception_by_message(
     let body = body_whose_contents_throw("x", &previous);
     let request = request_with_body("PUT", &url(&server), &PhpArray::new(), body);
 
-    let e = expect_thrown(run(&handler, &request, &PhpArray::new()), REQUEST_EXCEPTION, "");
+    let e = expect_thrown(
+        run(&handler, &request, &PhpArray::new()),
+        REQUEST_EXCEPTION,
+        "",
+    );
     assert_same_method_and_uri(&request, &e);
     assert_eq!(thrown_message(&e), message);
-    assert!(same_object(&previous, transfer_exception(&e).get_previous()));
+    assert!(same_object(
+        &previous,
+        transfer_exception(&e).get_previous()
+    ));
     assert!(instance_of(&e, REQUEST_EXCEPTION_INTERFACE));
     assert!(!instance_of(&e, RESPONSE_EXCEPTION));
     assert!(!instance_of(&e, NETWORK_EXCEPTION_INTERFACE));
@@ -403,5 +445,9 @@ fn test_rejects_non_callable_on_stats() {
 
     let request = request("GET", "http://example.com", &[]);
     let result = handler.invoke(&request, &arr([("on_stats", Value::Bool(false))]));
-    expect_thrown(result, "InvalidArgumentException", "on_stats must be callable");
+    expect_thrown(
+        result,
+        "InvalidArgumentException",
+        "on_stats must be callable",
+    );
 }

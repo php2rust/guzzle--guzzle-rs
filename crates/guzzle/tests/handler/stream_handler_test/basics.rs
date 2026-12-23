@@ -3,8 +3,8 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/StreamHandlerTest.php
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use guzzle::exception::{
     CONNECT_EXCEPTION, NETWORK_EXCEPTION, NETWORK_EXCEPTION_INTERFACE, NETWORK_TIMEOUT_EXCEPTION,
@@ -12,9 +12,9 @@ use guzzle::exception::{
 };
 use guzzle::handler::stream_handler::{get_default_context, resolve_host};
 use guzzle::php::{callable, to_thrown};
+use guzzle_psr7::Request;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::utils::{StreamSource, stream_for};
-use guzzle_psr7::Request;
 use php_value::stream::stream_context_get_options;
 use php_value::{Key, PhpArray, Value};
 use psr_http_message::{MessageInterface as _, RequestInterface as _, UriInterface as _};
@@ -32,7 +32,11 @@ use crate::support::{
 fn test_returns_response_for_successful_request() {
     let server = queue_res();
     let handler = default_handler();
-    let response = send(&handler, &request("GET", &url(&server), &[("Foo", "Bar")]), &PhpArray::new());
+    let response = send(
+        &handler,
+        &request("GET", &url(&server), &[("Foo", "Bar")]),
+        &PhpArray::new(),
+    );
     assert_eq!(response.get_status_code(), 200);
     assert_eq!(response.get_reason_phrase(), "OK");
     assert_eq!(response.get_header_line(b"Foo"), "Bar");
@@ -43,7 +47,10 @@ fn test_returns_response_for_successful_request() {
     assert_eq!(sent.get_uri().get_host(), "127.0.0.1");
     assert_eq!(sent.get_uri().get_port(), Some(i64::from(server.port())));
     assert_eq!(sent.get_uri().get_path(), "/");
-    assert_eq!(sent.get_header_line(b"Host"), format!("127.0.0.1:{}", server.port()).as_str());
+    assert_eq!(
+        sent.get_header_line(b"Host"),
+        format!("127.0.0.1:{}", server.port()).as_str()
+    );
     assert_eq!(sent.get_header_line(b"foo"), "Bar");
 }
 
@@ -51,7 +58,11 @@ fn test_returns_response_for_successful_request() {
 fn test_rejects_unknown_constructor_option() {
     let options = arr([("unknown", Value::Bool(true))]);
     let message = "Invalid StreamHandler constructor option \"unknown\".";
-    expect_thrown(guzzle::handler::StreamHandler::new(&options), INVALID_ARGUMENT, message);
+    expect_thrown(
+        guzzle::handler::StreamHandler::new(&options),
+        INVALID_ARGUMENT,
+        message,
+    );
 }
 
 /// `connectionCapOptionProvider()`.
@@ -65,7 +76,11 @@ fn test_rejects_stream_requests_when_connection_caps_are_configured(#[case] opti
                    because streamed connections cannot be capped.";
     let request = request("GET", "http://localhost/", &[]);
     let options = arr([("stream", Value::Bool(true))]);
-    expect_thrown(handler.invoke(&request, &options), INVALID_ARGUMENT, message);
+    expect_thrown(
+        handler.invoke(&request, &options),
+        INVALID_ARGUMENT,
+        message,
+    );
 }
 
 #[test]
@@ -75,7 +90,11 @@ fn test_rejects_on_trailers_request_option() {
                    supported because the stream handler cannot observe trailers.";
     let options = arr([("on_trailers", callable(|_| Ok(Value::Null)))]);
     let request = request("GET", "http://localhost/", &[]);
-    expect_thrown(handler.invoke(&request, &options), INVALID_ARGUMENT, message);
+    expect_thrown(
+        handler.invoke(&request, &options),
+        INVALID_ARGUMENT,
+        message,
+    );
 }
 
 fn capped() -> PhpArray {
@@ -90,7 +109,11 @@ fn test_allows_buffered_requests_when_connection_caps_are_configured() {
     let server = queue_res();
     let handler = handler(&capped());
 
-    let response = send(&handler, &request("GET", &url(&server), &[]), &PhpArray::new());
+    let response = send(
+        &handler,
+        &request("GET", &url(&server), &[]),
+        &PhpArray::new(),
+    );
 
     assert_eq!(response.get_status_code(), 200);
 }
@@ -171,10 +194,14 @@ fn test_rejects_invalid_request_content_length(#[case] content_length: &[&str]) 
         many => Value::Array(PhpArray::list(many.iter().map(|v| Value::from(*v)))),
     };
     let headers = arr([("Content-Length", value)]);
-    let request =
-        Request::new(b"GET", url(&server).as_str(), &headers, None, b"1.1").unwrap();
+    let request = Request::new(b"GET", url(&server).as_str(), &headers, None, b"1.1").unwrap();
 
-    assert_request_exception(&handler, &request, &PhpArray::new(), "Invalid Content-Length request header");
+    assert_request_exception(
+        &handler,
+        &request,
+        &PhpArray::new(),
+        "Invalid Content-Length request header",
+    );
 }
 
 /// `forceIpResolveIpLiteralProvider()`.
@@ -185,7 +212,10 @@ fn test_rejects_invalid_request_content_length(#[case] content_length: &[&str]) 
 #[case("[2001:db8::1]", "v6")]
 #[case("127.0.0.1", "v4")]
 #[case("127.0.0.1", "v6")]
-fn test_resolve_host_does_not_resolve_ip_literals(#[case] host: &str, #[case] force_ip_resolve: &str) {
+fn test_resolve_host_does_not_resolve_ip_literals(
+    #[case] host: &str,
+    #[case] force_ip_resolve: &str,
+) {
     let request = request("GET", &format!("http://{host}/"), &[]);
 
     let options = arr([("force_ip_resolve", Value::from(force_ip_resolve))]);
@@ -241,7 +271,10 @@ fn test_default_context_folds_numeric_ipv4_peer_name(#[case] host: &str, #[case]
     let Some(Value::Array(ssl)) = context.get(&Key::from("ssl")) else {
         panic!("{context:?}");
     };
-    assert_eq!(ssl.get(&Key::from("peer_name")), Some(&Value::from(expected)));
+    assert_eq!(
+        ssl.get(&Key::from("peer_name")),
+        Some(&Value::from(expected))
+    );
 }
 
 /// `on_stats` that records whether it was called.
@@ -348,7 +381,11 @@ fn test_url_text_does_not_make_unanswered_request_connect_exception(#[case] path
     let handler = default_handler();
     let request = request("GET", &format!("{}{path}", url(&server)), &[]);
 
-    let e = expect_thrown(run(&handler, &request, &PhpArray::new()), TRANSFER_EXCEPTION, "");
+    let e = expect_thrown(
+        run(&handler, &request, &PhpArray::new()),
+        TRANSFER_EXCEPTION,
+        "",
+    );
     assert!(same_request(&request, transfer_exception(&e).get_request()));
     assert!(thrown_message(&e).contains("HTTP request failed!"));
     assert!(!instance_of(&e, CONNECT_EXCEPTION));
@@ -361,7 +398,11 @@ fn assert_redacted(e: &Value, secrets: &[&str]) {
     assert!(instance_of(previous, "RuntimeException"));
     for secret in secrets {
         assert!(!thrown_message(e).contains(secret), "{}", thrown_message(e));
-        assert!(!thrown_message(previous).contains(secret), "{}", thrown_message(previous));
+        assert!(
+            !thrown_message(previous).contains(secret),
+            "{}",
+            thrown_message(previous)
+        );
     }
 }
 
@@ -377,7 +418,12 @@ fn test_does_not_leak_request_uri_credentials_in_connection_error_message() {
 
     let e = expect_thrown(result, CONNECT_EXCEPTION, "");
     assert!(same_request(&request, transfer_exception(&e).get_request()));
-    let secrets = ["STREAM_USER", "STREAM_PASSWORD", "STREAM_QUERY", "STREAM_FRAGMENT"];
+    let secrets = [
+        "STREAM_USER",
+        "STREAM_PASSWORD",
+        "STREAM_QUERY",
+        "STREAM_FRAGMENT",
+    ];
     assert_redacted(&e, &secrets);
 }
 
@@ -385,7 +431,10 @@ fn test_does_not_leak_request_uri_credentials_in_connection_error_message() {
 /// its messages are those of `html_errors=0`, and the HTML-escaped form
 /// is redacted all the same.
 #[rstest]
-#[case::at_sign_in_query("http://localhost:123/path?email=user@example.org&token=STREAM_QUERY", "0")]
+#[case::at_sign_in_query(
+    "http://localhost:123/path?email=user@example.org&token=STREAM_QUERY",
+    "0"
+)]
 #[case::html_errors("http://localhost:123/path?name=o'neil&token=STREAM_QUERY", "1")]
 fn test_does_not_leak_request_uri_query_in_connection_error_message_when_php_rewrites_url(
     #[case] uri: &str,
@@ -393,7 +442,11 @@ fn test_does_not_leak_request_uri_query_in_connection_error_message_when_php_rew
 ) {
     let handler = default_handler();
 
-    let result = run(&handler, &request("GET", uri, &[]), &arr([("timeout", Value::Float(0.01))]));
+    let result = run(
+        &handler,
+        &request("GET", uri, &[]),
+        &arr([("timeout", Value::Float(0.01))]),
+    );
 
     let e = expect_thrown(result, CONNECT_EXCEPTION, "");
     assert_redacted(&e, &["STREAM_QUERY"]);

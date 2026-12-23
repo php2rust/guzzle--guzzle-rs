@@ -7,9 +7,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use guzzle::exception::{RESPONSE_TRANSFER_EXCEPTION, instance_of};
-use guzzle::php::callable;
+use guzzle::php::{callable, from_thrown};
 use guzzle_psr7::exception::TIMEOUT_EXCEPTION;
-use guzzle::php::from_thrown;
 use php_value::stream::{fclose, stream_get_contents};
 use php_value::{PhpArray, Value};
 use psr_http_message::{MessageInterface as _, ResponseInterface as _};
@@ -36,7 +35,10 @@ fn test_detaches_unread_streamed_chunked_body_with_php_decoding() {
     let response = send(&handler, &request("GET", &url(&server), &[]), &streamed());
 
     let resource = body(&response).detach().unwrap();
-    assert_eq!(stream_get_contents(&resource, None, -1).unwrap().unwrap(), "abc");
+    assert_eq!(
+        stream_get_contents(&resource, None, -1).unwrap().unwrap(),
+        "abc"
+    );
     fclose(&resource).unwrap();
 }
 
@@ -49,7 +51,10 @@ fn test_detaches_partially_read_streamed_chunked_body() {
     assert_eq!(body.read(1).unwrap(), "a");
 
     let resource = body.detach().unwrap();
-    assert_eq!(stream_get_contents(&resource, None, -1).unwrap().unwrap(), "bc");
+    assert_eq!(
+        stream_get_contents(&resource, None, -1).unwrap().unwrap(),
+        "bc"
+    );
     fclose(&resource).unwrap();
 }
 
@@ -74,7 +79,10 @@ fn test_decodes_chunked_transfer_before_gzip_content() {
 
     assert!(!response.has_header(b"Transfer-Encoding"));
     assert!(!response.has_header(b"Content-Encoding"));
-    assert_eq!(response.get_header_line(b"x-encoded-content-encoding"), "gzip");
+    assert_eq!(
+        response.get_header_line(b"x-encoded-content-encoding"),
+        "gzip"
+    );
     assert_eq!(contents(&response), "decoded");
 }
 
@@ -148,41 +156,124 @@ fn invalid_chunked_bodies() -> Vec<(&'static str, Vec<u8>, &'static str)> {
         ("empty body", String::new(), ENDED),
         ("missing last chunk", "5\r\nhello\r\n".into(), ENDED),
         ("ends in chunk data", "5\r\nhel".into(), ENDED),
-        ("ends before CRLF after chunk data", "5\r\nhello".into(), ENDED),
+        (
+            "ends before CRLF after chunk data",
+            "5\r\nhello".into(),
+            ENDED,
+        ),
         ("ends in chunk size", "5\r\nhello\r\n6".into(), ENDED),
-        ("ends in chunk extension", "5\r\nhello\r\n6;a\r".into(), ENDED),
+        (
+            "ends in chunk extension",
+            "5\r\nhello\r\n6;a\r".into(),
+            ENDED,
+        ),
         ("ends after last chunk", "5\r\nhello\r\n0\r\n".into(), ENDED),
         ("ends in final CRLF", "5\r\nhello\r\n0\r\n\r".into(), ENDED),
-        ("ends in trailer section", "5\r\nhello\r\n0\r\nX-A: 1\r\n".into(), ENDED),
-        ("bare CR ends chunk size", "5\rhello\r\n0\r\n\r\n".into(), ENDED),
+        (
+            "ends in trailer section",
+            "5\r\nhello\r\n0\r\nX-A: 1\r\n".into(),
+            ENDED,
+        ),
+        (
+            "bare CR ends chunk size",
+            "5\rhello\r\n0\r\n\r\n".into(),
+            ENDED,
+        ),
         ("largest chunk size", largest, ENDED),
-        ("non-hex chunk size", "zz\r\nhello\r\n0\r\n\r\n".into(), SIZE),
+        (
+            "non-hex chunk size",
+            "zz\r\nhello\r\n0\r\n\r\n".into(),
+            SIZE,
+        ),
         ("empty chunk size", "\r\nhello\r\n0\r\n\r\n".into(), SIZE),
         ("signed chunk size", "+5\r\nhello\r\n0\r\n\r\n".into(), SIZE),
-        ("negative chunk size", "-5\r\nhello\r\n0\r\n\r\n".into(), SIZE),
-        ("space before chunk size", " 5\r\nhello\r\n0\r\n\r\n".into(), SIZE),
-        ("invalid later chunk size", "5\r\nhello\r\nzz\r\n world\r\n0\r\n\r\n".into(), SIZE),
-        ("eighteen digit chunk size", "000000000000000005\r\nhello\r\n0\r\n\r\n".into(), SIZE),
+        (
+            "negative chunk size",
+            "-5\r\nhello\r\n0\r\n\r\n".into(),
+            SIZE,
+        ),
+        (
+            "space before chunk size",
+            " 5\r\nhello\r\n0\r\n\r\n".into(),
+            SIZE,
+        ),
+        (
+            "invalid later chunk size",
+            "5\r\nhello\r\nzz\r\n world\r\n0\r\n\r\n".into(),
+            SIZE,
+        ),
+        (
+            "eighteen digit chunk size",
+            "000000000000000005\r\nhello\r\n0\r\n\r\n".into(),
+            SIZE,
+        ),
         (
             "chunk size above the signed 64-bit range",
             "8000000000000000\r\nhello\r\n0\r\n\r\n".into(),
             SIZE,
         ),
-        ("seventeen significant digits", "10000000000000000\r\nhello\r\n0\r\n\r\n".into(), SIZE),
-        ("chunk data longer than its size", "5\r\nhello!\r\n0\r\n\r\n".into(), DATA),
-        ("text instead of CRLF after chunk data", "5\r\nhelloXX0\r\n\r\n".into(), DATA),
-        ("CR then text after chunk data", "5\r\nhello\rX\n0\r\n\r\n".into(), DATA),
-        ("trailer field without colon", "5\r\nhello\r\n0\r\nbogus\r\n\r\n".into(), TRAILER),
-        ("trailer field with NUL", "5\r\nhello\r\n0\r\nX-A: a\0b\r\n\r\n".into(), TRAILER),
-        ("folded trailer field", "5\r\nhello\r\n0\r\nX-A: a\r\n b\r\n\r\n".into(), TRAILER),
-        ("bare CR in trailer field", "5\r\nhello\r\n0\r\nX-A: a\rb\r\n\r\n".into(), TRAILER),
+        (
+            "seventeen significant digits",
+            "10000000000000000\r\nhello\r\n0\r\n\r\n".into(),
+            SIZE,
+        ),
+        (
+            "chunk data longer than its size",
+            "5\r\nhello!\r\n0\r\n\r\n".into(),
+            DATA,
+        ),
+        (
+            "text instead of CRLF after chunk data",
+            "5\r\nhelloXX0\r\n\r\n".into(),
+            DATA,
+        ),
+        (
+            "CR then text after chunk data",
+            "5\r\nhello\rX\n0\r\n\r\n".into(),
+            DATA,
+        ),
+        (
+            "trailer field without colon",
+            "5\r\nhello\r\n0\r\nbogus\r\n\r\n".into(),
+            TRAILER,
+        ),
+        (
+            "trailer field with NUL",
+            "5\r\nhello\r\n0\r\nX-A: a\0b\r\n\r\n".into(),
+            TRAILER,
+        ),
+        (
+            "folded trailer field",
+            "5\r\nhello\r\n0\r\nX-A: a\r\n b\r\n\r\n".into(),
+            TRAILER,
+        ),
+        (
+            "bare CR in trailer field",
+            "5\r\nhello\r\n0\r\nX-A: a\rb\r\n\r\n".into(),
+            TRAILER,
+        ),
         ("trailer field too long", long_trailer, TRAILER),
         ("trailer section too long", long_section, TRAILER),
-        ("text after final CR", "5\r\nhello\r\n0\r\n\rX".into(), TRAILER),
-        ("second CR in final CRLF", "5\r\nhello\r\n0\r\n\r\r\n".into(), TRAILER),
-        ("zero chunk followed by data", "0\r\nhello\r\n\r\n".into(), TRAILER),
+        (
+            "text after final CR",
+            "5\r\nhello\r\n0\r\n\rX".into(),
+            TRAILER,
+        ),
+        (
+            "second CR in final CRLF",
+            "5\r\nhello\r\n0\r\n\r\r\n".into(),
+            TRAILER,
+        ),
+        (
+            "zero chunk followed by data",
+            "0\r\nhello\r\n\r\n".into(),
+            TRAILER,
+        ),
     ];
-    cases.into_iter().map(|(name, body, message)| (name, body.into_bytes(), message)).collect()
+    cases
+        .into_iter()
+        .map(|(name, body, message)| (name, body.into_bytes(), message))
+        .collect()
 }
 
 #[test]
@@ -191,7 +282,11 @@ fn test_rejects_invalid_buffered_chunked_response_bodies() {
         let server = serve_raw(&raw(CHUNKED_HEAD, &wire_body));
         let handler = default_handler();
 
-        let result = run(&handler, &request("GET", &url(&server), &[]), &PhpArray::new());
+        let result = run(
+            &handler,
+            &request("GET", &url(&server), &[]),
+            &PhpArray::new(),
+        );
         let e = expect_thrown(result, RESPONSE_TRANSFER_EXCEPTION, "");
         assert_eq!(thrown_message(&e), expected_message, "{name}");
         let response = transfer_exception(&e).get_response().unwrap();
@@ -231,7 +326,12 @@ fn test_throws_when_reading_invalid_streamed_chunked_response_bodies() {
     "abc",
     ""
 )]
-#[case::repeated_chunked("Transfer-Encoding: chunked, chunked", "3\r\nabc\r\n0\r\n\r\n", "abc", "")]
+#[case::repeated_chunked(
+    "Transfer-Encoding: chunked, chunked",
+    "3\r\nabc\r\n0\r\n\r\n",
+    "abc",
+    ""
+)]
 #[case::split_identity_and_chunked(
     "Transfer-Encoding: identity\r\nTransfer-Encoding: chunked",
     "3\r\nabc\r\n0\r\n\r\n",
@@ -249,9 +349,16 @@ fn test_accepts_response_transfer_encodings(
     let head = format!("HTTP/1.1 200 OK\r\n{transfer_encoding_headers}\r\n\r\n");
     let server = serve_raw(&raw(&head, wire_body.as_bytes()));
     let handler = default_handler();
-    let response = send(&handler, &request("GET", &url(&server), &[]), &PhpArray::new());
+    let response = send(
+        &handler,
+        &request("GET", &url(&server), &[]),
+        &PhpArray::new(),
+    );
 
-    assert_eq!(response.get_header_line(b"Transfer-Encoding"), expected_header);
+    assert_eq!(
+        response.get_header_line(b"Transfer-Encoding"),
+        expected_header
+    );
     assert_eq!(contents(&response), expected_body);
 }
 
@@ -279,7 +386,12 @@ impl Wire {
         match self {
             Self::ChunkedGzip => {
                 let gzip = gzencode(b"abc");
-                [format!("{:x}\r\n", gzip.len()).as_bytes(), &gzip, b"\r\n0\r\n\r\n"].concat()
+                [
+                    format!("{:x}\r\n", gzip.len()).as_bytes(),
+                    &gzip,
+                    b"\r\n0\r\n\r\n",
+                ]
+                .concat()
             }
             Self::Gzip => gzencode(b"abc"),
             Self::Chunked => chunked.to_vec(),
@@ -290,7 +402,11 @@ impl Wire {
 
 /// `rejectedTransferEncodingProvider()`, each buffered and streamed.
 #[rstest]
-#[case::coding_before_chunked("Transfer-Encoding: gzip, chunked", Wire::ChunkedGzip, UNSUPPORTED_GZIP)]
+#[case::coding_before_chunked(
+    "Transfer-Encoding: gzip, chunked",
+    Wire::ChunkedGzip,
+    UNSUPPORTED_GZIP
+)]
 #[case::split_coding_before_chunked(
     "Transfer-Encoding: gzip\r\nTransfer-Encoding: chunked",
     Wire::ChunkedGzip,
@@ -357,7 +473,11 @@ fn test_rejects_chunked_response_with_content_length_over_the_wire() {
     );
     let handler = default_handler();
 
-    let result = run(&handler, &request("GET", &url(&server), &[]), &PhpArray::new());
+    let result = run(
+        &handler,
+        &request("GET", &url(&server), &[]),
+        &PhpArray::new(),
+    );
     let e = expect_thrown(result, RESPONSE_TRANSFER_EXCEPTION, "");
     assert_eq!(
         thrown_message(&e),
@@ -372,12 +492,22 @@ fn test_rejects_chunked_response_with_content_length_over_the_wire() {
 fn assert_short_raw_body_throws(encoding: &str, decode: bool) {
     let request = request("GET", URL, &[]);
     let content_encoding = format!("Content-Encoding: {encoding}");
-    let headers = ["HTTP/1.1 200 OK", content_encoding.as_str(), "Content-Length: 10"];
+    let headers = [
+        "HTTP/1.1 200 OK",
+        content_encoding.as_str(),
+        "Content-Length: 10",
+    ];
 
     let options = arr([("decode_content", Value::Bool(decode))]);
     let result = create_response_of(&request, &options, stream_of("rawbytes"), &headers);
     let e = expect_thrown(result, RESPONSE_TRANSFER_EXCEPTION, "");
-    assert_eq!(transfer_exception(&e).get_response().unwrap().get_status_code(), 200);
+    assert_eq!(
+        transfer_exception(&e)
+            .get_response()
+            .unwrap()
+            .get_status_code(),
+        200
+    );
 }
 
 #[test]

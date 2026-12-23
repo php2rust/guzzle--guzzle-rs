@@ -14,7 +14,9 @@ use guzzle::{Client, HandlerStack};
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use php_value::stream::{fclose, stream_get_contents, stream_get_meta_data};
 use php_value::{Key, PhpArray, PhpString, Thrown, Value};
-use psr_http_message::{MessageInterface as _, RequestInterface as _, ResponseInterface as _, Stream};
+use psr_http_message::{
+    MessageInterface as _, RequestInterface as _, ResponseInterface as _, Stream,
+};
 use rstest::rstest;
 
 use super::{
@@ -29,13 +31,24 @@ const URL: &str = "http://127.0.0.1:8126/";
 #[test]
 fn test_does_not_drain_when_head_request() {
     // Say the content-length is 8, but return no response.
-    let server = serve(&[new_response(200, &[("Foo", "Bar"), ("Content-Length", "8")], "")]);
+    let server = serve(&[new_response(
+        200,
+        &[("Foo", "Bar"), ("Content-Length", "8")],
+        "",
+    )]);
     let handler = default_handler();
-    let response = send(&handler, &request("HEAD", &url(&server), &[]), &PhpArray::new());
+    let response = send(
+        &handler,
+        &request("HEAD", &url(&server), &[]),
+        &PhpArray::new(),
+    );
     assert_eq!(response.get_header_line(b"Content-Length"), "8");
     let stream = body(&response).detach().unwrap();
     let meta = stream_get_meta_data(&stream).unwrap();
-    assert_ne!(meta.get(&Key::from("wrapper_type")), Some(&Value::from("http")));
+    assert_ne!(
+        meta.get(&Key::from("wrapper_type")),
+        Some(&Value::from("http"))
+    );
     assert_eq!(stream_get_contents(&stream, None, -1).unwrap().unwrap(), "");
     fclose(&stream).unwrap();
 }
@@ -47,7 +60,11 @@ fn test_does_not_drain_when_head_request() {
 fn test_no_content_status_with_content_length_has_empty_body(#[case] status: i64) {
     let server = serve(&[new_response(status, &[("Content-Length", "8")], "")]);
     let handler = default_handler();
-    let response = send(&handler, &request("GET", &url(&server), &[]), &PhpArray::new());
+    let response = send(
+        &handler,
+        &request("GET", &url(&server), &[]),
+        &PhpArray::new(),
+    );
 
     assert_eq!(response.get_status_code(), status);
     assert_eq!(response.get_header_line(b"Content-Length"), "8");
@@ -169,7 +186,11 @@ fn test_ignores_source_close_failure_for_no_content_response() {
 fn test_rogue_head_response_body_bytes_over_the_wire_are_ignored() {
     let server = serve_raw(b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello");
     let handler = default_handler();
-    let response = send(&handler, &request("HEAD", &url(&server), &[]), &PhpArray::new());
+    let response = send(
+        &handler,
+        &request("HEAD", &url(&server), &[]),
+        &PhpArray::new(),
+    );
 
     assert_eq!(response.get_status_code(), 200);
     assert_eq!(response.get_header_line(b"Content-Length"), "5");
@@ -181,7 +202,11 @@ fn test_rogue_head_response_body_bytes_over_the_wire_are_ignored() {
 fn test_rogue204_trailing_bytes_are_not_read_into_the_body() {
     let server = serve_raw(b"HTTP/1.1 204 No Content\r\nContent-Length: 5\r\n\r\nhello");
     let handler = default_handler();
-    let response = send(&handler, &request("GET", &url(&server), &[]), &PhpArray::new());
+    let response = send(
+        &handler,
+        &request("GET", &url(&server), &[]),
+        &PhpArray::new(),
+    );
 
     assert_eq!(response.get_status_code(), 204);
     assert_eq!(contents(&response), "");
@@ -286,7 +311,11 @@ fn test_switching_protocols_response_stays_final_after_interim_responses() {
           Protocols\r\nUpgrade: test\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello",
     );
     let handler = default_handler();
-    let response = send(&handler, &request("GET", &url(&server), &[]), &PhpArray::new());
+    let response = send(
+        &handler,
+        &request("GET", &url(&server), &[]),
+        &PhpArray::new(),
+    );
 
     assert_eq!(response.get_status_code(), 101);
     assert_eq!(response.get_header_line(b"Upgrade"), "test");
@@ -300,11 +329,21 @@ fn test_unfolds_response_header_lines_after_several_interim_responses() {
           bar\r\n Set-Cookie: a=b\r\n \r\n\tbaz\r\nContent-Length: 5\r\n\r\nhello",
     );
     let handler = default_handler();
-    let response = send(&handler, &request("GET", &url(&server), &[]), &PhpArray::new());
+    let response = send(
+        &handler,
+        &request("GET", &url(&server), &[]),
+        &PhpArray::new(),
+    );
 
     let expected = vec![
-        (PhpString::from("X-Foo"), vec![PhpString::from("bar Set-Cookie: a=b baz")]),
-        (PhpString::from("Content-Length"), vec![PhpString::from("5")]),
+        (
+            PhpString::from("X-Foo"),
+            vec![PhpString::from("bar Set-Cookie: a=b baz")],
+        ),
+        (
+            PhpString::from("Content-Length"),
+            vec![PhpString::from("5")],
+        ),
     ];
     assert_eq!(response.get_headers(), expected);
     assert_eq!(contents(&response), "hello");
@@ -326,7 +365,11 @@ fn test_ignores_line_ending_detection_after_several_interim_responses() {
     ])]);
     let handler = default_handler();
 
-    let response = send(&handler, &request("GET", &url(&server), &[]), &PhpArray::new());
+    let response = send(
+        &handler,
+        &request("GET", &url(&server), &[]),
+        &PhpArray::new(),
+    );
 
     assert_eq!(response.get_status_code(), 200);
     assert_eq!(contents(&response), "hello");
@@ -334,20 +377,23 @@ fn test_ignores_line_ending_detection_after_several_interim_responses() {
 
 /// `malformedHeaderLinesProvider()`.
 #[rstest]
-#[case::line_of_carriage_returns(
-    "HTTP/1.1 200 OK\r\nFoo: Bar\r\n\r\r\nBaz: Qux\r\n\r\n"
-)]
-#[case::line_before_the_status_line(
-    "junk\r\nHTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello"
-)]
+#[case::line_of_carriage_returns("HTTP/1.1 200 OK\r\nFoo: Bar\r\n\r\r\nBaz: Qux\r\n\r\n")]
+#[case::line_before_the_status_line("junk\r\nHTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello")]
 fn test_rejects_malformed_header_line_after_several_interim_responses(#[case] rest: &str) {
     let early_hints = "HTTP/1.1 103 Early Hints\r\n\r\n";
     let server = serve_raw(format!("{early_hints}{early_hints}{rest}").as_bytes());
     let handler = default_handler();
 
-    let result = run(&handler, &request("GET", &url(&server), &[]), &PhpArray::new());
+    let result = run(
+        &handler,
+        &request("GET", &url(&server), &[]),
+        &PhpArray::new(),
+    );
     let e = expect_thrown(result, REQUEST_EXCEPTION, "");
-    assert_eq!(thrown_message(&e), "An error was encountered while creating the response");
+    assert_eq!(
+        thrown_message(&e),
+        "An error was encountered while creating the response"
+    );
     let previous = transfer_exception(&e).get_previous().unwrap();
     assert!(instance_of(previous, "RuntimeException"));
     assert_eq!(thrown_message(previous), "HTTP header line is invalid");

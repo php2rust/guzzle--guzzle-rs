@@ -10,7 +10,9 @@ mod decoding;
 mod errors;
 mod framing;
 mod ini;
+mod proxy;
 mod sinks;
+mod tls;
 
 use std::io::Write as _;
 use std::sync::Arc;

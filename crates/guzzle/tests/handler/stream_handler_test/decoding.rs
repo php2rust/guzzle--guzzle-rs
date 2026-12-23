@@ -94,7 +94,10 @@ fn test_automatically_decompresses_content_codings_case_insensitively(
     let response = send(&handler, &request("GET", &url(&server), &[]), &decode());
     assert_eq!(contents(&response), "test");
     assert!(!response.has_header(b"content-encoding"));
-    assert_eq!(response.get_header(b"x-encoded-content-encoding"), [PhpString::from(coding)]);
+    assert_eq!(
+        response.get_header(b"x-encoded-content-encoding"),
+        [PhpString::from(coding)]
+    );
 }
 
 /// `undecodedContentCodingProvider()`.
@@ -106,7 +109,10 @@ fn test_leaves_other_content_codings_encoded(#[case] coding: &str) {
     let server = serve_encoded(coding, &content);
     let handler = default_handler();
     let response = send(&handler, &request("GET", &url(&server), &[]), &decode());
-    assert_eq!(body(&response).to_php_string().unwrap().as_bytes(), content.as_slice());
+    assert_eq!(
+        body(&response).to_php_string().unwrap().as_bytes(),
+        content.as_slice()
+    );
     assert_eq!(response.get_header_line(b"content-encoding"), coding);
     assert!(!response.has_header(b"x-encoded-content-encoding"));
 }
@@ -124,13 +130,19 @@ fn test_decoded_gzip_larger_than_encoded_returns_full_body_and_drops_content_len
     let length = format!("Content-Length: {}", gzip.len());
     let headers = ["HTTP/1.1 200 OK", "Content-Encoding: gzip", length.as_str()];
 
-    let options = arr([("decode_content", Value::Bool(true)), ("stream", Value::Bool(stream))]);
+    let options = arr([
+        ("decode_content", Value::Bool(true)),
+        ("stream", Value::Bool(stream)),
+    ]);
     let response = respond(&options, temp_resource(&gzip), &headers);
 
     assert_eq!(response.get_status_code(), 200);
     assert_eq!(contents(&response), decoded);
     assert!(!response.has_header(b"Content-Length"));
-    assert_eq!(response.get_header_line(b"x-encoded-content-length"), length_of(&gzip).as_str());
+    assert_eq!(
+        response.get_header_line(b"x-encoded-content-length"),
+        length_of(&gzip).as_str()
+    );
 }
 
 #[test]
@@ -141,11 +153,21 @@ fn test_streamed_decoded_response_rejects_short_encoded_content_length() {
     let length = format!("Content-Length: {declared_length}");
     let headers = ["HTTP/1.1 200 OK", "Content-Encoding: gzip", length.as_str()];
 
-    let options = arr([("decode_content", Value::Bool(true)), ("stream", Value::Bool(true))]);
-    let response = respond(&options, Transport::Stream(stream_of_bytes(&gzip)), &headers);
+    let options = arr([
+        ("decode_content", Value::Bool(true)),
+        ("stream", Value::Bool(true)),
+    ]);
+    let response = respond(
+        &options,
+        Transport::Stream(stream_of_bytes(&gzip)),
+        &headers,
+    );
 
     assert!(!response.has_header(b"Content-Length"));
-    assert_eq!(response.get_header_line(b"x-encoded-content-length"), declared_length.as_str());
+    assert_eq!(
+        response.get_header_line(b"x-encoded-content-length"),
+        declared_length.as_str()
+    );
 
     let e = from_thrown(body(&response).get_contents().unwrap_err());
     assert!(instance_of(&e, "RuntimeException"));
@@ -227,7 +249,7 @@ impl Invalid {
             Self::BadChecksum => {
                 let mut gzip = gzencode(decoded.as_bytes());
                 let at = gzip.len() - 8;
-                gzip[at] ^= 0xFF;
+                gzip[at] ^= 0xff;
                 gzip
             }
         }
@@ -253,11 +275,18 @@ const INVALID_DATA: &str = "Unable to decode the response body: invalid gzip or 
 fn test_rejects_invalid_compressed_response_body(#[case] body: Invalid) {
     let server = serve_coded_raw("gzip", &body.bytes());
 
-    let result = run(&default_handler(), &request("GET", &url(&server), &[]), &decode());
+    let result = run(
+        &default_handler(),
+        &request("GET", &url(&server), &[]),
+        &decode(),
+    );
     let e = expect_thrown(result, RESPONSE_TRANSFER_EXCEPTION, "");
     assert_eq!(thrown_message(&e), INVALID_DATA);
     let response = transfer_exception(&e).get_response().unwrap();
-    assert_eq!(response.get_header_line(b"x-encoded-content-encoding"), "gzip");
+    assert_eq!(
+        response.get_header_line(b"x-encoded-content-encoding"),
+        "gzip"
+    );
 }
 
 #[rstest]
@@ -280,7 +309,11 @@ fn test_fails_reading_invalid_compressed_streamed_body(#[case] body: Invalid) {
             }),
         ),
     ]);
-    let response = send(&default_handler(), &request("GET", &url(&server), &[]), &options);
+    let response = send(
+        &default_handler(),
+        &request("GET", &url(&server), &[]),
+        &options,
+    );
 
     assert!(on_headers.load(Ordering::SeqCst));
     let e = from_thrown(super::body(&response).get_contents().unwrap_err());
@@ -294,7 +327,11 @@ fn test_rejects_data_after_compressed_response_body() {
     let body = [gzencode(decoded.as_bytes()), gzencode(b"second")].concat();
     let server = serve_coded_raw("gzip", &body);
 
-    let result = run(&default_handler(), &request("GET", &url(&server), &[]), &decode());
+    let result = run(
+        &default_handler(),
+        &request("GET", &url(&server), &[]),
+        &decode(),
+    );
     let e = expect_thrown(result, RESPONSE_TRANSFER_EXCEPTION, "");
     assert_eq!(
         thrown_message(&e),
@@ -311,7 +348,11 @@ fn test_decodes_raw_deflate_response_body_labelled_deflate() {
     let decoded = "payload-".repeat(100);
     let server = serve_coded_raw("deflate", &gzdeflate(decoded.as_bytes()));
 
-    let response = send(&default_handler(), &request("GET", &url(&server), &[]), &decode());
+    let response = send(
+        &default_handler(),
+        &request("GET", &url(&server), &[]),
+        &decode(),
+    );
 
     assert_eq!(contents(&response), decoded);
 }
@@ -321,8 +362,7 @@ fn test_decoded_response_stops_at_encoded_content_length() {
     let gzip = gzencode(b"decoded");
 
     let source = stream_of_bytes(&[gzip.as_slice(), b"trailing bytes"].concat());
-    let non_closing_source: Stream =
-        FnStream::decorate(&source, FnMethods::new().close(|| Ok(())));
+    let non_closing_source: Stream = FnStream::decorate(&source, FnMethods::new().close(|| Ok(())));
 
     let length = format!("Content-Length: {}", gzip.len());
     let headers = ["HTTP/1.1 200 OK", "Content-Encoding: gzip", length.as_str()];
@@ -346,7 +386,11 @@ fn test_rejects_decoded_response_when_encoded_body_is_short(
 
     let content_encoding = format!("Content-Encoding: {encoding}");
     let length = format!("Content-Length: {}", encoded.len());
-    let headers = ["HTTP/1.1 200 OK", content_encoding.as_str(), length.as_str()];
+    let headers = [
+        "HTTP/1.1 200 OK",
+        content_encoding.as_str(),
+        length.as_str(),
+    ];
 
     let short = stream_of_bytes(&encoded[..encoded.len() - 1]);
     let result = create_response_of(&request, &decode(), short, &headers);
@@ -358,7 +402,10 @@ fn test_rejects_decoded_response_when_encoded_body_is_short(
     let response = transfer_exception(&e).get_response().unwrap();
     assert!(!response.has_header(b"Content-Length"));
     let encoded_length = length_of(&encoded);
-    assert_eq!(response.get_header_line(b"x-encoded-content-length"), encoded_length.as_str());
+    assert_eq!(
+        response.get_header_line(b"x-encoded-content-length"),
+        encoded_length.as_str()
+    );
 
     let body = response.get_body();
     body.rewind().unwrap();
@@ -374,16 +421,27 @@ fn test_rejects_decoded_conflicting_mixed_case_content_lengths() {
 
     let first = format!("Content-Length: {encoded_length}");
     let second = format!("content-length: {other_length}");
-    let headers = ["HTTP/1.1 200 OK", "Content-Encoding: gzip", first.as_str(), second.as_str()];
+    let headers = [
+        "HTTP/1.1 200 OK",
+        "Content-Encoding: gzip",
+        first.as_str(),
+        second.as_str(),
+    ];
 
     let result = create_response_of(&request, &decode(), stream_of_bytes(&gzip), &headers);
     let e = expect_thrown(result, RESPONSE_TRANSFER_EXCEPTION, "");
-    assert_eq!(thrown_message(&e), "Invalid Content-Length response header: values conflict");
+    assert_eq!(
+        thrown_message(&e),
+        "Invalid Content-Length response header: values conflict"
+    );
     let response = transfer_exception(&e).get_response().unwrap();
     assert_eq!(response.get_header_line(b"Content-Encoding"), "gzip");
     assert_eq!(
         response.get_header(b"Content-Length"),
-        [PhpString::from(encoded_length), PhpString::from(other_length)]
+        [
+            PhpString::from(encoded_length),
+            PhpString::from(other_length)
+        ]
     );
     assert!(!response.has_header(b"x-encoded-content-length"));
 }
@@ -415,7 +473,11 @@ fn test_unrepresentable_decoded_content_length_creates_response_exception() {
 fn test_automatically_decompress_gzip_head() {
     let content = gzencode(b"test");
     let server = serve_encoded("gzip", &content);
-    let response = send(&default_handler(), &request("HEAD", &url(&server), &[]), &decode());
+    let response = send(
+        &default_handler(),
+        &request("HEAD", &url(&server), &[]),
+        &decode(),
+    );
 
     // Verify that the content-length is removed after decoding.
     assert!(
@@ -428,11 +490,21 @@ fn test_automatically_decompress_gzip_head() {
 fn test_reports_original_size_and_content_encoding_after_decoding() {
     let content = gzencode(b"test");
     let server = serve_encoded("gzip", &content);
-    let response = send(&default_handler(), &request("GET", &url(&server), &[]), &decode());
+    let response = send(
+        &default_handler(),
+        &request("GET", &url(&server), &[]),
+        &decode(),
+    );
 
-    assert_eq!(response.get_header_line(b"x-encoded-content-encoding"), "gzip");
+    assert_eq!(
+        response.get_header_line(b"x-encoded-content-encoding"),
+        "gzip"
+    );
     let encoded_length = length_of(&content);
-    assert_eq!(response.get_header_line(b"x-encoded-content-length"), encoded_length.as_str());
+    assert_eq!(
+        response.get_header_line(b"x-encoded-content-length"),
+        encoded_length.as_str()
+    );
 }
 
 #[test]
@@ -446,8 +518,14 @@ fn test_zero_string_decode_content_reports_original_size_and_content_encoding_af
     let response = respond(&options, temp_resource(&gzip), &headers);
 
     assert_eq!(contents(&response), "test");
-    assert_eq!(response.get_header_line(b"x-encoded-content-encoding"), "gzip");
-    assert_eq!(response.get_header_line(b"x-encoded-content-length"), length_of(&gzip).as_str());
+    assert_eq!(
+        response.get_header_line(b"x-encoded-content-encoding"),
+        "gzip"
+    );
+    assert_eq!(
+        response.get_header_line(b"x-encoded-content-length"),
+        length_of(&gzip).as_str()
+    );
 }
 
 #[test]
@@ -455,8 +533,18 @@ fn test_does_not_force_gzip_decode() {
     let content = gzencode(b"test");
     let server = serve_encoded("gzip", &content);
     let options = arr([("decode_content", Value::Bool(false))]);
-    let response = send(&default_handler(), &request("GET", &url(&server), &[]), &options);
-    assert_eq!(body(&response).to_php_string().unwrap().as_bytes(), content.as_slice());
+    let response = send(
+        &default_handler(),
+        &request("GET", &url(&server), &[]),
+        &options,
+    );
+    assert_eq!(
+        body(&response).to_php_string().unwrap().as_bytes(),
+        content.as_slice()
+    );
     assert_eq!(response.get_header_line(b"content-encoding"), "gzip");
-    assert_eq!(response.get_header_line(b"content-length"), length_of(&content).as_str());
+    assert_eq!(
+        response.get_header_line(b"content-length"),
+        length_of(&content).as_str()
+    );
 }
