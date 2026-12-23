@@ -9,6 +9,7 @@ mod chunked;
 mod decoding;
 mod errors;
 mod framing;
+mod ini;
 mod sinks;
 
 use std::io::Write as _;
