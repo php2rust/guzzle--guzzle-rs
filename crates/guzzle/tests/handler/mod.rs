@@ -22,6 +22,8 @@ mod protocols_test;
 mod proxy_env_test;
 mod recording;
 mod request_framing_test;
+mod stream_handler_test;
+mod stream_tls_session_cache_test;
 mod transfer_byte_counter_test;
 mod transport_stream_test;
 mod uri_diagnostic_test;

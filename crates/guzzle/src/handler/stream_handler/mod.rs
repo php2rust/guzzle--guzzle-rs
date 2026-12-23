@@ -30,7 +30,7 @@ pub use self::context::{
     reject_crypto_groups,
 };
 pub use self::open::{assert_request_uri_supported, canonical_connection_host, resolve_host};
-pub use self::proxy::{ParsedProxy, parse_proxy};
+pub use self::proxy::{ParsedProxy, apply_proxy, parse_proxy};
 pub use self::response::{Transport, create_response_for};
 use super::clock;
 use super::curl_share_handle_state::CurlShareHandleState;

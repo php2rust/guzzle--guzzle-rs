@@ -38,7 +38,8 @@ pub struct ParsedProxy {
 /// The `InvalidArgumentException` for a proxy the wrapper cannot use and a
 /// `Proxy-Authorization` header, and the `RequestException` for a TLS
 /// transport this build lacks.
-pub(super) fn apply_proxy(request: &Request, context: &mut PhpArray, value: &Value) -> Throws<()> {
+#[doc(hidden)]
+pub fn apply_proxy(request: &Request, context: &mut PhpArray, value: &Value) -> Throws<()> {
     let selection = proxy_env::resolve_proxy_selection(&*request.get_uri(), value)?;
     let Some(proxy) = selection.get_proxy() else {
         return Ok(());
