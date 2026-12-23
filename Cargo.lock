@@ -753,7 +753,7 @@ dependencies = [
 [[package]]
 name = "php2rust-symfony-deprecation-contracts"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/symfony--symfony-rs?branch=main#b9b315b20a747f3d9ed226d2182173cd868a45ef"
+source = "git+https://github.com/php2rust/symfony--symfony-rs?branch=main#54a892ccaa2e503a4441e5c2967f2dc2ec6ba7d3"
 
 [[package]]
 name = "php2rust-value"
