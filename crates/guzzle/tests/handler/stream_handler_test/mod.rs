@@ -4,11 +4,16 @@
 //! Upstream: none
 
 mod basics;
+mod chunked;
 mod errors;
 mod framing;
 mod sinks;
 
+use std::io::Write as _;
 use std::sync::Arc;
+
+use flate2::Compression;
+use flate2::write::{DeflateEncoder, GzEncoder};
 
 use guzzle::handler::StreamHandler;
 use guzzle::handler::clock;
@@ -152,4 +157,23 @@ fn create_response_of(
     headers: &[&str],
 ) -> Throws<Value> {
     create_response(request, options, Transport::Stream(stream), headers)?.wait(true)
+}
+
+/// `gzencode($data)`.
+fn gzencode(data: &[u8]) -> Vec<u8> {
+    let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
+    encoder.write_all(data).unwrap();
+    encoder.finish().unwrap()
+}
+
+/// `gzdeflate($data)`: raw deflate.
+fn gzdeflate(data: &[u8]) -> Vec<u8> {
+    let mut encoder = DeflateEncoder::new(Vec::new(), Compression::default());
+    encoder.write_all(data).unwrap();
+    encoder.finish().unwrap()
+}
+
+/// The bytes of a raw response: the head, then the body.
+fn raw(head: &str, body: &[u8]) -> Vec<u8> {
+    [head.as_bytes(), body].concat()
 }
