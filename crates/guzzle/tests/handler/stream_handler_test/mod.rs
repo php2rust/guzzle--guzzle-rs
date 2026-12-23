@@ -5,15 +5,20 @@
 
 mod basics;
 mod errors;
+mod framing;
+mod sinks;
 
 use std::sync::Arc;
 
 use guzzle::handler::StreamHandler;
+use guzzle::handler::clock;
+use guzzle::handler::stream_handler::{Transport, create_response_for};
 use guzzle::php::as_response;
+use guzzle_promises::PromiseRef;
 use guzzle_promises::exception::Throws;
-use guzzle_psr7::utils::StreamSource;
+use guzzle_psr7::utils::{StreamSource, stream_for};
 use guzzle_psr7::{Request, Response};
-use php_value::{PhpArray, Value};
+use php_value::{PhpArray, PhpString, Value};
 use psr_http_message::{MessageInterface as _, Stream};
 
 use crate::server::{Part, Queued, Server};
@@ -118,4 +123,33 @@ fn assert_request_exception(
     message: &str,
 ) -> Value {
     expect_thrown(handler.invoke(request, options), REQUEST_EXCEPTION, message)
+}
+
+/// `Psr7\Utils::streamFor($data)`.
+#[track_caller]
+fn stream_of(data: &str) -> Stream {
+    stream_for(StreamSource::from(data), &PhpArray::new()).unwrap()
+}
+
+/// `invokeStreamHandlerCreateResponse($handler, $request, $options,
+/// $stream, $headers)`: `createResponse()` from offset 0, started now and
+/// without a deadline.
+fn create_response(
+    request: &Request,
+    options: &PhpArray,
+    stream: Transport,
+    headers: &[&str],
+) -> Throws<PromiseRef> {
+    let headers: Vec<PhpString> = headers.iter().map(|line| PhpString::from(*line)).collect();
+    create_response_for((request, options), stream, (0, &headers), (Some(clock::now()), None))
+}
+
+/// `createResponse()` of a PSR-7 stream, waited for.
+fn create_response_of(
+    request: &Request,
+    options: &PhpArray,
+    stream: Stream,
+    headers: &[&str],
+) -> Throws<Value> {
+    create_response(request, options, Transport::Stream(stream), headers)?.wait(true)
 }
