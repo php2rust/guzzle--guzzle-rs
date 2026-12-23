@@ -66,7 +66,7 @@ impl From<&Response> for Queued {
             status: response.get_status_code(),
             reason: response.get_reason_phrase().to_string(),
             headers: headers.collect(),
-            body: response.get_body().to_php_string().to_vec(),
+            body: response.get_body().to_php_string().unwrap().to_vec(),
         }
     }
 }
