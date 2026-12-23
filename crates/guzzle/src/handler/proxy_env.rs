@@ -9,7 +9,6 @@ use psr_http_message::UriInterface;
 
 use crate::proxy_options::{self, split_areas};
 use crate::proxy_selection::ProxySelection;
-use crate::stand_ins;
 
 /// `ProxyEnv::resolveProxySelection($uri, $proxyOption)`: what the `proxy`
 /// option decides, else what the environment does.
@@ -59,5 +58,5 @@ pub fn split_no_proxy(no_proxy: &[u8]) -> PhpArray {
 
 /// `getenv($name)`: an empty variable is unset, as for libcurl.
 fn getenv(name: &str) -> Option<PhpString> {
-    stand_ins::getenv(name).filter(|value| !value.is_empty())
+    php_value::env::getenv(name.as_bytes()).filter(|value| !value.is_empty())
 }

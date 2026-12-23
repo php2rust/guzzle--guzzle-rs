@@ -8,6 +8,8 @@ php-value = { package = "php2rust-value", git = "https://github.com/php2rust/com
 php-curl = { package = "php2rust-curl", git = "https://github.com/php2rust/compatibility-tools", rev = "CT_NEXT" }
 php-hash = { package = "php2rust-hash", git = "https://github.com/php2rust/compatibility-tools", rev = "CT_NEXT" }
 php-intl = { package = "php2rust-intl", git = "https://github.com/php2rust/compatibility-tools", rev = "CT_NEXT" }
+# PHP's http:// and https:// stream wrapper, which the stream handler opens.
+php-http-stream = { package = "php2rust-http-stream", git = "https://github.com/php2rust/compatibility-tools", rev = "CT_NEXT" }
 # psr/http-message, the interfaces of the messages upstream sends.
 psr-http-message = { git = "https://github.com/php2rust/php-fig--http-message-rs", rev = "HTTP_MESSAGE_NEXT" }
 # psr/log (PSR-3), the logger of Middleware::log().
@@ -27,6 +29,7 @@ php2rust-value = { git = "https://github.com/php2rust/compatibility-tools-rs", r
 php2rust-curl = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
 php2rust-hash = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
 php2rust-intl = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
+php2rust-http-stream = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
 php2rust-regex = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
 
 # Lints for every member (`[lints] workspace = true`), the same rule set as

@@ -10,6 +10,7 @@ use guzzle_psr7::utils::caseless_equals;
 use php_curl::constants::{
     CURLINFO_HTTP_CODE, CURLINFO_REDIRECT_TIME, CURLINFO_SIZE_UPLOAD, CURLOPT_FORBID_REUSE,
 };
+use php_value::functions::rtrim;
 use php_value::string::trim;
 use php_value::version::version_compare;
 use php_value::{PhpString, Thrown, Value};
@@ -21,7 +22,6 @@ use crate::handler::easy_handle::{EasyHandle, EasyRef, Failures};
 use crate::handler::transfer_byte_counter::{add, progress_value_to_int};
 use crate::handler::{curl_functions, curl_version, header_processor};
 use crate::php::{as_int, call, callable, error, from_thrown, lock, request_value, response_value};
-use crate::stand_ins::rtrim;
 
 /// libcurl's `CURL_READFUNC_ABORT`.
 const CURL_READFUNC_ABORT: i64 = 0x1000_0000;
@@ -258,7 +258,9 @@ pub fn headers(easy: &EasyRef, on_headers: Option<Value>, keeps_trailers: bool) 
         let _ = easy.with(|easy| {
             if state.position == Position::Headers {
                 // Leading whitespace marks a folded line
-                easy.headers.push(PhpString::from(rtrim(line)));
+                let header = Value::from(PhpString::from(line));
+                let header = rtrim(&header, None).unwrap_or_else(|_| PhpString::from(line));
+                easy.headers.push(header);
                 return;
             }
             let is_status_line = caseless_equals(line.get(..5).unwrap_or(line), b"HTTP/");

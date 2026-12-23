@@ -6,10 +6,9 @@
 //! Upstream: guzzlehttp/guzzle src/Env.php
 
 use php_value::PhpString;
-
-use crate::stand_ins::getenv;
+use php_value::env::getenv;
 
 /// `Env::get($name)`.
 pub fn get(name: &str) -> Option<PhpString> {
-    getenv(name)
+    getenv(name.as_bytes())
 }

@@ -4,9 +4,9 @@
 //! Upstream: guzzlehttp/guzzle src/Handler/UriDiagnostic.php
 
 use guzzle_psr7::{diagnostic_value, rfc3986, uri_redactor};
+use php_value::html::{Doctype, InvalidUtf8, Quotes, htmlspecialchars_with};
+use php_value::string;
 use psr_http_message::UriInterface;
-
-use crate::stand_ins::{htmlspecialchars, str_replace};
 
 /// `UriDiagnostic::redactInMessage($message, $uri)`: the message without
 /// the user info, the query and the fragment of the URI.
@@ -33,6 +33,21 @@ pub fn redact_in_message(message: &[u8], uri: &dyn UriInterface) -> String {
         }
     }
     diagnostic_value::escape(&message)
+}
+
+/// `str_replace($search, $replace, $subject)` of strings.
+fn str_replace(search: &[u8], replace: &[u8], subject: &[u8]) -> Vec<u8> {
+    string::str_replace(search, replace, subject).0
+}
+
+/// `htmlspecialchars($string, ENT_COMPAT | ENT_SUBSTITUTE, 'UTF-8')`.
+fn htmlspecialchars(string: &[u8]) -> Vec<u8> {
+    htmlspecialchars_with(
+        string,
+        Quotes::Double,
+        InvalidUtf8::Substitute,
+        Doctype::Html401,
+    )
 }
 
 /// The start of a URL up to one of the delimiters.

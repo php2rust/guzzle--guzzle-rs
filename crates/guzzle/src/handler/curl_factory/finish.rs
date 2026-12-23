@@ -28,7 +28,6 @@ use crate::handler::uri_diagnostic;
 use crate::php::{
     as_int, call, catch_exception, get, isset, request_value, response_value, to_thrown,
 };
-use crate::stand_ins::str_replace;
 use crate::transfer_stats::TransferStats;
 
 /// A handler to send a request again with.
@@ -601,7 +600,7 @@ fn redact_user_info_named_as_host(error: Vec<u8>, user_info: &[u8]) -> Vec<u8> {
     [rest, &decoded, &twice]
         .into_iter()
         .fold(error, |error, host| {
-            str_replace(&[host, b"@"].concat(), b"***@", &error)
+            php_value::string::str_replace(&[host, b"@"].concat(), b"***@", &error).0
         })
 }
 
