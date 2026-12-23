@@ -13,6 +13,7 @@ mod framing;
 mod ini;
 mod options;
 mod proxy;
+mod sharing;
 mod sinks;
 mod tls;
 

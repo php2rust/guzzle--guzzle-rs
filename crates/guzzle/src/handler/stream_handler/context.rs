@@ -533,7 +533,8 @@ impl StreamHandler {
     /// `applyTlsSessionResumption($request, $context, $customSslContext)`:
     /// the checks before TLS sessions are shared. Without PHP 8.6's
     /// session API no session is shared, so nothing is committed later.
-    pub(super) fn apply_tls_session_resumption(
+    #[doc(hidden)]
+    pub fn apply_tls_session_resumption(
         &self,
         request: &Request,
         context: &PhpArray,
