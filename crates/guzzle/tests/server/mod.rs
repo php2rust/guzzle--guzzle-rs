@@ -55,6 +55,10 @@ pub enum Part {
     UntilClosed,
 }
 
+#[expect(
+    clippy::fallible_impl_from,
+    reason = "test helper: a body that cannot be read is a test failure"
+)]
 impl From<&Response> for Queued {
     fn from(response: &Response) -> Self {
         let headers = response.get_headers();
