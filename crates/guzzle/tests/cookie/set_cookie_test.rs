@@ -85,6 +85,26 @@ fn test_unparseable_expires_from_string_becomes_null() {
     assert!(!cookie.is_expired());
 }
 
+/// What PHP 8.4.27's `strtotime()` gives in the time zone UTC.
+#[rstest]
+#[case::month_day_year("November 20, 1984", 469_756_800)]
+#[case::month_day_year_without_a_comma("Nov 20 1984", 469_756_800)]
+#[case::day_name_month_day_year("Tue Nov 20 1984", 469_756_800)]
+#[case::american("11/20/1984", 469_756_800)]
+#[case::slashes("1984/11/20", 469_756_800)]
+#[case::dots("20.11.1984", 469_756_800)]
+#[case::zone_abbreviation("Wed, 09-Jun-2021 10:18:14 PST", 1_623_262_694)]
+#[case::summer_time_abbreviation("Sat, 07-Aug-2010 08:32:21 EDT", 1_281_184_341)]
+#[case::date_and_zone("1984-11-20 10:00 EST", 469_810_800)]
+fn test_expires_reads_uncommon_dates(#[case] text: &str, #[case] expected: i64) {
+    let cookie = set_cookie(&[], [("Expires", Value::from(text))]);
+    assert_eq!(cookie.get_expires(), Some(expected));
+    assert!(cookie.is_expired());
+
+    let cookie = from_string(&format!("foo=bar; Expires={text}"));
+    assert_eq!(cookie.get_expires(), Some(expected));
+}
+
 #[test]
 fn test_adds_expires_based_on_max_age() {
     assert_expires_in(100, || set_cookie(&[], [("Max-Age", Value::Int(100))]));

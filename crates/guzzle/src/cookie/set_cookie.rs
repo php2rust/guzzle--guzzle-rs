@@ -8,6 +8,7 @@
 
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::utils::{ascii_to_lower, caseless_equals};
+use php_date::DateTimeImmutable;
 use php_value::{Key, PhpArray, PhpString, Value, clock, dateparse, datetime, numeric};
 
 use crate::handler::header_processor::trim;
@@ -308,9 +309,6 @@ impl SetCookie {
 
     /// `setExpires($timestamp)`: a timestamp, a numeric string or a date
     /// `strtotime()` reads; `null` unsets it.
-    ///
-    /// A date PHP reads but compatibility-tools' `strtotime()` does not, such
-    /// as `November 20, 1984`, is dropped like one PHP cannot read.
     pub fn set_expires(&mut self, timestamp: &Value) -> Throws<()> {
         let expires = match timestamp {
             Value::Null => None,
@@ -318,9 +316,7 @@ impl SetCookie {
             Value::String(s) if numeric::is_numeric(s.as_bytes()) => {
                 parse_numeric_integer(s.as_bytes())
             }
-            Value::String(s) => dateparse::strtotime(s.as_bytes(), clock::time())
-                .ok()
-                .flatten(),
+            Value::String(s) => strtotime(s.as_bytes()),
             _ => {
                 return Err(error(
                     "TypeError",
@@ -476,6 +472,17 @@ const fn max_age_to_expires(max_age: i64, now: i64) -> i64 {
         return now - 1;
     }
     now.saturating_add(max_age)
+}
+
+/// `strtotime($text)`, `None` for `false`.
+///
+/// php-value reads the usual HTTP dates on its clock, which tests can set;
+/// php-date reads the other texts PHP does, such as `November 20, 1984`.
+fn strtotime(text: &[u8]) -> Option<i64> {
+    dateparse::strtotime(text, clock::time()).unwrap_or_else(|_| {
+        let date = DateTimeImmutable::new(str::from_utf8(text).ok()?, None).ok()?;
+        Some(date.get_timestamp())
+    })
 }
 
 /// `SetCookie::parseNumericInteger($value)`: the integer of a numeric

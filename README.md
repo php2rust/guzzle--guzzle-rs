@@ -88,12 +88,10 @@ Pending: `StreamHandler` and the choice of the default handler.
 - Function names and `[$object, 'method']` arrays are not callable.
 - An exception thrown by a stream arrives as a copy of the object: its
   class, message, code and previous exceptions are the same.
-- A cookie's `Expires` text that PHP's `strtotime()` reads but
-  compatibility-tools' does not is dropped without an error, so the cookie
-  does not expire. For example, `new SetCookie(['Expires' => 'November 20,
-  1984'])` has expired in PHP; here `get_expires()` is `None` and
-  `is_expired()` is `false`. The usual HTTP date formats and `Max-Age`
-  work.
+- A cookie's `Expires` text with a 12-hour time (`10:00 PM`), an ordinal
+  day (`10th November 2024`) or a week number (`2021-W05`) is dropped
+  without an error, so the cookie does not expire; PHP's `strtotime()`
+  reads it. compatibility-tools does not read these three forms.
 - `Env` and `ProxyEnv` read the variables of the process only, as PHP's
   command line does; there is no `$_SERVER` of a web request to prefer.
 - `detach()` of an `InflateBodyStream`, and of a `ChunkedBodyStream` before
