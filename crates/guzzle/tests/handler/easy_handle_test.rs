@@ -209,6 +209,22 @@ fn test_decoded_content_length_combines_mixed_case_fields() {
 }
 
 #[test]
+fn test_decoded_content_encoding_combines_mixed_case_fields() {
+    let headers = [
+        "HTTP/1.1 200 OK",
+        "Content-Encoding: gzip",
+        "content-encoding: identity",
+    ];
+    let mut easy = easy_handle("decoded", &headers);
+    easy.options = arr([("decode_content", Value::Bool(true))]);
+    let response = created(&mut easy);
+    assert!(!response.has_header(b"Content-Encoding"));
+    let encodings = response.get_header(b"x-encoded-content-encoding");
+    let expected = [PhpString::from("gzip"), PhpString::from("identity")];
+    assert_eq!(encodings, expected);
+}
+
+#[test]
 fn test_zero_string_decode_content_preserves_encoded_headers() {
     let headers = [
         "HTTP/1.1 200 OK",

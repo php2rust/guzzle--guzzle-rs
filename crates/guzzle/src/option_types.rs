@@ -191,6 +191,26 @@ fn assert_options_from_multipart(options: &PhpArray) -> Throws<()> {
     assert_rules(
         options,
         "",
+        &[(
+            "proxy_tls",
+            |v| matches!(v, Value::Array(_)),
+            "array{verify?: bool|string}",
+        )],
+    )?;
+    if let Some(Value::Array(proxy_tls)) = get(options, "proxy_tls") {
+        assert_rules(
+            proxy_tls,
+            "proxy_tls.",
+            &[(
+                "verify",
+                |v| matches!(v, Value::Bool(_) | Value::String(_)),
+                "bool|string",
+            )],
+        )?;
+    }
+    assert_rules(
+        options,
+        "",
         &[
             ("read_timeout", is_number, "int|float"),
             ("retries", is_int, "int"),

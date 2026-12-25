@@ -3,6 +3,7 @@
 //!
 //! Upstream: guzzlehttp/guzzle src/Handler/CurlFactory.php
 
+use std::path::PathBuf;
 use std::{fs, mem};
 
 use guzzle_promises::exception::Throws;
@@ -19,12 +20,13 @@ use php_curl::constants::{
     CURLOPT_CUSTOMREQUEST, CURLOPT_ENCODING, CURLOPT_HEADER, CURLOPT_HTTP_VERSION,
     CURLOPT_HTTPHEADER, CURLOPT_INFILESIZE, CURLOPT_IPRESOLVE, CURLOPT_KEYPASSWD, CURLOPT_NOBODY,
     CURLOPT_NOPROGRESS, CURLOPT_NOPROXY, CURLOPT_NOSIGNAL, CURLOPT_PIPEWAIT, CURLOPT_POSTFIELDS,
-    CURLOPT_PROTOCOLS, CURLOPT_PROTOCOLS_STR, CURLOPT_PROXY, CURLOPT_READFUNCTION,
-    CURLOPT_RETURNTRANSFER, CURLOPT_SSL_EC_CURVES, CURLOPT_SSL_OPTIONS, CURLOPT_SSL_VERIFYHOST,
-    CURLOPT_SSL_VERIFYPEER, CURLOPT_SSLCERT, CURLOPT_SSLCERTTYPE, CURLOPT_SSLKEY,
-    CURLOPT_SSLKEYTYPE, CURLOPT_SSLVERSION, CURLOPT_STDERR, CURLOPT_TIMEOUT_MS, CURLOPT_UPLOAD,
-    CURLOPT_URL, CURLOPT_VERBOSE, CURLOPT_WRITEFUNCTION, CURLOPT_XFERINFOFUNCTION, CURLPROTO_HTTP,
-    CURLPROTO_HTTPS,
+    CURLOPT_PROTOCOLS, CURLOPT_PROTOCOLS_STR, CURLOPT_PROXY, CURLOPT_PROXY_CAINFO,
+    CURLOPT_PROXY_CAPATH, CURLOPT_PROXY_SSL_VERIFYHOST, CURLOPT_PROXY_SSL_VERIFYPEER,
+    CURLOPT_READFUNCTION, CURLOPT_RETURNTRANSFER, CURLOPT_SSL_EC_CURVES, CURLOPT_SSL_OPTIONS,
+    CURLOPT_SSL_VERIFYHOST, CURLOPT_SSL_VERIFYPEER, CURLOPT_SSLCERT, CURLOPT_SSLCERTTYPE,
+    CURLOPT_SSLKEY, CURLOPT_SSLKEYTYPE, CURLOPT_SSLVERSION, CURLOPT_STDERR, CURLOPT_TIMEOUT_MS,
+    CURLOPT_UPLOAD, CURLOPT_URL, CURLOPT_VERBOSE, CURLOPT_WRITEFUNCTION, CURLOPT_XFERINFOFUNCTION,
+    CURLPROTO_HTTP, CURLPROTO_HTTPS,
 };
 use php_value::numeric::int_cast;
 use php_value::path::{pathinfo_extension, to_path};
@@ -37,12 +39,13 @@ use super::finish::caught;
 use super::proxy::{self, request_error};
 use crate::exception::{TransferClass, TransferException, instance_of, invalid_argument};
 use crate::handler::easy_handle::EasyRef;
+use crate::handler::proxy_tls::Verify;
 use crate::handler::request_framing::RequestFraming;
 use crate::handler::{
-    curl_version, debug_resource, protocols, proxy_env, timeout, tls_groups, tls_version,
+    curl_version, debug_resource, protocols, proxy_env, proxy_tls, timeout, tls_groups, tls_version,
 };
-use crate::multiplexing;
 use crate::php::{get, is_callable, isset};
+use crate::{multiplexing, proxy_options, request_options};
 
 /// Milliseconds before a connection attempt ends, instead of libcurl's 300
 /// seconds.
@@ -337,6 +340,7 @@ impl Conf {
             self.set(CURLOPT_NOPROXY, no_proxy);
         }
 
+        self.apply_proxy_tls(request, options)?;
         self.apply_tls_groups(request, options)?;
         self.apply_tls_version_range(request, options)?;
         self.apply_certificate(options)?;
@@ -373,17 +377,58 @@ impl Conf {
         self.set(CURLOPT_SSL_VERIFYHOST, 2);
         self.set(CURLOPT_SSL_VERIFYPEER, true);
         if let Value::String(file) = verify {
-            let path = to_path(file.as_bytes()).filter(|path| path.exists());
-            let Some(path) = path else {
-                let file = diagnostic_value::escape(file.as_bytes());
-                return Err(invalid(format!("SSL CA bundle not found: {file}")));
-            };
+            let path = ca_path(file)?;
             let is_directory =
                 path.is_dir() || fs::read_link(&path).is_ok_and(|target| target.is_dir());
             let option = if is_directory {
                 CURLOPT_CAPATH
             } else {
                 CURLOPT_CAINFO
+            };
+            self.set(option, file.clone());
+        }
+        Ok(())
+    }
+
+    /// `applyProxyTls($easy, $conf)`: libcurl uses the proxy's TLS options
+    /// for the connection to an HTTPS proxy only.
+    fn apply_proxy_tls(&mut self, request: &Request, options: &PhpArray) -> Throws<()> {
+        let Some(proxy_tls) = set(options, request_options::PROXY_TLS) else {
+            return Ok(());
+        };
+        let Some(verify) = proxy_tls::verify(proxy_tls)? else {
+            return Ok(());
+        };
+        let Some(proxy) = proxy::effective(&self.options) else {
+            return Ok(());
+        };
+        if proxy_options::proxy_scheme(proxy.as_bytes())?.as_bytes() != b"https" {
+            return Ok(());
+        }
+        // Older libcurl reuses a proxy connection for such a request whatever
+        // its TLS settings.
+        if verify != Verify::Default
+            && !is_https(request)
+            && !curl_version::supports_proxy_tls_reuse_matching()
+        {
+            return Err(request_error(
+                "Invalid proxy_tls request option: libcurl 8.5.0 or newer is required for HTTP \
+                 requests sent through an HTTPS proxy",
+                request,
+            ));
+        }
+        if verify == Verify::Disabled {
+            self.set(CURLOPT_PROXY_SSL_VERIFYHOST, 0);
+            self.set(CURLOPT_PROXY_SSL_VERIFYPEER, false);
+            return Ok(());
+        }
+        self.set(CURLOPT_PROXY_SSL_VERIFYHOST, 2);
+        self.set(CURLOPT_PROXY_SSL_VERIFYPEER, true);
+        if let Verify::With(file) = verify {
+            let option = if ca_path(file)?.is_dir() {
+                CURLOPT_PROXY_CAPATH
+            } else {
+                CURLOPT_PROXY_CAINFO
             };
             self.set(option, file.clone());
         }
@@ -613,6 +658,16 @@ fn raw_option(options: &PhpArray, option: i64) -> Option<&Value> {
 
 fn file_exists(file: &PhpString) -> bool {
     to_path(file.as_bytes()).is_some_and(|path| path.exists())
+}
+
+/// The path of a CA file or directory that must exist.
+fn ca_path(file: &PhpString) -> Throws<PathBuf> {
+    to_path(file.as_bytes())
+        .filter(|path| path.exists())
+        .ok_or_else(|| {
+            let file = diagnostic_value::escape(file.as_bytes());
+            invalid(format!("SSL CA bundle not found: {file}"))
+        })
 }
 
 fn is_https(request: &Request) -> bool {

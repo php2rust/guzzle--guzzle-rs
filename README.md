@@ -19,14 +19,14 @@ they are not intended to be installed in an existing PHP application as
 package substitutes. Supported behavior is limited to each project's
 documented scope.
 
-An unofficial Rust port of [guzzlehttp/guzzle](https://github.com/guzzle/guzzle) 8.7.0, the HTTP client (the parts symfony/http-client's GuzzleHttpHandler uses). The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
+An unofficial Rust port of [guzzlehttp/guzzle](https://github.com/guzzle/guzzle) 8.8.1, the HTTP client (the parts symfony/http-client's GuzzleHttpHandler uses). The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
 
 ## Status
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| guzzlehttp/guzzle | 2017 | 1422 | 0 | 595 |
-| **Total** | 2017 | 1422 | 0 | 595 |
+| guzzlehttp/guzzle | 2063 | 1441 | 0 | 622 |
+| **Total** | 2063 | 1441 | 0 | 622 |
 
 The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
 

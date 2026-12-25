@@ -4,8 +4,9 @@
 
 use php_curl::constants::{
     CURL_HTTP_VERSION_1_0, CURLOPT_CAINFO, CURLOPT_CAPATH, CURLOPT_COOKIE, CURLOPT_HTTP_VERSION,
-    CURLOPT_PIPEWAIT, CURLOPT_PROXY_SSL_OPTIONS, CURLOPT_SHARE, CURLOPT_SSL_VERIFYHOST,
-    CURLOPT_SSL_VERIFYPEER, CURLSSLOPT_ALLOW_BEAST,
+    CURLOPT_PIPEWAIT, CURLOPT_PROXY_CAINFO, CURLOPT_PROXY_CAPATH, CURLOPT_PROXY_SSL_OPTIONS,
+    CURLOPT_PROXY_SSL_VERIFYHOST, CURLOPT_PROXY_SSL_VERIFYPEER, CURLOPT_SHARE,
+    CURLOPT_SSL_VERIFYHOST, CURLOPT_SSL_VERIFYPEER, CURLSSLOPT_ALLOW_BEAST,
 };
 use php_curl::curl_share_init;
 use php_value::{PhpArray, Value};
@@ -60,6 +61,30 @@ fn test_rejects_conflicting_curl_options() {
     CURLOPT_PIPEWAIT,
     Value::Bool(true),
     "the \"multiplex\" request option"
+)]
+#[case::proxy_ca_directory(
+    "CURLOPT_PROXY_CAPATH",
+    CURLOPT_PROXY_CAPATH,
+    Value::from("/path/to/certs"),
+    "the \"proxy_tls\" request option"
+)]
+#[case::proxy_ca_file(
+    "CURLOPT_PROXY_CAINFO",
+    CURLOPT_PROXY_CAINFO,
+    Value::from("/path/to/ca.pem"),
+    "the \"proxy_tls\" request option"
+)]
+#[case::proxy_verify_host(
+    "CURLOPT_PROXY_SSL_VERIFYHOST",
+    CURLOPT_PROXY_SSL_VERIFYHOST,
+    Value::Int(0),
+    "the \"proxy_tls\" request option"
+)]
+#[case::proxy_verify_peer(
+    "CURLOPT_PROXY_SSL_VERIFYPEER",
+    CURLOPT_PROXY_SSL_VERIFYPEER,
+    Value::Bool(false),
+    "the \"proxy_tls\" request option"
 )]
 fn test_rejects_additional_conflicting_curl_options(
     #[case] constant: &str,

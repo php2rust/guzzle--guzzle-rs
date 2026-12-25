@@ -10,27 +10,31 @@ use guzzle::handler::curl_functions::{Capture, capture};
 use guzzle::php::callable;
 use guzzle_psr7::Request;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
+use guzzle_psr7::no_seek_stream::NoSeekStream;
 use guzzle_psr7::pump_stream::PumpStream;
 use guzzle_psr7::utils::{stream_for, stream_to_value};
 use php_curl::constants::{
     CURL_PREREQFUNC_ABORT, CURL_PREREQFUNC_OK, CURL_VERSION_SSL, CURLOPT_CERTINFO,
     CURLOPT_CONNECTTIMEOUT_MS, CURLOPT_CUSTOMREQUEST, CURLOPT_FORBID_REUSE, CURLOPT_HEADER,
     CURLOPT_HEADERFUNCTION, CURLOPT_HTTPHEADER, CURLOPT_LOW_SPEED_LIMIT, CURLOPT_NOBODY,
-    CURLOPT_POSTFIELDS, CURLOPT_PREREQFUNCTION, CURLOPT_PROGRESSFUNCTION, CURLOPT_PROTOCOLS,
-    CURLOPT_PROTOCOLS_STR, CURLOPT_PROXY, CURLOPT_READFUNCTION, CURLOPT_RETURNTRANSFER,
-    CURLOPT_SSL_OPTIONS, CURLOPT_SUPPRESS_CONNECT_HEADERS, CURLOPT_UPLOAD, CURLOPT_URL,
-    CURLOPT_WRITEFUNCTION, CURLOPT_XFERINFOFUNCTION, CURLPROTO_HTTPS, CURLSSLOPT_ALLOW_BEAST,
+    CURLOPT_PATH_AS_IS, CURLOPT_POSTFIELDS, CURLOPT_PREREQFUNCTION, CURLOPT_PROGRESSFUNCTION,
+    CURLOPT_PROTOCOLS, CURLOPT_PROTOCOLS_STR, CURLOPT_PROXY, CURLOPT_READFUNCTION,
+    CURLOPT_RETURNTRANSFER, CURLOPT_SSL_OPTIONS, CURLOPT_SUPPRESS_CONNECT_HEADERS, CURLOPT_UPLOAD,
+    CURLOPT_URL, CURLOPT_WRITEFUNCTION, CURLOPT_XFERINFOFUNCTION, CURLPROTO_HTTPS,
+    CURLSSLOPT_ALLOW_BEAST,
 };
 use php_value::{PhpArray, PhpString, Thrown, Value};
-use psr_http_message::Stream;
+use psr_http_message::{RequestInterface as _, Stream};
 use rstest::rstest;
 
 use super::{
-    REQUEST_EXCEPTION, URL, assert_invalid, assert_refused, create, create_on, curl, curl_version,
-    factory, raw, try_create,
+    REQUEST_EXCEPTION, URL, assert_invalid, assert_refused, create, create_on, create_request_on,
+    curl, curl_version, factory, raw, try_create,
 };
 use crate::server::Server;
-use crate::support::{Calls, arr, expect_thrown, get, list, new_request, strings};
+use crate::support::{
+    Calls, arr, expect_thrown, get, list, new_request, strings, transfer_exception,
+};
 
 /// Whether `$_SERVER['_curl'][CURLOPT_HTTPHEADER]` has a line.
 #[track_caller]
@@ -277,11 +281,43 @@ fn test_allows_ssl_options_curl_option_on_fixed_curl_version() {
 
 #[test]
 fn test_rejects_ssl_options_curl_option_on_affected_curl_version() {
-    let options = raw(CURLOPT_SSL_OPTIONS, CURLSSLOPT_ALLOW_BEAST);
-    expect_thrown(
-        create_on(&factory(1), "7.83.0", URL, &options),
-        REQUEST_EXCEPTION,
+    assert_rejected_before_body(
+        "7.83.0",
+        &raw(CURLOPT_SSL_OPTIONS, CURLSSLOPT_ALLOW_BEAST),
         "The CURLOPT_SSL_OPTIONS cURL option requires libcurl 7.83.1 or newer.",
+    );
+}
+
+/// The factory rejects a PUT request before it reads the body, which it
+/// could not rewind.
+#[track_caller]
+fn assert_rejected_before_body(version: &str, options: &PhpArray, message: &str) {
+    let body = stream_for("abc".into(), &PhpArray::new()).unwrap();
+    let body: Stream = NoSeekStream::new(body);
+    let source = Some(Arc::clone(&body).into());
+    let request = Request::new(b"PUT", URL.as_bytes(), &PhpArray::new(), source, b"1.1").unwrap();
+    let easy = create_request_on(&factory(1), version, &request, options);
+    let e = expect_thrown(easy, REQUEST_EXCEPTION, message);
+    assert_eq!(
+        transfer_exception(&e).get_request().get_method().as_bytes(),
+        b"PUT"
+    );
+    assert_eq!(body.tell().unwrap(), 0);
+}
+
+#[test]
+fn test_allows_path_as_is_curl_option_on_fixed_curl_version() {
+    let options = raw(CURLOPT_PATH_AS_IS, true);
+    create_on(&factory(1), "7.84.0", URL, &options).unwrap();
+    assert_eq!(curl(CURLOPT_PATH_AS_IS), Some(Value::Bool(true)));
+}
+
+#[test]
+fn test_rejects_path_as_is_curl_option_on_affected_curl_version() {
+    assert_rejected_before_body(
+        "7.83.1",
+        &raw(CURLOPT_PATH_AS_IS, true),
+        "The CURLOPT_PATH_AS_IS cURL option requires libcurl 7.84.0 or newer.",
     );
 }
 

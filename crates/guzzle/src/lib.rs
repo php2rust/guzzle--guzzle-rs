@@ -1,4 +1,4 @@
-//! Port of guzzlehttp/guzzle 8.7.0: the parts that symfony/http-client's
+//! Port of guzzlehttp/guzzle 8.8.1: the parts that symfony/http-client's
 //! `GuzzleHttpHandler` uses.
 //!
 //! Ported now: the exceptions, `TransferStats`, the handler stack and its

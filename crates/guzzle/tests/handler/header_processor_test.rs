@@ -395,6 +395,17 @@ fn test_rejects_malformed_status_code() {
 }
 
 #[test]
+fn test_trims_trailing_whitespace_from_reason_phrase() {
+    let reason = |line: &str| {
+        let headers = [PhpString::from(line)];
+        header_processor::parse_headers(&headers).unwrap().reason
+    };
+    let custom = reason("HTTP/1.1 200  Custom Phrase \t");
+    assert_eq!(custom, Some(PhpString::from(" Custom Phrase")));
+    assert_eq!(reason("HTTP/1.1 200  "), Some(PhpString::from("")));
+}
+
+#[test]
 fn test_rejects_malformed_reason_phrase() {
     assert_rejected(&["HTTP/1.1 200 OK\0"], "HTTP reason phrase is invalid");
 }

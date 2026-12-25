@@ -61,10 +61,15 @@ const SHARE_CONNECTION_CACHE_VERSION: &str = "7.57.0";
 /// `CurlVersion::SHARED_POOL_CONNECTION_CAP_VERSION`: the connection caps
 /// of a multi handle count for connections of a share handle.
 pub const SHARED_POOL_CONNECTION_CAP_VERSION: &str = "8.22.0";
+/// libcurl keeps `CURLOPT_PATH_AS_IS` when it replays a request.
+const PATH_AS_IS_REPLAY_VERSION: &str = "7.84.0";
 /// `CURLOPT_SSL_OPTIONS` and proxy TLS-SRP are compared before a connection
 /// is reused (CVE-2022-27782).
 const SSL_OPTIONS_REUSE_MATCH_VERSION: &str = "7.83.1";
 const PROXY_TLS_CREDENTIAL_REUSE_VERSION: &str = "7.83.1";
+/// The TLS settings of an HTTPS proxy are compared for a request that is not
+/// https; older libcurl compares the origin's there.
+const PROXY_TLS_REUSE_MATCH_VERSION: &str = "8.5.0";
 /// Proxy credentials are compared (CVE-2026-3784 and the fixes after it).
 const PROXY_CREDENTIAL_REUSE_VERSION: &str = "8.20.0";
 const SOCKS_PROXY_CREDENTIAL_REUSE_VERSION: &str = "7.69.0";
@@ -301,6 +306,11 @@ pub fn supports_share_connection_caches() -> bool {
     version_info().is_none_or(|info| info.is_at_least(SHARE_CONNECTION_CACHE_VERSION))
 }
 
+/// `CurlVersion::supportsPathAsIsReplay()`.
+pub fn supports_path_as_is_replay() -> bool {
+    supports(PATH_AS_IS_REPLAY_VERSION)
+}
+
 /// `CurlVersion::supportsSslOptionsReuseMatching()`.
 pub fn supports_ssl_options_reuse_matching() -> bool {
     supports(SSL_OPTIONS_REUSE_MATCH_VERSION)
@@ -309,6 +319,11 @@ pub fn supports_ssl_options_reuse_matching() -> bool {
 /// `CurlVersion::supportsProxyTlsCredentialAwareConnectionReuse()`.
 pub fn supports_proxy_tls_credential_aware_connection_reuse() -> bool {
     supports(PROXY_TLS_CREDENTIAL_REUSE_VERSION)
+}
+
+/// `CurlVersion::supportsProxyTlsReuseMatching()`.
+pub fn supports_proxy_tls_reuse_matching() -> bool {
+    supports(PROXY_TLS_REUSE_MATCH_VERSION)
 }
 
 /// `CurlVersion::supportsProxyCredentialAwareConnectionReuse()`.

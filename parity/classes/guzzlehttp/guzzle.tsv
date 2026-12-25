@@ -1,10 +1,10 @@
-# guzzlehttp/guzzle at a3ffebc7223679af42c81b7047ae660e854540cc: upstream file	classes	code lines	status	rust files
+# guzzlehttp/guzzle at fbc5dc33a2e3acbac915b72caa9a61340c4103e4: upstream file	classes	code lines	status	rust files
 src/Auth/DigestAuth.php	DigestAuth	393	ported	crates/guzzle/src/auth/digest_auth.rs
 src/Auth/DigestChallenge.php	DigestChallenge	13	ported	crates/guzzle/src/auth/digest_auth.rs
-src/AuthMiddleware.php	AuthMiddleware	618	ported	crates/guzzle/src/auth_middleware.rs
+src/AuthMiddleware.php	AuthMiddleware	619	ported	crates/guzzle/src/auth_middleware.rs
 src/BodySummarizer.php	BodySummarizer	19	ported	crates/guzzle/src/body_summarizer.rs
 src/BodySummarizerInterface.php	BodySummarizerInterface	7	ported	crates/guzzle/src/body_summarizer.rs
-src/Client.php	Client	935	ported	crates/guzzle/src/client.rs crates/guzzle/src/option_types.rs
+src/Client.php	Client	938	ported	crates/guzzle/src/client.rs crates/guzzle/src/option_types.rs
 src/ClientInterface.php	ClientInterface	21	pending	
 src/ClientTrait.php	ClientTrait	102	pending	
 src/Cookie/CookieJar.php	CookieJar	333	ported	crates/guzzle/src/cookie/cookie_jar.rs
@@ -31,26 +31,28 @@ src/Exception/TooManyRedirectsException.php	TooManyRedirectsException	5	ported	c
 src/Exception/TransferException.php	TransferException	20	ported	crates/guzzle/src/exception.rs
 src/Handler/ChunkedBodyStream.php	ChunkedBodyStream	309	ported	crates/guzzle/src/handler/chunked_body_stream.rs
 src/Handler/Clock.php	Clock	20	ported	crates/guzzle/src/handler/clock.rs
-src/Handler/CurlFactory.php	CurlFactory	2463	ported	crates/guzzle/src/handler/curl_factory/callbacks.rs crates/guzzle/src/handler/curl_factory/conf.rs crates/guzzle/src/handler/curl_factory/finish.rs crates/guzzle/src/handler/curl_factory/mod.rs crates/guzzle/src/handler/curl_factory/proxy.rs crates/guzzle/src/handler/curl_factory/raw_options.rs crates/guzzle/src/handler/curl_factory/sink.rs
+src/Handler/CurlFactory.php	CurlFactory	2524	ported	crates/guzzle/src/handler/curl_factory/callbacks.rs crates/guzzle/src/handler/curl_factory/conf.rs crates/guzzle/src/handler/curl_factory/finish.rs crates/guzzle/src/handler/curl_factory/mod.rs crates/guzzle/src/handler/curl_factory/proxy.rs crates/guzzle/src/handler/curl_factory/raw_options.rs crates/guzzle/src/handler/curl_factory/sink.rs
 src/Handler/CurlFactoryInterface.php	CurlFactoryInterface	8	ported	crates/guzzle/src/handler/curl_factory/mod.rs
 src/Handler/CurlHandler.php	CurlHandler	118	ported	crates/guzzle/src/handler/curl_handler.rs
 src/Handler/CurlMultiHandler.php	CurlMultiHandler	1077	ported	crates/guzzle/src/handler/curl_multi_handler/cleanup.rs crates/guzzle/src/handler/curl_multi_handler/mod.rs crates/guzzle/src/handler/curl_multi_handler/options.rs crates/guzzle/src/handler/curl_multi_handler/proxy_tunnel.rs
 src/Handler/CurlShareHandleState.php	CurlShareHandleState	198	ported	crates/guzzle/src/handler/curl_share_handle_state.rs
-src/Handler/CurlVersion.php	CurlVersion	303	ported	crates/guzzle/src/handler/curl_version.rs
+src/Handler/CurlVersion.php	CurlVersion	317	ported	crates/guzzle/src/handler/curl_version.rs
 src/Handler/DeadlineSourceStream.php	DeadlineSourceStream	50	ported	crates/guzzle/src/handler/deadline_source_stream.rs
 src/Handler/DebugResource.php	DebugResource	19	ported	crates/guzzle/src/handler/debug_resource.rs
 src/Handler/DeclaredLengthStream.php	DeclaredLengthStream	64	ported	crates/guzzle/src/handler/declared_length_stream.rs
-src/Handler/EasyHandle.php	EasyHandle	122	ported	crates/guzzle/src/handler/easy_handle.rs
+src/Handler/EasyHandle.php	EasyHandle	121	ported	crates/guzzle/src/handler/easy_handle.rs
 src/Handler/EncodedBodyStream.php	EncodedBodyStream	56	ported	crates/guzzle/src/handler/encoded_body_stream.rs
 src/Handler/HeaderProcessor.php	HeaderProcessor	223	ported	crates/guzzle/src/handler/header_processor.rs
 src/Handler/HostValidator.php	HostValidator	131	ported	crates/guzzle/src/handler/host_validator.rs
 src/Handler/InflateBodyStream.php	InflateBodyStream	218	ported	crates/guzzle/src/handler/inflate_body_stream.rs
 src/Handler/MockHandler.php	MockHandler	179	ported	crates/guzzle/src/handler/mock_handler.rs
+src/Handler/ProgressCallbackException.php	ProgressCallbackException	9	pending	
 src/Handler/Protocols.php	Protocols	26	ported	crates/guzzle/src/handler/protocols.rs
 src/Handler/Proxy.php	Proxy	34	pending	
 src/Handler/ProxyEnv.php	ProxyEnv	80	ported	crates/guzzle/src/handler/proxy_env.rs
+src/Handler/ProxyTls.php	ProxyTls	24	ported	crates/guzzle/src/handler/proxy_tls.rs
 src/Handler/RequestFraming.php	RequestFraming	179	ported	crates/guzzle/src/handler/request_framing.rs
-src/Handler/StreamHandler.php	StreamHandler	1590	pending	
+src/Handler/StreamHandler.php	StreamHandler	1740	pending	
 src/Handler/StreamTlsSessionCache.php	StreamTlsSessionCache	378	pending	
 src/Handler/Timeout.php	Timeout	24	ported	crates/guzzle/src/handler/timeout.rs
 src/Handler/TlsGroups.php	TlsGroups	44	ported	crates/guzzle/src/handler/tls_groups.rs
@@ -71,7 +73,7 @@ src/PrepareBodyMiddleware.php	PrepareBodyMiddleware	73	ported	crates/guzzle/src/
 src/ProxyOptions.php	ProxyOptions	402	ported	crates/guzzle/src/proxy_options.rs
 src/ProxySelection.php	ProxySelection	50	ported	crates/guzzle/src/proxy_selection.rs
 src/RedirectMiddleware.php	RedirectMiddleware	263	ported	crates/guzzle/src/redirect_middleware.rs
-src/RequestOptions.php	RequestOptions	57	ported	crates/guzzle/src/request_options.rs
+src/RequestOptions.php	RequestOptions	58	ported	crates/guzzle/src/request_options.rs
 src/RetryMiddleware.php	RetryMiddleware	84	ported	crates/guzzle/src/retry_middleware.rs
 src/TransferStats.php	TransferStats	58	ported	crates/guzzle/src/transfer_stats.rs
 src/TransportSharing.php	TransportSharing	13	ported	crates/guzzle/src/transport_sharing.rs

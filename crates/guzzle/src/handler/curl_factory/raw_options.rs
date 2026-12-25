@@ -7,7 +7,7 @@
 //! Upstream: guzzlehttp/guzzle src/Handler/CurlFactory.php
 
 use guzzle_promises::exception::Throws;
-use guzzle_psr7::diagnostic_value;
+use guzzle_psr7::{Request, diagnostic_value};
 use php_curl::constants::{
     CURLOPT_ADDRESS_SCOPE, CURLOPT_CAINFO, CURLOPT_CAPATH, CURLOPT_CERTINFO, CURLOPT_CONNECT_TO,
     CURLOPT_CONNECTTIMEOUT, CURLOPT_CONNECTTIMEOUT_MS, CURLOPT_COOKIE, CURLOPT_COOKIEFILE,
@@ -20,25 +20,28 @@ use php_curl::constants::{
     CURLOPT_INFILESIZE, CURLOPT_INTERFACE, CURLOPT_IPRESOLVE, CURLOPT_KEYPASSWD, CURLOPT_LOCALPORT,
     CURLOPT_LOCALPORTRANGE, CURLOPT_LOW_SPEED_LIMIT, CURLOPT_LOW_SPEED_TIME, CURLOPT_MAXAGE_CONN,
     CURLOPT_MAXCONNECTS, CURLOPT_MAXLIFETIME_CONN, CURLOPT_MAXREDIRS, CURLOPT_NOBODY,
-    CURLOPT_NOPROGRESS, CURLOPT_NOPROXY, CURLOPT_NOSIGNAL, CURLOPT_PIPEWAIT, CURLOPT_PORT,
-    CURLOPT_POST, CURLOPT_POSTFIELDS, CURLOPT_POSTREDIR, CURLOPT_PREREQFUNCTION,
+    CURLOPT_NOPROGRESS, CURLOPT_NOPROXY, CURLOPT_NOSIGNAL, CURLOPT_PATH_AS_IS, CURLOPT_PIPEWAIT,
+    CURLOPT_PORT, CURLOPT_POST, CURLOPT_POSTFIELDS, CURLOPT_POSTREDIR, CURLOPT_PREREQFUNCTION,
     CURLOPT_PROGRESSFUNCTION, CURLOPT_PROTOCOLS, CURLOPT_PROTOCOLS_STR, CURLOPT_PROXY,
-    CURLOPT_PROXYHEADER, CURLOPT_PROXYTYPE, CURLOPT_PROXYUSERPWD, CURLOPT_PUT, CURLOPT_READDATA,
-    CURLOPT_READFUNCTION, CURLOPT_REDIR_PROTOCOLS, CURLOPT_REDIR_PROTOCOLS_STR, CURLOPT_REFERER,
-    CURLOPT_RESOLVE, CURLOPT_SHARE, CURLOPT_SSL_CIPHER_LIST, CURLOPT_SSL_EC_CURVES,
-    CURLOPT_SSL_OPTIONS, CURLOPT_SSL_VERIFYHOST, CURLOPT_SSL_VERIFYPEER, CURLOPT_SSLCERT,
-    CURLOPT_SSLCERTPASSWD, CURLOPT_SSLCERTTYPE, CURLOPT_SSLKEY, CURLOPT_SSLKEYPASSWD,
-    CURLOPT_SSLKEYTYPE, CURLOPT_SSLVERSION, CURLOPT_STDERR, CURLOPT_TCP_FASTOPEN,
-    CURLOPT_TCP_KEEPALIVE, CURLOPT_TCP_KEEPCNT, CURLOPT_TCP_KEEPIDLE, CURLOPT_TCP_KEEPINTVL,
-    CURLOPT_TCP_NODELAY, CURLOPT_TIMEOUT, CURLOPT_TIMEOUT_MS, CURLOPT_TLS13_CIPHERS,
-    CURLOPT_UNIX_SOCKET_PATH, CURLOPT_UPLOAD, CURLOPT_URL, CURLOPT_USERAGENT, CURLOPT_USERPWD,
-    CURLOPT_VERBOSE, CURLOPT_WRITEFUNCTION, CURLOPT_XFERINFOFUNCTION,
+    CURLOPT_PROXY_CAINFO, CURLOPT_PROXY_CAPATH, CURLOPT_PROXY_SSL_VERIFYHOST,
+    CURLOPT_PROXY_SSL_VERIFYPEER, CURLOPT_PROXYHEADER, CURLOPT_PROXYTYPE, CURLOPT_PROXYUSERPWD,
+    CURLOPT_PUT, CURLOPT_READDATA, CURLOPT_READFUNCTION, CURLOPT_REDIR_PROTOCOLS,
+    CURLOPT_REDIR_PROTOCOLS_STR, CURLOPT_REFERER, CURLOPT_RESOLVE, CURLOPT_SHARE,
+    CURLOPT_SSL_CIPHER_LIST, CURLOPT_SSL_EC_CURVES, CURLOPT_SSL_OPTIONS, CURLOPT_SSL_VERIFYHOST,
+    CURLOPT_SSL_VERIFYPEER, CURLOPT_SSLCERT, CURLOPT_SSLCERTPASSWD, CURLOPT_SSLCERTTYPE,
+    CURLOPT_SSLKEY, CURLOPT_SSLKEYPASSWD, CURLOPT_SSLKEYTYPE, CURLOPT_SSLVERSION, CURLOPT_STDERR,
+    CURLOPT_TCP_FASTOPEN, CURLOPT_TCP_KEEPALIVE, CURLOPT_TCP_KEEPCNT, CURLOPT_TCP_KEEPIDLE,
+    CURLOPT_TCP_KEEPINTVL, CURLOPT_TCP_NODELAY, CURLOPT_TIMEOUT, CURLOPT_TIMEOUT_MS,
+    CURLOPT_TLS13_CIPHERS, CURLOPT_UNIX_SOCKET_PATH, CURLOPT_UPLOAD, CURLOPT_URL,
+    CURLOPT_USERAGENT, CURLOPT_USERPWD, CURLOPT_VERBOSE, CURLOPT_WRITEFUNCTION,
+    CURLOPT_XFERINFOFUNCTION,
 };
 use php_curl::{CurlHandle, option_name};
 use php_value::{Key, PhpArray, PhpString, Value};
 
+use super::proxy::request_error;
 use crate::exception::invalid_argument;
-use crate::handler::curl_functions;
+use crate::handler::{curl_functions, curl_version};
 use crate::php::{get, is_callable, isset, to_thrown};
 
 /// `conflictingCurlOptions()`: the options that Guzzle sets itself, and
@@ -116,6 +119,16 @@ const CONFLICTING: &[(i64, &str)] = &[
     (CURLOPT_CAINFO, "the \"verify\" request option"),
     (CURLOPT_CAPATH, "the \"verify\" request option"),
     (
+        CURLOPT_PROXY_SSL_VERIFYPEER,
+        "the \"proxy_tls\" request option",
+    ),
+    (
+        CURLOPT_PROXY_SSL_VERIFYHOST,
+        "the \"proxy_tls\" request option",
+    ),
+    (CURLOPT_PROXY_CAINFO, "the \"proxy_tls\" request option"),
+    (CURLOPT_PROXY_CAPATH, "the \"proxy_tls\" request option"),
+    (
         CURLOPT_SSLVERSION,
         "the \"crypto_method\" or \"crypto_method_max\" request option",
     ),
@@ -161,6 +174,7 @@ const SUPPORTED: &[i64] = &[
     CURLOPT_MAXCONNECTS,
     CURLOPT_MAXLIFETIME_CONN,
     CURLOPT_HTTPPROXYTUNNEL,
+    CURLOPT_PATH_AS_IS,
     CURLOPT_PREREQFUNCTION,
     CURLOPT_PROXYHEADER,
     CURLOPT_PROXYUSERPWD,
@@ -232,6 +246,28 @@ pub fn reject_unsupported(options: &PhpArray) -> Throws<()> {
              built-in cURL handlers' allow-list.",
             format_option(option)
         )));
+    }
+    Ok(())
+}
+
+/// `assertPathAsIsSupported($request, $options)` and
+/// `assertSslOptionsSupported($request, $options)`: libcurl must handle the
+/// option in every case, before the body is read.
+pub fn check_versions(options: &PhpArray, request: &Request) -> Throws<()> {
+    let has = |option| raw_options(options).is_some_and(|raw| raw.contains_key(&Key::Int(option)));
+    if has(CURLOPT_PATH_AS_IS) && !curl_version::supports_path_as_is_replay() {
+        return Err(request_error(
+            "The CURLOPT_PATH_AS_IS cURL option requires libcurl 7.84.0 or newer.",
+            request,
+        ));
+    }
+    // Rejected rather than isolated on a fresh connection: below 7.83.1
+    // libcurl's TLS session cache ignores SSL options as well.
+    if has(CURLOPT_SSL_OPTIONS) && !curl_version::supports_ssl_options_reuse_matching() {
+        return Err(request_error(
+            "The CURLOPT_SSL_OPTIONS cURL option requires libcurl 7.83.1 or newer.",
+            request,
+        ));
     }
     Ok(())
 }
