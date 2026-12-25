@@ -4,6 +4,8 @@ resolver = "3"
 
 [workspace.dependencies]
 php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
+# strtotime() of the date texts that php-value does not read.
+php-date = { package = "php2rust-date", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
 # PHP's curl, hash and intl extensions.
 php-curl = { package = "php2rust-curl", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
 php-hash = { package = "php2rust-hash", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }

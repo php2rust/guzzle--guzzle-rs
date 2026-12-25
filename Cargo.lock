@@ -298,6 +298,7 @@ dependencies = [
  "httparse",
  "indexmap",
  "php2rust-curl",
+ "php2rust-date",
  "php2rust-hash",
  "php2rust-intl",
  "php2rust-symfony-deprecation-contracts",
@@ -703,26 +704,25 @@ dependencies = [
 ]
 
 [[package]]
-name = "php2rust-curl"
+name = "php2rs-compatibility-tools"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#3aebaafd6b981097909dd89b073db0b40e090801"
-dependencies = [
- "curl",
- "curl-sys",
- "openssl-probe",
- "parking_lot",
- "php2rust-value",
-]
-
-[[package]]
-name = "php2rust-hash"
-version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#3aebaafd6b981097909dd89b073db0b40e090801"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#ed92b1014a74cd3a9c4cbf655eb6217e2f0aa4d4"
 dependencies = [
  "crc32fast",
+ "curl",
+ "curl-sys",
+ "fancy-regex",
+ "getrandom 0.4.4",
  "hmac",
+ "icu_collator",
+ "icu_locale_core",
+ "icu_normalizer",
+ "icu_properties",
+ "idna",
+ "jiff",
  "md-5 0.11.0",
- "php2rust-value",
+ "openssl-probe",
+ "parking_lot",
  "sha1 0.11.0",
  "sha2 0.11.3",
  "subtle",
@@ -730,24 +730,43 @@ dependencies = [
 ]
 
 [[package]]
+name = "php2rust-curl"
+version = "0.1.0"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#ed92b1014a74cd3a9c4cbf655eb6217e2f0aa4d4"
+dependencies = [
+ "php2rs-compatibility-tools",
+]
+
+[[package]]
+name = "php2rust-date"
+version = "0.1.0"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#ed92b1014a74cd3a9c4cbf655eb6217e2f0aa4d4"
+dependencies = [
+ "php2rs-compatibility-tools",
+]
+
+[[package]]
+name = "php2rust-hash"
+version = "0.1.0"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#ed92b1014a74cd3a9c4cbf655eb6217e2f0aa4d4"
+dependencies = [
+ "php2rs-compatibility-tools",
+]
+
+[[package]]
 name = "php2rust-intl"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#3aebaafd6b981097909dd89b073db0b40e090801"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#ed92b1014a74cd3a9c4cbf655eb6217e2f0aa4d4"
 dependencies = [
- "icu_collator",
- "icu_locale_core",
- "icu_normalizer",
- "icu_properties",
- "idna",
- "php2rust-value",
+ "php2rs-compatibility-tools",
 ]
 
 [[package]]
 name = "php2rust-regex"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#3aebaafd6b981097909dd89b073db0b40e090801"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#ed92b1014a74cd3a9c4cbf655eb6217e2f0aa4d4"
 dependencies = [
- "fancy-regex",
+ "php2rs-compatibility-tools",
 ]
 
 [[package]]
@@ -758,10 +777,9 @@ source = "git+https://github.com/php2rust/symfony--symfony-rs?branch=main#e3414f
 [[package]]
 name = "php2rust-value"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#3aebaafd6b981097909dd89b073db0b40e090801"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#ed92b1014a74cd3a9c4cbf655eb6217e2f0aa4d4"
 dependencies = [
- "getrandom 0.4.4",
- "jiff",
+ "php2rs-compatibility-tools",
 ]
 
 [[package]]

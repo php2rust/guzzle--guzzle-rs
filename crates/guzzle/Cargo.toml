@@ -18,6 +18,7 @@ gethostname = "1"
 # The ordered arrays of CurlMultiHandler, as in php-value.
 indexmap = "2"
 php-curl = { workspace = true }
+php-date = { workspace = true }
 php-hash = { workspace = true }
 php-intl = { workspace = true }
 php-value = { workspace = true }
