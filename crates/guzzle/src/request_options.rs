@@ -86,6 +86,15 @@ pub const PROTOCOLS: &str = "protocols";
 /// `RequestOptions::PROXY`.
 pub const PROXY: &str = "proxy";
 
+/// `RequestOptions::PROXY_TLS`: an array with the TLS settings for the
+/// connection to a proxy.
+///
+/// Its `verify` key takes the values of the `verify` option and applies them
+/// to the certificate of the HTTPS proxy of the request. The option has no
+/// effect without a proxy that uses TLS. A `verify` other than `true` needs
+/// libcurl 8.5.0 for HTTP requests through an HTTPS proxy.
+pub const PROXY_TLS: &str = "proxy_tls";
+
 /// `RequestOptions::QUERY`.
 pub const QUERY: &str = "query";
 

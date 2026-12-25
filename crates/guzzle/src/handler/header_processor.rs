@@ -98,7 +98,10 @@ pub fn parse_headers(headers: &[PhpString]) -> Result<ParsedHeaders, Value> {
     {
         return Err(error("RuntimeException", "HTTP status code is invalid"));
     }
-    let reason = parts.next();
+    let reason = parts.next().map(|reason| {
+        let end = reason.iter().rposition(|b| !matches!(b, b' ' | b'\t'));
+        &reason[..end.map_or(0, |end| end + 1)]
+    });
     if let Some(reason) = reason
         && !reason
             .iter()

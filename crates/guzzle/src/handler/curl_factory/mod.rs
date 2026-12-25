@@ -42,8 +42,7 @@ use php_curl::constants::{
     CURL_HTTP_VERSION_2_0, CURLAUTH_NTLM, CURLAUTH_NTLM_WB, CURLOPT_FORBID_REUSE,
     CURLOPT_FRESH_CONNECT, CURLOPT_HEADERFUNCTION, CURLOPT_HTTP_VERSION, CURLOPT_HTTPAUTH,
     CURLOPT_MAXREDIRS, CURLOPT_PIPEWAIT, CURLOPT_PREREQFUNCTION, CURLOPT_PROGRESSFUNCTION,
-    CURLOPT_READFUNCTION, CURLOPT_SHARE, CURLOPT_SSL_OPTIONS, CURLOPT_WRITEFUNCTION,
-    CURLOPT_XFERINFOFUNCTION,
+    CURLOPT_READFUNCTION, CURLOPT_SHARE, CURLOPT_WRITEFUNCTION, CURLOPT_XFERINFOFUNCTION,
 };
 use php_curl::{CurlHandle, CurlShareHandle, curl_init, curl_reset};
 use php_value::numeric::int_cast;
@@ -341,6 +340,7 @@ impl CurlFactoryInterface for CurlFactory {
         }
         raw_options::reject_unsupported(&options)?;
         raw_options::reject_conflicting(&options)?;
+        raw_options::check_versions(&options, request)?;
 
         let sends_body = request.get_method().as_bytes() != b"HEAD";
         let framing = RequestFraming::analyze(request, sends_body)?;
@@ -364,14 +364,6 @@ impl CurlFactoryInterface for CurlFactory {
         refuse_expect_replay(&request, &mut conf);
         if is_required(multiplex) {
             check_multiplex_auth(&conf)?;
-        }
-        if conf.contains_key(&Key::Int(CURLOPT_SSL_OPTIONS))
-            && !curl_version::supports_ssl_options_reuse_matching()
-        {
-            return Err(request_error(
-                "The CURLOPT_SSL_OPTIONS cURL option requires libcurl 7.83.1 or newer.",
-                &request,
-            ));
         }
         proxy::suppress_connect_headers(&request, &mut conf)?;
         proxy::normalize_header_lines(&mut conf)?;

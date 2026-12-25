@@ -3,15 +3,17 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlFactoryTest.php
 
 use php_curl::constants::{
-    CURL_VERSION_HTTPS_PROXY, CURL_VERSION_SSL, CURLOPT_NOPROXY, CURLOPT_PROXY, CURLOPT_PROXYTYPE,
-    CURLOPT_PROXYUSERPWD, CURLPROXY_HTTPS, CURLPROXY_SOCKS5,
+    CURL_VERSION_HTTPS_PROXY, CURL_VERSION_SSL, CURLOPT_NOPROXY, CURLOPT_PROXY,
+    CURLOPT_PROXY_CAINFO, CURLOPT_PROXY_CAPATH, CURLOPT_PROXY_SSL_VERIFYHOST,
+    CURLOPT_PROXY_SSL_VERIFYPEER, CURLOPT_PROXYTYPE, CURLOPT_PROXYUSERPWD, CURLOPT_SSL_VERIFYPEER,
+    CURLPROXY_HTTPS, CURLPROXY_SOCKS5,
 };
 use php_value::{PhpArray, Value};
 use rstest::rstest;
 
 use super::{
-    INVALID_ARGUMENT, REQUEST_EXCEPTION, URL, assert_invalid, create, create_on, curl,
-    curl_version, factory, raw, raw_options, try_create,
+    INVALID_ARGUMENT, REQUEST_EXCEPTION, URL, assert_invalid, assert_refused, create, create_on,
+    curl, curl_version, factory, raw, raw_options, try_create,
 };
 use crate::support::{arr, expect_thrown, list, std_class, strings, thrown_message};
 
@@ -336,4 +338,103 @@ fn test_rejects_raw_curl_proxy_disable() {
 fn test_validates_proxy_option(#[case] proxy: Value) {
     let result = try_create(URL, &arr([("proxy", proxy)]));
     expect_thrown(result, "InvalidArgumentException", "");
+}
+
+/// The HTTPS proxy, with a `proxy_tls` option.
+fn proxy_tls(verify: impl Into<Value>) -> PhpArray {
+    let mut options = proxy(HTTPS_PROXY);
+    options.insert("proxy_tls", Value::Array(arr([("verify", verify.into())])));
+    options
+}
+
+fn https_proxy_version(version: &str) {
+    curl_version(version, CURL_VERSION_SSL | CURL_VERSION_HTTPS_PROXY);
+}
+
+#[rstest]
+#[case::file(Value::from(format!("{}/Cargo.toml", env!("CARGO_MANIFEST_DIR"))), 2, true, Some(CURLOPT_PROXY_CAINFO))]
+#[case::directory(env!("CARGO_MANIFEST_DIR").into(), 2, true, Some(CURLOPT_PROXY_CAPATH))]
+#[case::default_store(Value::Bool(true), 2, true, None)]
+#[case::disabled(Value::Bool(false), 0, false, None)]
+fn test_adds_proxy_tls_verify_for_https_proxy(
+    #[case] verify: Value,
+    #[case] verify_host: i64,
+    #[case] verify_peer: bool,
+    #[case] ca_option: Option<i64>,
+) {
+    https_proxy_version("8.17.0");
+    create("https://example.com", &proxy_tls(verify.clone()));
+    assert_eq!(
+        curl(CURLOPT_PROXY_SSL_VERIFYHOST),
+        Some(Value::Int(verify_host))
+    );
+    assert_eq!(
+        curl(CURLOPT_PROXY_SSL_VERIFYPEER),
+        Some(Value::Bool(verify_peer))
+    );
+    for option in [CURLOPT_PROXY_CAINFO, CURLOPT_PROXY_CAPATH] {
+        let expected = (ca_option == Some(option)).then(|| verify.clone());
+        assert_eq!(curl(option), expected);
+    }
+    assert_eq!(curl(CURLOPT_SSL_VERIFYPEER), None);
+}
+
+#[rstest]
+#[case::string("/path/to/ca.pem".into(), "an array is required")]
+#[case::unknown_key(
+    Value::Array(arr([("cert", "/path/to/cert.pem".into())])),
+    "unknown key provided"
+)]
+#[case::verify_type(
+    Value::Array(arr([("verify", Value::Int(1))])),
+    "verify must be a boolean or a string"
+)]
+fn test_validates_proxy_tls(#[case] proxy_tls: Value, #[case] message: &str) {
+    let message = format!("Invalid proxy_tls request option: {message}");
+    assert_invalid(super::URL, &arr([("proxy_tls", proxy_tls)]), &[&message]);
+}
+
+#[test]
+fn test_validates_proxy_tls_verify() {
+    https_proxy_version("8.17.0");
+    assert_invalid(
+        "https://example.com",
+        &proxy_tls("/does/not/exist"),
+        &["SSL CA bundle not found: /does/not/exist"],
+    );
+}
+
+#[test]
+fn test_allows_proxy_tls_for_http_requests_on_fixed_curl_version() {
+    https_proxy_version("8.5.0");
+    create("http://example.com", &proxy_tls(false));
+    assert_eq!(curl(CURLOPT_PROXY_SSL_VERIFYPEER), Some(Value::Bool(false)));
+}
+
+#[rstest]
+#[case::file(Value::from(format!("{}/Cargo.toml", env!("CARGO_MANIFEST_DIR"))))]
+#[case::disabled(Value::Bool(false))]
+fn test_rejects_proxy_tls_for_http_requests_on_affected_curl_version(#[case] verify: Value) {
+    https_proxy_version("8.4.0");
+    // libcurl has always compared the proxy's TLS settings for an https
+    // target.
+    create("https://example.com", &proxy_tls(false));
+    assert_eq!(curl(CURLOPT_PROXY_SSL_VERIFYPEER), Some(Value::Bool(false)));
+
+    // Connections made without the option have the default.
+    create("http://example.com", &proxy_tls(true));
+    assert_eq!(curl(CURLOPT_PROXY_SSL_VERIFYPEER), Some(Value::Bool(true)));
+
+    // A proxy without TLS has no settings to compare.
+    let mut options = proxy_tls(false);
+    options.insert("proxy", Value::from("http://proxy.example.com:3128"));
+    create("http://example.com", &options);
+    assert_eq!(curl(CURLOPT_PROXY_SSL_VERIFYPEER), None);
+
+    assert_refused(
+        "http://example.com",
+        &proxy_tls(verify),
+        "Invalid proxy_tls request option: libcurl 8.5.0 or newer is required for HTTP requests \
+         sent through an HTTPS proxy",
+    );
 }

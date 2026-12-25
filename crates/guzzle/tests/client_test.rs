@@ -862,6 +862,16 @@ fn multipart_with_headers(headers: Value) -> Value {
     map("no", items([Value::Bool(false)])),
     r#"Passing bool to request option "proxy.no.0" is invalid; expected string."#
 )]
+#[case::proxy_tls(
+    "proxy_tls",
+    s("/path/to/ca.pem"),
+    r#"Passing string to request option "proxy_tls" is invalid; expected array{verify?: bool|string}."#
+)]
+#[case::proxy_tls_verify(
+    "proxy_tls",
+    map("verify", Value::Int(1)),
+    r#"Passing int to request option "proxy_tls.verify" is invalid; expected bool|string."#
+)]
 #[case::retries(
     "retries",
     s("1"),

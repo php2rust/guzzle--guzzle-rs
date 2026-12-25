@@ -1,7 +1,10 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlHandlerTest.php
 
+use std::io::{BufRead as _, BufReader, Write as _};
+use std::net::TcpListener;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::thread;
 
 use guzzle::handler::curl_factory::{CurlFactory, CurlFactoryInterface, FactoryObject};
 use guzzle::handler::curl_functions::{Capture, capture, captured};
@@ -18,7 +21,11 @@ use php_curl::constants::{
 use php_value::stream::{fclose, is_resource};
 use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
 use psr_http_message::{MessageInterface as _, RequestInterface as _, Stream};
+use rcgen::CertifiedKey;
 use rstest::rstest;
+use rustls::crypto::aws_lc_rs;
+use rustls::pki_types::PrivateKeyDer;
+use rustls::{ServerConfig, ServerConnection, StreamOwned};
 
 use crate::foreign_uri::ForeignUri;
 use crate::server::{Part, Queued, Server};
@@ -28,6 +35,7 @@ use crate::support::{
 };
 
 const REQUEST_EXCEPTION: &str = "GuzzleHttp\\Exception\\RequestException";
+const CONNECT_EXCEPTION: &str = "GuzzleHttp\\Exception\\ConnectException";
 const INVALID_ARGUMENT: &str = "GuzzleHttp\\Exception\\InvalidArgumentException";
 
 fn handler(options: &PhpArray) -> Arc<CurlHandler> {
@@ -529,5 +537,68 @@ fn test_still_transfers_a_noncanonical_numeric_host() {
     assert_eq!(
         received.get_header_line(b"Host").as_bytes(),
         host.as_bytes()
+    );
+}
+
+/// `startTlsHttpServer()`: a server that answers `ok` to every request, its
+/// port, and the file with its certificate.
+fn start_tls_http_server() -> (u16, TempFile) {
+    let CertifiedKey { cert, signing_key } =
+        rcgen::generate_simple_self_signed(["127.0.0.1".to_owned()]).unwrap();
+    let certificate = TempFile::new();
+    certificate.write(&cert.pem());
+    let key = PrivateKeyDer::Pkcs8(signing_key.serialize_der().into());
+    let config = ServerConfig::builder_with_provider(Arc::new(aws_lc_rs::default_provider()))
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(vec![cert.der().clone()], key)
+        .unwrap();
+    let config = Arc::new(config);
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    thread::spawn(move || {
+        for connection in listener.incoming() {
+            let session = ServerConnection::new(Arc::clone(&config)).unwrap();
+            let mut stream = BufReader::new(StreamOwned::new(session, connection.unwrap()));
+            let mut line = String::new();
+            // A client that does not trust the certificate ends the handshake
+            while stream.read_line(&mut line).is_ok_and(|length| length > 2) {
+                line.clear();
+            }
+            let answer = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok";
+            let stream = stream.get_mut();
+            let _ = stream.write_all(answer);
+            stream.conn.send_close_notify();
+            let _ = stream.flush();
+        }
+    });
+    (port, certificate)
+}
+
+#[test]
+fn test_proxy_tls_verifies_an_https_proxy() {
+    let (port, certificate) = start_tls_http_server();
+    let handler = default_handler();
+    let request = get("http://example.com/");
+    let path = Value::from(certificate.path());
+    let options = |option: &str, value: Value| {
+        arr([
+            ("proxy", Value::from(format!("https://127.0.0.1:{port}"))),
+            ("timeout", Value::Int(10)),
+            (option, value),
+        ])
+    };
+
+    let proxy_tls = Value::Array(arr([("verify", path.clone())]));
+    let response = run(&handler, &request, &options("proxy_tls", proxy_tls)).unwrap();
+    let body = as_response(&response).unwrap().get_body();
+    assert_eq!(body.to_php_string().as_bytes(), b"ok");
+
+    // `verify` is for the origin only.
+    expect_thrown(
+        run(&handler, &request, &options("verify", path)),
+        CONNECT_EXCEPTION,
+        "cURL error 60",
     );
 }

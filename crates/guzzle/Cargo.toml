@@ -31,6 +31,9 @@ symfony-deprecation-contracts = { workspace = true }
 [dev-dependencies]
 # The test server parses requests with it.
 httparse = "1"
+# The certificate and the TLS side of an HTTPS proxy.
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 rstest = { version = "0.25", default-features = false }
 # The recorded answers of the node.js test server.
 serde_json = { version = "1", features = ["preserve_order"] }

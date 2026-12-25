@@ -235,13 +235,10 @@ impl EasyHandle {
 
         let decodes = get(&self.options, request_options::DECODE_CONTENT)
             .is_some_and(|decode| !matches!(decode, Value::Bool(false)));
-        if framing_failure.is_none()
-            && decodes
-            && let Some(encoding) = find("content-encoding")
-        {
-            if let Some(encoding) = headers.remove(&encoding) {
-                headers.insert("x-encoded-content-encoding", encoding);
-            }
+        if framing_failure.is_none() && decodes && find("content-encoding").is_some() {
+            let encoding = header_processor::remove_header(b"Content-Encoding", &mut headers);
+            let encoding = PhpArray::list(encoding.into_iter().map(Value::String));
+            headers.insert("x-encoded-content-encoding", Value::Array(encoding));
             let length = header_processor::remove_header(b"Content-Length", &mut headers);
             if !length.is_empty() {
                 let length = PhpArray::list(length.into_iter().map(Value::String));

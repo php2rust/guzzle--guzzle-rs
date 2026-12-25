@@ -13,7 +13,6 @@ use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::lazy_open_stream::LazyOpenStream;
 use guzzle_psr7::utils::{
     StreamSource, ascii_to_lower, caseless_equals, copy_to_stream, stream_for, stream_from_value,
-    stream_to_value,
 };
 use guzzle_psr7::{HttpFactory, Request, Response, Uri, message, uri_comparator};
 use php_hash::{Output, hash_hmac};
@@ -205,7 +204,7 @@ impl AuthMiddleware {
             None
         };
         let is_preemptive = preemptive.is_some();
-        let mut sent_options = with_temporary_sink(options.clone())?;
+        let mut sent_options = withhold_sink(options.clone());
         sent_options.remove(&Key::from("auth"));
         let (sent_request, body_withheld) = match preemptive {
             Some(preemptive) => (preemptive, false),
@@ -395,7 +394,7 @@ impl AuthMiddleware {
         let mut downstream_options = retry_options.clone();
         downstream_options.remove(&Key::from(DIGEST_NONCE_COUNTS_OPTION));
         downstream_options.remove(&Key::from(request_options::DELAY));
-        let mut downstream_options = with_temporary_sink(downstream_options)?;
+        let mut downstream_options = withhold_sink(downstream_options);
         downstream_options.remove(&Key::from("auth"));
         let retry_request = request
             .with_header(b"Authorization", authorization.into())
@@ -763,17 +762,24 @@ fn rewind_body_for_retry(request: &Request, body_withheld: bool) -> Result<(), T
     Ok(())
 }
 
-/// `withTemporarySink()`: the response to a probe must not reach the
-/// `sink` option.
-fn with_temporary_sink(mut options: PhpArray) -> Throws<PhpArray> {
-    let sink = match get(&options, request_options::SINK) {
-        None | Some(Value::Null) => return Ok(options),
-        Some(sink) => sink.clone(),
-    };
-    let temporary = empty_stream(&options)?;
-    options.insert(ORIGINAL_SINK_OPTION, sink);
-    options.insert(request_options::SINK, stream_to_value(temporary));
-    Ok(options)
+/// `withholdSink()`: the response to a probe must not reach the `sink`
+/// option.
+///
+/// Without a sink every handler call buffers into a stream of its own, so a
+/// call repeated below this middleware cannot add to an earlier body.
+fn withhold_sink(mut options: PhpArray) -> PhpArray {
+    // A key inherited from above is not this call's sink to restore.
+    options.remove(&Key::from(ORIGINAL_SINK_OPTION));
+    if matches!(
+        get(&options, request_options::SINK),
+        None | Some(Value::Null)
+    ) {
+        return options;
+    }
+    if let Some(sink) = options.remove(&Key::from(request_options::SINK)) {
+        options.insert(ORIGINAL_SINK_OPTION, sink);
+    }
+    options
 }
 
 fn restore_original_sink(
@@ -817,6 +823,12 @@ fn restore_original_sink_on_rejection(options: &PhpArray, reason: Value) -> Prom
     }
     let replaced = as_transfer_exception(&reason).and_then(|e| {
         let response = e.get_response()?;
+        // A transfer that fails before a body byte leaves the sink
+        // untouched.
+        let body = response.get_body();
+        if !body.is_readable() || body.get_size() == Some(0) {
+            return None;
+        }
         Some(
             restore_original_sink(e.get_request(), response, options)
                 .and_then(|response| e.with_response(response, None))

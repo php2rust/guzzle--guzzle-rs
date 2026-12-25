@@ -277,6 +277,9 @@ fn check_psr_factory(options: &PhpArray, option: &str, interface: &str) -> Throw
 
 /// The `proxy` default, from the `HTTP_PROXY`, `HTTPS_PROXY` and
 /// `NO_PROXY` environment variables.
+///
+/// They are read from the environment of the process only, where a `Proxy`
+/// request header cannot reach `HTTP_PROXY`.
 fn proxy_defaults() -> Throws<PhpArray> {
     let mut proxy = PhpArray::new();
     for (scheme, name) in [("http", "HTTP_PROXY"), ("https", "HTTPS_PROXY")] {

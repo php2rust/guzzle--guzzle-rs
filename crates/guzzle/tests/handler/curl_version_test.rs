@@ -226,6 +226,16 @@ fn test_supports_transport_sharing_uses_sharing_floors() {
 }
 
 #[test]
+fn test_supports_path_as_is_replay_uses_minimum_version() {
+    version("7.83.1", 0, "");
+    assert!(!curl_version::supports_path_as_is_replay());
+    version("7.84.0", 0, "");
+    assert!(curl_version::supports_path_as_is_replay());
+    no_version();
+    assert!(!curl_version::supports_path_as_is_replay());
+}
+
+#[test]
 fn test_supports_ssl_options_reuse_matching_uses_minimum_version() {
     version("7.83.0", 0, "");
     assert!(!curl_version::supports_ssl_options_reuse_matching());
@@ -233,6 +243,16 @@ fn test_supports_ssl_options_reuse_matching_uses_minimum_version() {
     assert!(curl_version::supports_ssl_options_reuse_matching());
     no_version();
     assert!(!curl_version::supports_ssl_options_reuse_matching());
+}
+
+#[test]
+fn test_supports_proxy_tls_reuse_matching_uses_minimum_version() {
+    version("8.4.0", 0, "");
+    assert!(!curl_version::supports_proxy_tls_reuse_matching());
+    version("8.5.0", 0, "");
+    assert!(curl_version::supports_proxy_tls_reuse_matching());
+    no_version();
+    assert!(!curl_version::supports_proxy_tls_reuse_matching());
 }
 
 #[test]

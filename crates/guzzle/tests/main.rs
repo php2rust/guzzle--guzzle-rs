@@ -18,6 +18,7 @@ mod auth_middleware_test;
 mod body_summarizer_test;
 mod client_test;
 mod cookie;
+mod digest_auth_integration_test;
 mod exception;
 mod handler;
 mod handler_stack_test;

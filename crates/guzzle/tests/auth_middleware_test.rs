@@ -3,9 +3,11 @@
 //! The tests without the `test_` prefix are upstream's without their
 //! `assertSame($previous, ...)`: a stream's exception is a php-value
 //! `Thrown`, so the object that arrives is a copy. Their rows are pending.
+//! `testDigestBodySizeErrorPropagates` is pending too: `get_size()` of
+//! psr-http-message cannot throw.
 
-use std::slice;
 use std::sync::{Arc, Mutex};
+use std::{fs, slice};
 
 use guzzle::auth_middleware::AuthMiddleware;
 use guzzle::cookie::CookieJar;
@@ -664,6 +666,44 @@ fn test_digest_does_not_write_challenge_body_to_user_sink() {
     assert_eq!(sink.read(), "ok");
 }
 
+#[test]
+fn test_digest_preemptive_rejection_does_not_write_challenge_body_to_user_sink() {
+    let sink = string_stream("");
+    let two = r#"Digest realm="test", nonce="two", qop="auth""#;
+    let (client, _) = auth_client(&[
+        challenge(NONCE_ONE),
+        res(200),
+        res_with(401, &[("WWW-Authenticate", two)], "challenge"),
+        ok(),
+    ]);
+    get_status(&client, URI);
+    let options = digest([("sink", stream_to_value(Arc::clone(&sink)))]);
+    request(&client, "GET", URI, options).unwrap();
+    assert_eq!(sink.to_php_string().as_bytes(), b"ok");
+}
+
+#[test]
+fn test_digest_writes_sink_once_when_handler_forwards_to_client_with_digest_auth() {
+    let sink = string_stream("");
+    let mock = mock(&[challenge_with_body(), ok()]);
+    let inner = digest([("handler", handler_with_auth(mock, None))]);
+    let inner = Client::new(inner).unwrap();
+    let handler = callable(move |arguments| {
+        let Value::Array(options) = &arguments[1] else {
+            unreachable!("the options are an array");
+        };
+        let mut options = options.clone();
+        options.remove(&Key::from("handler"));
+        let promise = inner.send_async(as_request(&arguments[0]).unwrap(), options)?;
+        Ok(promise.to_value())
+    });
+    let stack = stack_of(handler, &[middleware::auth(true)]);
+    let client = Client::new(arr([("handler", Value::Object(stack))])).unwrap();
+    let options = digest([("sink", stream_to_value(Arc::clone(&sink)))]);
+    request(&client, "GET", URI, options).unwrap();
+    assert_eq!(sink.to_php_string().as_bytes(), b"ok");
+}
+
 fn php_temp() -> Resource {
     try_fopen(b"php://temp", b"w+").unwrap()
 }
@@ -848,6 +888,63 @@ fn test_digest_restores_original_sink_on_retry_response_exception() {
     let request = transfer_exception(&e).get_request();
     let authorization: PhpString = request.get_header_line(b"Authorization");
     assert!(authorization.as_bytes().starts_with(b"Digest "));
+}
+
+/// A queue entry that returns an exception of the class with the response.
+fn failed_with(class: ResponseClass, message: &'static str, response: Response) -> Value {
+    callable(move |arguments| {
+        let request = as_request(&arguments[0]).unwrap().clone();
+        let e = TransferException::response(class, message, request, response.clone(), None);
+        Ok(e.into_value())
+    })
+}
+
+#[test]
+fn test_digest_keeps_sink_on_response_exception_without_body() {
+    let sink = TempFile::new();
+    fs::write(sink.path(), "earlier").unwrap();
+    let failure = failed_with(
+        ResponseClass::Response,
+        "response failed",
+        new_response(200, &[], ""),
+    );
+    let (client, _) = auth_client(&[challenge_with_body(), failure]);
+    let options = digest([("sink", Value::from(sink.path()))]);
+    let result = request(&client, "GET", URI, options);
+    let e = expect_thrown(result, RESPONSE_EXCEPTION, "");
+    assert_eq!(thrown_message(&e), "response failed");
+    assert_eq!(sink.read(), "earlier");
+}
+
+/// The digest request fails with the `ResponseTimeoutException` of the
+/// handler.
+#[track_caller]
+fn assert_times_out(response: Response, sink: Value) {
+    let failure = failed_with(
+        ResponseClass::ResponseTimeout,
+        "response timed out",
+        response,
+    );
+    let (client, _) = auth_client(&[failure]);
+    let result = request(&client, "GET", URI, digest([("sink", sink)]));
+    let e = expect_thrown(result, RESPONSE_TIMEOUT_EXCEPTION, "");
+    assert_eq!(thrown_message(&e), "response timed out");
+}
+
+#[test]
+fn test_digest_sink_failure_does_not_replace_response_exception_without_body() {
+    let directory = TempFile::new();
+    let sink = format!("{}-missing/error.txt", directory.path());
+    assert_times_out(new_response(200, &[], ""), Value::from(sink));
+}
+
+#[test]
+fn test_digest_unreadable_body_does_not_replace_response_exception() {
+    let body = string_stream("partial");
+    body.close();
+    let body = StreamSource::Stream(body);
+    let response = Response::new(200, &PhpArray::new(), Some(body), b"1.1", None).unwrap();
+    assert_times_out(response, stream_to_value(string_stream("")));
 }
 
 #[test]
