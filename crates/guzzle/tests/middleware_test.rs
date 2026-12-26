@@ -105,6 +105,50 @@ fn test_throws_exception_on_http_server_error() {
 }
 
 #[test]
+fn test_tracks_history() {
+    let container = Arc::new(Mutex::new(PhpArray::new()));
+    let handler = apply(
+        &middleware::history(Arc::clone(&container)),
+        Value::Object(mock(&[res(200), res(201)])),
+    );
+    let transfer = |method: &str, foo: &str| {
+        let request = request_value(new_request(method, "http://foo.com", &[], None));
+        let headers = Value::Array(strings(&[("foo", foo)]));
+        send(&handler, request, arr([("headers", headers)])).unwrap()
+    };
+    let promises = [transfer("GET", "bar"), transfer("HEAD", "baz")];
+    for promise in promises {
+        promise.wait(true).unwrap();
+    }
+
+    let container = container.lock().unwrap().clone();
+    let transactions: Vec<_> = container
+        .values()
+        .map(|transaction| {
+            let of = |name: &str| match transaction {
+                Value::Array(transaction) => transaction.get(&Key::from(name)).cloned().unwrap(),
+                other => panic!("{other:?}"),
+            };
+            let method = as_request(&of("request")).unwrap().get_method().to_string();
+            let Value::Array(options) = of("options") else {
+                panic!("no options");
+            };
+            let headers = options.get(&Key::from("headers")).cloned().unwrap();
+            (status(&of("response")), method, headers)
+        })
+        .collect();
+    let transaction = |code: i64, method: &str, foo: &str| {
+        let headers = Value::Array(strings(&[("foo", foo)]));
+        (code, method.to_owned(), headers)
+    };
+    let expected = [
+        transaction(200, "GET", "bar"),
+        transaction(201, "HEAD", "baz"),
+    ];
+    assert_eq!(transactions, expected);
+}
+
+#[test]
 fn test_tracks_history_for_failures() {
     let container = Arc::new(Mutex::new(PhpArray::new()));
     let request = get("http://foo.com");

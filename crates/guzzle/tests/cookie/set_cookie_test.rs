@@ -58,6 +58,13 @@ fn assert_expires_in(seconds: i64, create: impl Fn() -> SetCookie) {
 }
 
 #[test]
+fn test_converts_date_time_max_age_to_unix_timestamp() {
+    let cookie = SetCookie::new(&arr([("Expires", Value::from("November 20, 1984"))])).unwrap();
+    // UTC, the time zone of the tests.
+    assert_eq!(cookie.get_expires(), Some(469_756_800));
+}
+
+#[test]
 fn test_initializes_default_values() {
     assert_eq!(SetCookie::default().get_path().as_bytes(), b"/");
 }

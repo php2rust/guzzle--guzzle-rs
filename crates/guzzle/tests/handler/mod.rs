@@ -20,6 +20,7 @@ mod inflate_body_stream_test;
 mod mock_handler_test;
 mod protocols_test;
 mod proxy_env_test;
+mod proxy_test;
 mod recording;
 mod request_framing_test;
 mod stream_handler_test;

@@ -4,15 +4,20 @@ use guzzle_promises::{Promise, PromiseInterface, PromisorInterface, Throws, as_p
 use guzzle_psr7::{Request, Response};
 use php2rs_compatibility_tools::value::object::ArrayIterator;
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
-use php2rs_guzzle_guzzle::exception::{CLIENT_EXCEPTION, INVALID_ARGUMENT_EXCEPTION, instance_of};
+use php2rs_guzzle_guzzle::exception::{
+    CLIENT_EXCEPTION, INVALID_ARGUMENT_EXCEPTION, REQUEST_EXCEPTION, RESPONSE_EXCEPTION,
+    instance_of,
+};
+use php2rs_guzzle_guzzle::handler::CurlMultiHandler;
 use php2rs_guzzle_guzzle::php::{self, as_request, as_response, as_uri, callable, response_value};
 use php2rs_guzzle_guzzle::{Client, HandlerStack, Pool};
 use psr_http_message::RequestInterface;
 use rstest::rstest;
 
+use crate::server::Server;
 use crate::support::{
-    Calls, arr, expect_thrown, header_line, list, mock, req, res, res_with, same_object, status,
-    strings, throwable, thrown_message, uri_of,
+    Calls, arr, expect_thrown, header_line, list, mock, req, res, res_with, same_object,
+    server_url, status, strings, throwable, thrown_message, uri_of,
 };
 
 fn client_with(handler: Value) -> Client {
@@ -586,4 +591,31 @@ fn test_uses_yielded_key_in_fulfilled_callback() {
         keys,
         ["request_1", "request_2", "request_3"].map(Value::from)
     );
+}
+
+#[test]
+fn test_pool_handles_invalid_response_status_as_response_less_rejection() {
+    let server = Server::start();
+    let handler = Value::Object(CurlMultiHandler::new(&PhpArray::new()).unwrap());
+    let stack = HandlerStack::create(Some(handler)).unwrap();
+    let client = client_with(Value::Object(stack));
+    let uri = format!("{}guzzle-server/bad-status", server_url(&server));
+    let [fulfilled, rejected] = [Calls::new(), Calls::new()];
+
+    run(
+        &client,
+        &request_list([&uri, &uri]),
+        &arr([
+            ("concurrency", Value::Int(2)),
+            ("fulfilled", fulfilled.returning(Value::Null)),
+            ("rejected", rejected.returning(Value::Null)),
+        ]),
+    );
+
+    assert_eq!(fulfilled.count(), 0);
+    assert_eq!(rejected.count(), 2);
+    for call in rejected.all() {
+        assert!(instance_of(&call[0], REQUEST_EXCEPTION));
+        assert!(!instance_of(&call[0], RESPONSE_EXCEPTION));
+    }
 }

@@ -333,15 +333,15 @@ fn test_rejects_build_unavailable_raw_transport_proxy_with_request_exception() {
 /// `withProxyEnvironment($env, $test)`: the test runs in a process of its
 /// own with only these proxy variables.
 #[track_caller]
-fn with_proxy_environment(test: &str, env: Environment<'_>, check: impl Fn()) {
-    let name = format!("handler::stream_handler_test::proxy::{test}");
+pub fn with_proxy_environment(test: &str, env: Environment<'_>, check: impl Fn()) {
+    let name = format!("handler::stream_handler_test::{test}");
     with_environments(&name, &PROXY_NAMES, &[(env, ())], |()| check());
 }
 
 #[test]
 fn test_resolves_proxy_from_environment_without_proxy_option() {
     with_proxy_environment(
-        "test_resolves_proxy_from_environment_without_proxy_option",
+        "proxy::test_resolves_proxy_from_environment_without_proxy_option",
         &[("http_proxy", "http://127.0.0.1:8125")],
         || {
             let server = queue_res();
@@ -360,7 +360,7 @@ fn test_resolves_proxy_from_environment_without_proxy_option() {
 #[test]
 fn test_resolves_lowercase_http_proxy_from_environment() {
     with_proxy_environment(
-        "test_resolves_lowercase_http_proxy_from_environment",
+        "proxy::test_resolves_lowercase_http_proxy_from_environment",
         &[("http_proxy", "http://env.example.com:8125")],
         || {
             let context = try_apply_proxy("http://example.com", &Value::Null).unwrap();
@@ -373,7 +373,7 @@ fn test_resolves_lowercase_http_proxy_from_environment() {
 #[test]
 fn test_environment_no_proxy_wildcard_disables_proxy() {
     with_proxy_environment(
-        "test_environment_no_proxy_wildcard_disables_proxy",
+        "proxy::test_environment_no_proxy_wildcard_disables_proxy",
         &[
             ("http_proxy", "http://env.example.com:8125"),
             ("NO_PROXY", "*"),
@@ -391,7 +391,7 @@ fn test_environment_no_proxy_wildcard_disables_proxy() {
 #[test]
 fn test_explicit_proxy_option_beats_environment_proxy() {
     with_proxy_environment(
-        "test_explicit_proxy_option_beats_environment_proxy",
+        "proxy::test_explicit_proxy_option_beats_environment_proxy",
         &[("http_proxy", "http://env.example.com:8125")],
         || {
             let option = Value::from("http://option.example.com:8125");
@@ -408,7 +408,7 @@ fn test_explicit_proxy_option_beats_environment_proxy() {
 #[test]
 fn test_rejects_environment_https_proxy() {
     with_proxy_environment(
-        "test_rejects_environment_https_proxy",
+        "proxy::test_rejects_environment_https_proxy",
         &[("https_proxy", "https://env.example.com:8125")],
         || {
             let result = try_apply_proxy("https://example.com", &Value::Null);
@@ -420,7 +420,7 @@ fn test_rejects_environment_https_proxy() {
 #[test]
 fn test_adds_proxy_authorization_header_for_environment_proxy_credentials() {
     with_proxy_environment(
-        "test_adds_proxy_authorization_header_for_environment_proxy_credentials",
+        "proxy::test_adds_proxy_authorization_header_for_environment_proxy_credentials",
         &[("http_proxy", "http://user:pass@env.example.com:8125")],
         || {
             let context = try_apply_proxy("http://example.com", &Value::Null).unwrap();
@@ -509,7 +509,7 @@ const PROXY_AUTHORIZATION_UNSUPPORTED: &str = "Proxy-Authorization request heade
 #[test]
 fn test_direct_stream_context_omits_proxy_authorization_header() {
     with_proxy_environment(
-        "test_direct_stream_context_omits_proxy_authorization_header",
+        "proxy::test_direct_stream_context_omits_proxy_authorization_header",
         &[],
         || {
             let request = request(
@@ -550,7 +550,7 @@ fn test_option_bypassed_stream_context_omits_proxy_authorization_header() {
 #[test]
 fn test_environment_no_proxy_stream_context_omits_proxy_authorization_header() {
     with_proxy_environment(
-        "test_environment_no_proxy_stream_context_omits_proxy_authorization_header",
+        "proxy::test_environment_no_proxy_stream_context_omits_proxy_authorization_header",
         &[
             ("http_proxy", "http://env.example.com:8125"),
             ("NO_PROXY", "example.com"),
@@ -616,7 +616,7 @@ fn test_unsupported_stream_proxy_scheme_rejection_precedes_proxy_authorization_r
 #[test]
 fn test_direct_stream_request_does_not_send_proxy_authorization_to_origin() {
     with_proxy_environment(
-        "test_direct_stream_request_does_not_send_proxy_authorization_to_origin",
+        "proxy::test_direct_stream_request_does_not_send_proxy_authorization_to_origin",
         &[],
         || {
             let server = queue_res();

@@ -1,5 +1,7 @@
 //! Upstream: guzzlehttp/guzzle tests/RedirectMiddlewareTest.php
 
+mod factories;
+
 use std::sync::Arc;
 
 use guzzle_promises::exception::Throws;

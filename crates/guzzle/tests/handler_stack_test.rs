@@ -9,7 +9,8 @@ use php2rs_guzzle_guzzle::cookie::CookieJar;
 use php2rs_guzzle_guzzle::php::{self, callable};
 
 use crate::support::{
-    Calls, arr, expect_thrown, header_line, mock, req, res, res_with, send, status, uri_of,
+    Calls, arr, assert_never_unserialized, assert_subclass_never_unserialized, expect_thrown,
+    header_line, mock, req, res, res_with, send, status, uri_of,
 };
 
 /// `getFunctions()`: the calls, the handler and the middleware `a`, `b`
@@ -236,4 +237,14 @@ fn test_picks_up_cookies_from_redirects() {
     let last_request = mock.get_last_request().unwrap();
     assert_eq!(uri_of(&last_request), "http://foo.com/baz");
     assert_eq!(header_line(&last_request, "Cookie"), "foo=bar");
+}
+
+#[test]
+fn test_rejects_native_php_unserialization() {
+    assert_never_unserialized(HandlerStack::CLASS);
+}
+
+#[test]
+fn test_rejects_native_php_unserialization_with_runtime_class_name() {
+    assert_subclass_never_unserialized("GuzzleHttp\\Tests\\HandlerStackSerializationTestDouble");
 }

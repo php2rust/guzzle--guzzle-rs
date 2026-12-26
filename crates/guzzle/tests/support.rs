@@ -2,6 +2,7 @@
 //!
 //! Upstream: none
 
+use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::process::{self, Command};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -19,7 +20,7 @@ use php2rs_compatibility_tools::value::{PhpArray, Value};
 use php2rs_guzzle_guzzle::exception::{self, TransferException, as_transfer_exception};
 use php2rs_guzzle_guzzle::handler::MockHandler;
 use php2rs_guzzle_guzzle::handler::curl_version::{VersionInfo, set_version_info};
-use php2rs_guzzle_guzzle::non_serializable_trait::allow_classes;
+use php2rs_guzzle_guzzle::non_serializable_trait::{allow_class, allow_classes};
 use php2rs_guzzle_guzzle::php::{
     self, as_request, as_response, callable, request_value, response_value, to_thrown,
 };
@@ -395,11 +396,36 @@ pub fn curl_version_info(version: &str, features: i64) {
 pub fn assert_never_unserialized(class: &'static str) {
     let mut classes = Classes::new();
     allow_classes(&mut classes);
-    let data = format!("O:{}:\"{class}\":0:{{}}", class.len());
+    let message = format!("{class} should never be unserialized");
+    assert_unserialize_throws(&classes, &serialized_object(class, &[]), &message);
+}
+
+/// The same for a class that extends one of the package.
+#[track_caller]
+pub fn assert_subclass_never_unserialized(class: &'static str) {
+    let mut classes = Classes::new();
+    allow_class(&mut classes, class);
+    let message = format!("{class} should never be unserialized");
+    assert_unserialize_throws(&classes, &serialized_object(class, &[]), &message);
+}
+
+/// `self::serializedObjectWithProperties($class, $properties)`: the values
+/// are serialized.
+pub fn serialized_object(class: &str, properties: &[(&str, String)]) -> String {
+    let mut body = String::new();
+    for (name, value) in properties {
+        write!(body, "s:{}:\"{name}\";{value}", name.len()).unwrap();
+    }
+    let count = properties.len();
+    format!("O:{}:\"{class}\":{count}:{{{body}}}", class.len())
+}
+
+/// `unserialize($data)` throws a `LogicException`.
+#[track_caller]
+pub fn assert_unserialize_throws(classes: &Classes, data: &str, message: &str) {
     let constants = Registry::default();
-    let result = Unserializer::new(&classes, &constants).unserialize(data.as_bytes());
+    let result = Unserializer::new(classes, &constants).unserialize(data.as_bytes());
     let thrown = result.unwrap_err();
     assert_eq!(thrown.class, "LogicException");
-    let message = format!("{class} should never be unserialized");
-    assert_eq!(thrown.message, message.as_str());
+    assert_eq!(thrown.message, message);
 }

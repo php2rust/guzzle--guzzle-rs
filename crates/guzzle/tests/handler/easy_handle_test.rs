@@ -9,6 +9,7 @@ use php2rs_guzzle_guzzle::handler::easy_handle::EasyHandle;
 use psr_http_message::{MessageInterface as _, ResponseInterface as _};
 use rstest::rstest;
 
+use crate::factories::SpyFactory;
 use crate::support::{
     arr, expect_thrown, get, new_request, response_with_body, std_class, transfer_exception,
 };
@@ -287,4 +288,18 @@ fn test_create_response_rejects_invalid_response_factory() {
     let message =
         "response_factory must be an instance of Psr\\Http\\Message\\ResponseFactoryInterface";
     expect_thrown(easy.create_response(), "InvalidArgumentException", message);
+}
+
+#[test]
+fn test_create_response_is_built_via_configured_response_factory() {
+    let factory = SpyFactory::new();
+    let mut easy = easy_handle("hi", &["HTTP/1.1 200 OK", "Foo: Bar"]);
+    easy.options = arr([("response_factory", factory.value())]);
+
+    let response = created(&mut easy);
+
+    assert_eq!(factory.response_calls(), [(200, "OK".to_owned())]);
+    assert_eq!(response.get_status_code(), 200);
+    assert_header(&response, "Foo", "Bar");
+    assert_eq!(response.get_body().to_php_string().unwrap(), "hi");
 }

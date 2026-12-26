@@ -23,6 +23,7 @@ mod sharing;
 mod sinks;
 mod tls;
 mod tls_transfers;
+mod transport;
 
 use std::io::Write as _;
 use std::sync::Arc;

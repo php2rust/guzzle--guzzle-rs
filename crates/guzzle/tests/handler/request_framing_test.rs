@@ -305,3 +305,24 @@ fn test_zero_boundary_does_not_touch_body() {
     let framing = RequestFraming::analyze(&request, true).unwrap();
     assert_eq!(framing.materialize().unwrap().as_bytes(), b"");
 }
+
+#[test]
+fn test_cannot_be_serialized() {
+    let framing = RequestFraming::analyze(&put(&[], string_stream("abc")), true).unwrap();
+    let thrown = framing.serialize().unwrap_err();
+    assert_eq!(thrown.class, "LogicException");
+    let message = format!("{} should never be serialized", RequestFraming::CLASS);
+    assert_eq!(thrown.message, message.as_str());
+}
+
+#[test]
+fn test_canonicalizes_content_length_before_inspecting_body_size() {
+    let failing = FnMethods::new()
+        .get_size(|| Err(Thrown::new("RuntimeException", "Cannot determine size", 0)));
+    let request = put(&[("Content-Length", "0003, 3")], fn_stream("abc", failing));
+
+    let result = RequestFraming::analyze(&request, true);
+    let e = expect_thrown(result, REQUEST_EXCEPTION, "");
+    assert_eq!(thrown_message(&e), "Cannot determine size");
+    assert_eq!(content_length(transfer_exception(&e).get_request()), ["3"]);
+}

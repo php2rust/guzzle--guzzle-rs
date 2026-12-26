@@ -3,13 +3,18 @@
 use std::sync::{Arc, Mutex};
 
 use guzzle_promises::exception::Throws;
-use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::serialize::Classes;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Thrown, Value};
 use php2rs_guzzle_guzzle::cookie::cookie_jar::snapshot;
 use php2rs_guzzle_guzzle::cookie::{CookieJarInterface, Session, SessionCookieJar};
+use php2rs_guzzle_guzzle::non_serializable_trait::allow_classes;
 use rstest::rstest;
 
 use super::{INVALID_JSON, in_seconds, store};
-use crate::support::{arr, expect_thrown, previous_class, thrown_message};
+use crate::support::{
+    arr, assert_never_unserialized, assert_subclass_never_unserialized, assert_unserialize_throws,
+    expect_thrown, previous_class, serialized_object, thrown_message,
+};
 
 const SESSION_VAR: &str = "sessionKey";
 
@@ -160,4 +165,43 @@ fn test_persists_host_only_cookie() {
     let cookie = snapshot(&reloaded.jar().get_cookie_by_name(b"foo").unwrap());
     assert_eq!(cookie.get_domain().unwrap().as_bytes(), b"example.com");
     assert!(cookie.get_host_only());
+}
+
+/// A class whose `__unserialize()` and `__toString()` are watched.
+const STRINGABLE: &str = "GuzzleHttp\\Tests\\Cookie\\SessionCookieJarTestStringable";
+
+/// PHP builds the properties of an object before the object, so
+/// `__unserialize()` of the property throws first, and no jar is made.
+#[test]
+fn test_does_not_save_unserialized_jar_on_destruct() {
+    let mut classes = Classes::new();
+    allow_classes(&mut classes);
+    let blocked = format!("{STRINGABLE} blocked unserialization");
+    let message = blocked.clone();
+    classes.allow_with_try(
+        STRINGABLE,
+        Arc::new(move |_| Err(Thrown::new("LogicException", message.clone(), 0))),
+    );
+    let property = format!("\0{}\0sessionKey", SessionCookieJar::CLASS);
+    let data = serialized_object(
+        SessionCookieJar::CLASS,
+        &[(&property, serialized_object(STRINGABLE, &[]))],
+    );
+
+    let session = session(None);
+    assert_unserialize_throws(&classes, &data, &blocked);
+
+    assert_eq!(stored(&session), None);
+}
+
+#[test]
+fn test_rejects_native_php_unserialization() {
+    assert_never_unserialized(SessionCookieJar::CLASS);
+}
+
+#[test]
+fn test_rejects_native_php_unserialization_with_runtime_class_name() {
+    assert_subclass_never_unserialized(
+        "GuzzleHttp\\Tests\\Cookie\\SessionCookieJarSerializationTestDouble",
+    );
 }
