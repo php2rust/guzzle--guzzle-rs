@@ -31,6 +31,7 @@ fn foreign_uri_request(string: &[u8], scheme: &str, host: &str, port: Option<i64
         scheme: PhpString::from(scheme),
         host: PhpString::from(host),
         port,
+        ..ForeignUri::default()
     })
 }
 

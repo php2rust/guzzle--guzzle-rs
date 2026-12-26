@@ -5,22 +5,28 @@
 use std::path::PathBuf;
 use std::process::{self, Command};
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::{env, fs};
 
 use guzzle_promises::PromiseRef;
 use guzzle_promises::exception::{Exception, Throws};
 use guzzle_psr7::utils::StreamSource;
 use guzzle_psr7::{Request, Response};
+use php2rs_compatibility_tools::value::constants::Registry;
 use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::serialize::{Classes, Unserializer};
 use php2rs_compatibility_tools::value::{PhpArray, Value};
-use php2rs_guzzle_guzzle::HandlerStack;
 use php2rs_guzzle_guzzle::exception::{self, TransferException, as_transfer_exception};
 use php2rs_guzzle_guzzle::handler::MockHandler;
+use php2rs_guzzle_guzzle::handler::curl_version::{VersionInfo, set_version_info};
+use php2rs_guzzle_guzzle::non_serializable_trait::allow_classes;
 use php2rs_guzzle_guzzle::php::{
     self, as_request, as_response, callable, request_value, response_value, to_thrown,
 };
+use php2rs_guzzle_guzzle::{Client, HandlerStack};
 use psr_http_message::{MessageInterface, RequestInterface, ResponseInterface};
+
+use crate::server::Server;
 
 /// `new Request('GET', '/')`.
 pub fn get(uri: &str) -> Request {
@@ -339,4 +345,61 @@ impl Drop for TempFile {
     fn drop(&mut self) {
         let _ = fs::remove_file(&self.0);
     }
+}
+
+/// `Utils::$defaultHandlerFactory` belongs to the process: tests that set
+/// it, and tests that make a default handler, take turns.
+static DEFAULT_HANDLER: Mutex<()> = Mutex::new(());
+
+/// Keeps other tests from setting the default handler factory.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a failed test must not fail others"
+)]
+pub fn default_handler() -> MutexGuard<'static, ()> {
+    DEFAULT_HANDLER
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+}
+
+/// `new Client($config)` with the default handler.
+#[track_caller]
+pub fn default_client<const N: usize>(config: [(&str, Value); N]) -> Client {
+    try_default_client(config).unwrap()
+}
+
+/// `new Client($config)` with the default handler, which may throw.
+pub fn try_default_client<const N: usize>(config: [(&str, Value); N]) -> Throws<Client> {
+    let _handler = default_handler();
+    Client::new(arr(config))
+}
+
+/// `Server::$url`.
+pub fn server_url(server: &Server) -> String {
+    format!("http://127.0.0.1:{}/", server.port())
+}
+
+/// `self::setCurlVersionInfo(['version' => $version, 'features' => $features])`,
+/// until the end of the test.
+pub fn curl_version_info(version: &str, features: i64) {
+    set_version_info(Some(Some(VersionInfo {
+        version: version.to_owned(),
+        features,
+        ssl_version: String::new(),
+    })));
+}
+
+/// `unserialize()` of an object of `class` throws the `LogicException` of
+/// `NonSerializableTrait`.
+#[track_caller]
+pub fn assert_never_unserialized(class: &'static str) {
+    let mut classes = Classes::new();
+    allow_classes(&mut classes);
+    let data = format!("O:{}:\"{class}\":0:{{}}", class.len());
+    let constants = Registry::default();
+    let result = Unserializer::new(&classes, &constants).unserialize(data.as_bytes());
+    let thrown = result.unwrap_err();
+    assert_eq!(thrown.class, "LogicException");
+    let message = format!("{class} should never be unserialized");
+    assert_eq!(thrown.message, message.as_str());
 }

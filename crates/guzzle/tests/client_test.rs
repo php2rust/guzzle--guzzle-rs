@@ -1,7 +1,11 @@
 //! Upstream: guzzlehttp/guzzle tests/ClientTest.php
 //!
-//! No transport is ported yet: a test that only looks at the configuration
-//! of a client made without a handler gives it a `MockHandler`.
+//! The tests of the factory options and of the default handler are in the
+//! files of `client_test/`. A test that only looks at the configuration of a
+//! client made without a handler gives it a `MockHandler`.
+
+mod default_handler;
+mod factories;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -283,34 +287,6 @@ fn test_null_connection_cap_client_options_can_be_used_with_custom_handler() {
 fn test_null_max_idle_handles_client_option_can_be_used_with_custom_handler() {
     let client = new_client([("max_idle_handles", Value::Null)]).unwrap();
     assert!(!config(&client).contains_key(&Key::from("max_idle_handles")));
-}
-
-/// Upstream's test fakes an old curl, which this crate cannot do yet: its
-/// row stays pending.
-#[rstest]
-fn rejects_invalid_connection_cap_client_options(
-    #[values("max_host_connections", "max_total_connections")] option: &str,
-    #[values(Value::Int(0), Value::Int(-1), Value::Float(1.0), s("1"))] value: Value,
-) {
-    expect_thrown(
-        Client::new(arr([(option, value)])),
-        INVALID_ARGUMENT_EXCEPTION,
-        &format!("{option} must be a positive integer."),
-    );
-}
-
-/// Upstream's test fakes an old curl, which this crate cannot do yet: its
-/// row stays pending.
-#[rstest]
-#[case::negative(Value::Int(-1))]
-#[case::float(Value::Float(1.0))]
-#[case::string(s("1"))]
-fn rejects_invalid_max_idle_handles_client_option(#[case] value: Value) {
-    expect_thrown(
-        Client::new(arr([("max_idle_handles", value)])),
-        INVALID_ARGUMENT_EXCEPTION,
-        "max_idle_handles must be a non-negative integer.",
-    );
 }
 
 #[test]

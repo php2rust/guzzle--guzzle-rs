@@ -460,7 +460,7 @@ fn test_non_seekable_sink_succeeds_without_rewind() {
 }
 
 /// A source of "abc" whose first `close()` throws `failure`.
-fn source_whose_first_close_throws(failure: &Value) -> (Stream, Arc<AtomicBool>) {
+pub fn source_whose_first_close_throws(failure: &Value) -> (Stream, Arc<AtomicBool>) {
     let close_called = Arc::new(AtomicBool::new(false));
     let throw_on_close = AtomicBool::new(true);
     let (called, failure) = (Arc::clone(&close_called), failure.clone());

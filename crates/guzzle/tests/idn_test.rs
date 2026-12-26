@@ -126,7 +126,7 @@ fn test_convert_uri_rejects_an_invalid_host_that_another_uri_implementation_acce
             string: format!("http://{host}/").into(),
             scheme: "http".into(),
             host: host.into(),
-            port: None,
+            ..ForeignUri::default()
         }));
     }
 }

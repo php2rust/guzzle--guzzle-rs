@@ -3,7 +3,7 @@
 //! The default handler factory belongs to the process: the tests that set
 //! it hold [`DefaultFactory`], so that they run one after the other.
 
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, MutexGuard};
 
 use php2rs_compatibility_tools::value::{PhpArray, Value};
 use php2rs_guzzle_guzzle::exception::INVALID_ARGUMENT_EXCEPTION;
@@ -14,9 +14,7 @@ use php2rs_guzzle_guzzle::utils::{
 use php2rs_guzzle_guzzle::{Client, HandlerStack};
 use rstest::rstest;
 
-use crate::support::{Calls, arr, expect_thrown, mock, res, status};
-
-static FACTORY: Mutex<()> = Mutex::new(());
+use crate::support::{Calls, arr, default_handler, expect_thrown, mock, res, status};
 
 /// Takes the factory for one test and resets it at the end, as upstream's
 /// `finally`.
@@ -24,7 +22,7 @@ struct DefaultFactory(#[expect(dead_code, reason = "held")] MutexGuard<'static, 
 
 impl DefaultFactory {
     fn set(factory: Value) -> Self {
-        let guard = FACTORY.lock().unwrap();
+        let guard = default_handler();
         set_default_handler_factory(Some(factory));
         Self(guard)
     }

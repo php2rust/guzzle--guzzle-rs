@@ -15,6 +15,7 @@ pub struct ForeignUri {
     pub scheme: PhpString,
     pub host: PhpString,
     pub port: Option<i64>,
+    pub path: PhpString,
 }
 
 impl UriInterface for ForeignUri {
@@ -39,7 +40,7 @@ impl UriInterface for ForeignUri {
     }
 
     fn get_path(&self) -> PhpString {
-        PhpString::default()
+        self.path.clone()
     }
 
     fn get_query(&self) -> PhpString {

@@ -552,7 +552,12 @@ fn test_validates_crypto_groups(#[case] options: PhpArray, #[case] message: &str
     "crypto_method"
 )]
 #[case::ssl_passphrase("ssl", "passphrase", Value::from("secret"), "cert")]
-#[case::ssl_peer_name("ssl", "peer_name", Value::from("example.com"), "request URI or the \"proxy\" request option")]
+#[case::ssl_peer_name(
+    "ssl",
+    "peer_name",
+    Value::from("example.com"),
+    "request URI or the \"proxy\" request option"
+)]
 #[case::ssl_verify_peer("ssl", "verify_peer", Value::Bool(false), "verify")]
 #[case::ssl_verify_peer_name("ssl", "verify_peer_name", Value::Bool(false), "verify")]
 #[case::stream_error_handler(

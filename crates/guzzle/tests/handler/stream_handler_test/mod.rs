@@ -3,6 +3,7 @@
 //!
 //! Upstream: none
 
+mod addresses;
 mod basics;
 mod bodies;
 mod bodiless;
@@ -10,15 +11,18 @@ mod chunked;
 mod deadlines;
 mod decoding;
 mod errors;
+mod factories;
 mod failures;
 mod framing;
 mod hosts;
 mod ini;
 mod options;
+mod progress;
 mod proxy;
 mod sharing;
 mod sinks;
 mod tls;
+mod tls_transfers;
 
 use std::io::Write as _;
 use std::sync::Arc;
