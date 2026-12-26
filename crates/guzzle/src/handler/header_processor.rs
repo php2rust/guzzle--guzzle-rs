@@ -9,7 +9,7 @@
 use guzzle_promises::Exception;
 use guzzle_psr7::diagnostic_value;
 use guzzle_psr7::utils::{ascii_to_lower, caseless_equals};
-use php_value::{Key, PhpArray, PhpString, Value, numeric};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, numeric};
 
 use crate::php::{error, to_thrown};
 

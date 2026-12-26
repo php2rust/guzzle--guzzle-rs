@@ -2,19 +2,22 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlFactoryTest.php
 
-use guzzle::handler::curl_factory::CurlFactoryInterface as _;
-use guzzle::handler::curl_factory::internals::default_conf;
-use guzzle::handler::tls_version::STREAM_CRYPTO_METHOD_TLSV1_1_CLIENT as TLS_1_1;
-use guzzle::multiplexing::{EAGER, NONE, REQUIRE_EAGER, REQUIRE_WAIT, WAIT};
 use guzzle_psr7::Request;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_HTTP_VERSION_1_1, CURL_HTTP_VERSION_2_0, CURL_HTTP_VERSION_2_PRIOR_KNOWLEDGE,
-    CURL_HTTP_VERSION_3, CURL_HTTP_VERSION_3ONLY, CURL_SSLVERSION_TLSv1_2, CURL_VERSION_HTTP2,
-    CURL_VERSION_HTTP3, CURL_VERSION_SSL, CURLAUTH_ANY, CURLAUTH_ANYSAFE, CURLAUTH_BASIC,
-    CURLAUTH_DIGEST, CURLAUTH_NTLM, CURLOPT_HTTP_VERSION, CURLOPT_HTTPAUTH, CURLOPT_PIPEWAIT,
-    CURLOPT_SSLVERSION,
+    CURL_HTTP_VERSION_3, CURL_HTTP_VERSION_3ONLY, CURL_SSLVERSION_MAX_TLSv1_2,
+    CURL_SSLVERSION_TLSv1_2, CURL_SSLVERSION_TLSv1_3, CURL_VERSION_HTTP2, CURL_VERSION_HTTP3,
+    CURL_VERSION_SSL, CURLAUTH_ANY, CURLAUTH_ANYSAFE, CURLAUTH_BASIC, CURLAUTH_DIGEST,
+    CURLAUTH_NTLM, CURLOPT_HTTP_VERSION, CURLOPT_HTTPAUTH, CURLOPT_PIPEWAIT, CURLOPT_SSLVERSION,
 };
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::curl_factory::CurlFactoryInterface as _;
+use php2rs_guzzle_guzzle::handler::curl_factory::internals::{default_conf, handler_conf};
+use php2rs_guzzle_guzzle::handler::tls_version::{
+    STREAM_CRYPTO_METHOD_TLSV1_0_CLIENT as TLS_1_0, STREAM_CRYPTO_METHOD_TLSV1_1_CLIENT as TLS_1_1,
+    STREAM_CRYPTO_METHOD_TLSV1_2_CLIENT as TLS_1_2, STREAM_CRYPTO_METHOD_TLSV1_3_CLIENT as TLS_1_3,
+};
+use php2rs_guzzle_guzzle::multiplexing::{EAGER, NONE, REQUIRE_EAGER, REQUIRE_WAIT, WAIT};
 use rstest::rstest;
 
 use super::proxy::{assert_route, proxy, proxy_array};
@@ -366,6 +369,42 @@ fn test_maps_http3_protocol_version_to_curl_option(#[case] version: &str) {
 #[track_caller]
 fn assert_tls_version(version: i64) {
     assert_eq!(curl(CURLOPT_SSLVERSION), Some(Value::Int(version)));
+}
+
+/// `CURLOPT_SSLVERSION` for an HTTP/3 request. The libcurl of the port has
+/// no HTTP/3, so the options are not set on a handle.
+#[track_caller]
+fn assert_http3_tls_version(options: &PhpArray, version: i64) {
+    fake_version("7.88.0", HTTP_3);
+    let conf = handler_conf(&request(HTTPS, "3.0"), options).unwrap();
+    let actual = conf.get(&Key::Int(CURLOPT_SSLVERSION));
+    assert_eq!(actual, Some(&Value::Int(version)));
+}
+
+#[test]
+fn test_http3_defaults_https_to_tls12_minimum() {
+    assert_http3_tls_version(&PhpArray::new(), CURL_SSLVERSION_TLSv1_2);
+}
+
+#[test]
+fn test_http3_allows_crypto_method_max_tls12() {
+    let options = arr([("crypto_method_max", Value::Int(TLS_1_2))]);
+    let expected = CURL_SSLVERSION_TLSv1_2 | CURL_SSLVERSION_MAX_TLSv1_2;
+    assert_http3_tls_version(&options, expected);
+}
+
+#[test]
+fn test_http3_preserves_explicit_tls13_crypto_method() {
+    let options = arr([("crypto_method", Value::Int(TLS_1_3))]);
+    assert_http3_tls_version(&options, CURL_SSLVERSION_TLSv1_3);
+}
+
+#[rstest]
+fn test_http3_upgrades_weak_crypto_method_to_tls12_minimum(
+    #[values(TLS_1_0, TLS_1_1, TLS_1_2)] crypto_method: i64,
+) {
+    let options = arr([("crypto_method", Value::Int(crypto_method))]);
+    assert_http3_tls_version(&options, CURL_SSLVERSION_TLSv1_2);
 }
 
 #[test]

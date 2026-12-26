@@ -4,23 +4,23 @@
 
 use std::sync::Arc;
 
-use guzzle::exception;
-use guzzle::handler::CurlHandler;
-use guzzle::handler::curl_factory::CurlFactoryInterface as _;
-use guzzle::handler::easy_handle::EasyRef;
-use guzzle::php::{self, as_request, as_response, callable};
-use guzzle::transfer_stats::as_transfer_stats;
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::Request;
 use guzzle_psr7::exception::TIMEOUT_EXCEPTION;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::utils::{stream_for, stream_to_value};
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_VERSION_HTTP2, CURL_VERSION_HTTP3, CURL_VERSION_SSL, CURLAUTH_DIGEST,
     CURLE_ABORTED_BY_CALLBACK, CURLE_OPERATION_TIMEOUTED, CURLE_WRITE_ERROR, CURLOPT_HTTPAUTH,
     CURLOPT_USERPWD,
 };
-use php_value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_guzzle_guzzle::exception;
+use php2rs_guzzle_guzzle::handler::CurlHandler;
+use php2rs_guzzle_guzzle::handler::curl_factory::CurlFactoryInterface as _;
+use php2rs_guzzle_guzzle::handler::easy_handle::EasyRef;
+use php2rs_guzzle_guzzle::php::{self, as_request, as_response, callable};
+use php2rs_guzzle_guzzle::transfer_stats::as_transfer_stats;
 use psr_http_message::{MessageInterface as _, ResponseInterface};
 use rstest::rstest;
 
@@ -681,7 +681,11 @@ fn test_successfully_calls_on_headers_before_writing_to_sink() {
     assert!(same_request(&request, as_request(&given).unwrap()));
     assert_eq!(status(&result), 200);
     assert_eq!(foo(&result), "bar");
-    let body = as_response(&result).unwrap().get_body().to_php_string();
+    let body = as_response(&result)
+        .unwrap()
+        .get_body()
+        .to_php_string()
+        .unwrap();
     assert_eq!(body, PhpString::from("abc 123"));
 }
 

@@ -6,7 +6,7 @@
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::utils::{ascii_to_lower, caseless_equals};
 use guzzle_psr7::{Request, diagnostic_value};
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURLHEADER_SEPARATE, CURLOPT_CONNECT_TO, CURLOPT_HEADEROPT, CURLOPT_HTTPHEADER,
     CURLOPT_HTTPPROXYTUNNEL, CURLOPT_PROXY, CURLOPT_PROXY_KEYPASSWD, CURLOPT_PROXY_SSLCERT,
     CURLOPT_PROXY_SSLCERT_BLOB, CURLOPT_PROXY_SSLKEY, CURLOPT_PROXY_SSLVERSION,
@@ -15,11 +15,11 @@ use php_curl::constants::{
     CURLOPT_SUPPRESS_CONNECT_HEADERS, CURLPROXY_SOCKS4, CURLPROXY_SOCKS4A, CURLPROXY_SOCKS5,
     CURLPROXY_SOCKS5_HOSTNAME,
 };
-use php_hash::{Output, hash};
-use php_value::serialize::serialize;
-use php_value::string::trim;
-use php_value::url::{Url, parse_url};
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::hash::{Output, hash};
+use php2rs_compatibility_tools::value::serialize::serialize;
+use php2rs_compatibility_tools::value::string::trim;
+use php2rs_compatibility_tools::value::url::{Url, parse_url};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 use psr_http_message::{MessageInterface as _, RequestInterface as _};
 
 use super::raw_options::setopt_error;

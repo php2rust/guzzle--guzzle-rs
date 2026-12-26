@@ -2,7 +2,7 @@
 //!
 //! Upstream: guzzlehttp/guzzle src/Handler/DebugResource.php
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 use crate::stand_ins::stdout;
 

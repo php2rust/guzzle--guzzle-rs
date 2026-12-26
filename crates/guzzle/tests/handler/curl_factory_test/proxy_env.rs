@@ -2,13 +2,13 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlFactoryTest.php
 
-use guzzle::Client;
-use guzzle::php::callable;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_VERSION_SSL, CURLHEADER_SEPARATE, CURLOPT_HEADEROPT, CURLOPT_HTTPHEADER,
     CURLOPT_PROXYHEADER,
 };
-use php_value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_guzzle_guzzle::Client;
+use php2rs_guzzle_guzzle::php::callable;
 
 use super::proxy::{
     CONTROL_CHARACTERS, assert_rejected_without_secret, assert_route, proxy, proxy_array,

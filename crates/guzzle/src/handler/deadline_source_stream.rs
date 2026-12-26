@@ -11,8 +11,8 @@ use std::sync::Arc;
 
 use guzzle_psr7::exception::{self, TIMEOUT_EXCEPTION};
 use guzzle_psr7::stream_decorator_trait::StreamDecoratorTrait;
-use php_value::stream::Resource;
-use php_value::{PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::stream::Resource;
+use php2rs_compatibility_tools::value::{PhpString, Thrown, Value};
 use psr_http_message::{Stream as PsrStream, StreamInterface, Whence};
 
 use super::clock;
@@ -64,6 +64,7 @@ impl StreamInterface for DeadlineSourceStream {
         to_php_string,
         close,
         detach,
+        detach_clone,
         get_size,
         tell,
         eof,

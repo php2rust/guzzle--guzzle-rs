@@ -9,10 +9,11 @@ use std::fmt;
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::utils::{ModifyRequestChanges, modify_request};
 use guzzle_psr7::{Request, mime_type};
-use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value, numeric};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, Value, numeric};
 use psr_http_message::MessageInterface;
 
 use crate::handler::request_framing::RequestFraming;
+use crate::non_serializable_trait::serialize_exception;
 use crate::php::{self, Invokable, as_request, from_thrown, get, request_value, to_thrown};
 
 /// `GuzzleHttp\PrepareBodyMiddleware`.
@@ -114,6 +115,10 @@ impl PhpObject for PrepareBodyMiddleware {
 
     fn properties(&self) -> PhpArray {
         PhpArray::new()
+    }
+
+    fn serialize_exception(&self) -> Option<Thrown> {
+        Some(serialize_exception(self.class()))
     }
 
     fn methods(&self) -> Vec<String> {

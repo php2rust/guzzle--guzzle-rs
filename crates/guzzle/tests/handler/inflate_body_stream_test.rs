@@ -1,10 +1,14 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/InflateBodyStreamTest.php
 
-use guzzle::handler::inflate_body_stream::InflateBodyStream;
 use guzzle_psr7::exception;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
-use php_value::Thrown;
-use php_value::stream::take_warnings;
+use guzzle_psr7::stream_wrapper::StreamWrapper;
+use php2rs_compatibility_tools::value::error_handler::silence;
+use php2rs_compatibility_tools::value::stream::{
+    Resource, feof, fread, stream_get_contents, stream_get_meta_data, take_warnings,
+};
+use php2rs_compatibility_tools::value::{Key, Thrown};
+use php2rs_guzzle_guzzle::handler::inflate_body_stream::InflateBodyStream;
 use psr_http_message::Stream as PsrStream;
 use rstest::rstest;
 
@@ -90,7 +94,7 @@ fn test_returns_decoded_bytes_without_waiting_for_more_encoded_bytes() {
 fn test_decodes_compressed_stream(#[case] encoded: Vec<u8>, #[case] decoded: &str) {
     let source = stream(&encoded);
     let stream: PsrStream = InflateBodyStream::new(source.clone(), false);
-    assert_eq!(stream.to_php_string().to_string(), decoded);
+    assert_eq!(stream.to_php_string().unwrap().to_string(), decoded);
     assert!(stream.eof());
     assert!(source.eof());
 }
@@ -108,7 +112,7 @@ fn test_decodes_compressed_stream(#[case] encoded: Vec<u8>, #[case] decoded: &st
 #[case::gzip(vec![hex(GZIP)], &decoded())]
 fn test_decodes_body_labelled_deflate(#[case] pieces: Vec<Vec<u8>>, #[case] decoded: &str) {
     let stream = inflated(pieces, true);
-    assert_eq!(stream.to_php_string().to_string(), decoded);
+    assert_eq!(stream.to_php_string().unwrap().to_string(), decoded);
     assert!(stream.eof());
 }
 
@@ -203,19 +207,48 @@ fn test_propagates_source_exceptions_unchanged(#[case] exception: Thrown) {
 #[test]
 fn test_is_read_only_and_not_seekable() {
     let stream: PsrStream = InflateBodyStream::new(stream(&hex(DECODED)), false);
-    assert_eq!(stream.get_size(), None);
+    assert_eq!(stream.get_size(), Ok(None));
     assert!(!stream.is_writable());
     assert!(!stream.is_seekable());
     assert_failure(stream.rewind(), "Stream is not seekable");
 }
 
-/// php-value has no resource over a stream: the body is detached all the
-/// same.
-#[test]
-fn detaching_leaves_the_body_detached() {
+/// The resource of `(new InflateBodyStream(...))->detach()`.
+fn detached() -> (PsrStream, Resource) {
     let body: PsrStream = InflateBodyStream::new(stream(&hex(DECODED)), false);
     assert_eq!(read(&body, 2), "de");
+    let resource = body.detach().unwrap();
+    (body, resource)
+}
+
+#[test]
+fn test_detach_returns_resource_yielding_decoded_bytes() {
+    let (body, resource) = detached();
+    let rest = stream_get_contents(&resource, None, -1).unwrap();
+    assert_eq!(rest, Some("coded".into()));
     assert!(body.detach().is_none());
     assert!(!body.is_readable());
     assert_failure(body.read(1), "Stream is detached");
+}
+
+/// `stream_cast()` of the wrapper gives what a detached copy of its stream
+/// does.
+#[test]
+fn test_detached_resource_cannot_be_cast_to_a_descriptor() {
+    let (_, resource) = detached();
+    let meta = stream_get_meta_data(&resource).unwrap();
+    let wrapper = meta.get(&Key::from("wrapper_data")).unwrap();
+    let wrapper = wrapper.as_object().unwrap();
+    let wrapper = wrapper.downcast_ref::<StreamWrapper>().unwrap();
+    assert!(wrapper.stream().detach_clone().unwrap().is_none());
+    let rest = stream_get_contents(&resource, None, -1).unwrap();
+    assert_eq!(rest, Some("coded".into()));
+}
+
+#[test]
+fn test_resource_reports_decoding_failure_instead_of_ending_cleanly() {
+    let body: PsrStream = InflateBodyStream::new(stream(b"not compressed"), false);
+    let resource = StreamWrapper::get_resource(body).unwrap();
+    assert_eq!(silence(|| fread(&resource, 8192)).unwrap(), None);
+    assert!(!feof(&resource).unwrap());
 }

@@ -1,42 +1,42 @@
 //! Port of Client.php: sends requests with the configured handler.
 //!
 //! Differences from upstream:
-//! - The PSR-17 factory options are checked, but only guzzle-psr7's
-//!   `HttpFactory` is used, and `getConfig()` does not list the default
-//!   factories (guzzle-psr7 has no factory objects as PHP values).
-//! - A `body` that is already a `MultipartStream` gets no `Content-Type`:
-//!   guzzle-psr7 cannot tell a `MultipartStream` from another stream. The
-//!   `multipart` option does set it.
+//! - A request is always guzzle-psr7's `Request`: a `request_factory`
+//!   gives one, and a caller cannot send another class.
 //!
-//! Upstream: guzzlehttp/guzzle src/Client.php
+//! Upstream: guzzlehttp/guzzle src/Client.php src/ClientInterface.php src/ClientTrait.php
 
 use std::fmt;
+#[expect(
+    clippy::disallowed_types,
+    reason = "two URIs are the same object when they are one Arc"
+)]
+use std::sync::Arc;
 
 use guzzle_promises::PromiseRef;
 use guzzle_promises::create::{promise_for, rejection_for};
 use guzzle_promises::exception::{Exception, Throws};
 use guzzle_psr7::diagnostic_value::escape;
-use guzzle_psr7::multipart_stream::MultipartStream;
+use guzzle_psr7::multipart_stream::{MultipartStream, boundary_of};
 use guzzle_psr7::utils::{
     ModifyRequestChanges, StreamSource, ascii_to_lower, caseless_remove, modify_request,
     stream_for, stream_from_value, stream_to_value,
 };
 use guzzle_psr7::{Request, rfc3986, uri_resolver};
-use php_value::json::{self, EncodeFailure, JSON_THROW_ON_ERROR};
-use php_value::url::{QueryEncoding, http_build_query_with};
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::json::{self, EncodeFailure, JSON_THROW_ON_ERROR};
+use php2rs_compatibility_tools::value::url::{QueryEncoding, http_build_query_with};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
 use psr_http_message::{MessageInterface, RequestInterface, Stream as PsrStream, Uri as PsrUri};
 use symfony_deprecation_contracts::trigger_deprecation;
 
 use crate::cookie::CookieJar;
 use crate::exception::{TransferClass, TransferException, invalid_argument};
+use crate::factory::{RequestFactory, ResponseFactory, StreamFactory, UriFactory, http_factory};
 use crate::handler::curl_share_handle_state::CurlShareHandleState;
 use crate::handler_stack::HandlerStack;
-use crate::php::{
-    self, as_uri, empty, from_thrown, get, is_callable, isset, request_value, to_thrown,
-};
-use crate::redirect_middleware::{self, check_factory};
-use crate::{env, idn, option_types, proxy_options, request_options, utils};
+use crate::non_serializable_trait::serialize_exception;
+use crate::php::{self, as_uri, empty, from_thrown, get, is_callable, isset, request_value};
+use crate::{env, idn, option_types, proxy_options, redirect_middleware, request_options, utils};
 
 /// `GuzzleHttp\Client`.
 #[derive(Clone)]
@@ -88,21 +88,23 @@ impl Client {
             };
             config.insert("handler", Value::Object(HandlerStack::create(handler)?));
         }
-        for (option, interface) in [
-            (request_options::REQUEST_FACTORY, "RequestFactoryInterface"),
-            (
-                request_options::RESPONSE_FACTORY,
-                "ResponseFactoryInterface",
-            ),
-            (request_options::STREAM_FACTORY, "StreamFactoryInterface"),
-            (request_options::URI_FACTORY, "UriFactoryInterface"),
+        for option in [
+            request_options::REQUEST_FACTORY,
+            request_options::URI_FACTORY,
+            request_options::STREAM_FACTORY,
+            request_options::RESPONSE_FACTORY,
         ] {
-            check_psr_factory(&config, option, interface)?;
+            if !isset(&config, option) {
+                config.insert(option, http_factory());
+            }
         }
-        if let Some(base_uri) = get(&config, "base_uri")
-            && !matches!(base_uri, Value::Null)
-        {
-            let base_uri = create_uri(base_uri, None)?;
+        RequestFactory::require(&config)?;
+        ResponseFactory::require(&config)?;
+        StreamFactory::require(&config)?;
+        let uri_factory = UriFactory::require(&config)?;
+        // The base_uri becomes a URI of the configured factory.
+        if let Some(base_uri) = get(&config, "base_uri").filter(|_| isset(&config, "base_uri")) {
+            let base_uri = create_uri(base_uri, &uri_factory, None)?;
             config.insert("base_uri", php::uri_value(base_uri));
         }
         Ok(Self {
@@ -114,7 +116,9 @@ impl Client {
     pub fn send_async(&self, request: &Request, options: PhpArray) -> Throws<PromiseRef> {
         let options = self.prepare_defaults(options)?;
         let uri = build_uri(request.get_uri(), &options)?;
-        let request = request.with_uri(uri, should_preserve_host(request));
+        let request = request
+            .with_uri(uri, should_preserve_host(request))
+            .map_err(from_thrown)?;
         self.transfer(&request, options)
     }
 
@@ -150,40 +154,24 @@ impl Client {
         if matches!(get(&options, "body"), Some(Value::Array(_))) {
             return Err(invalid_body());
         }
-        check_psr_factory(
-            &options,
-            request_options::URI_FACTORY,
-            "UriFactoryInterface",
-        )?;
-        check_psr_factory(
-            &options,
-            request_options::REQUEST_FACTORY,
-            "RequestFactoryInterface",
-        )?;
-        let idn_options = idn_options(&options)?;
-        let given = create_uri(uri, idn_options)?;
+        let uri_factory = UriFactory::require(&options)?;
+        let request_factory = RequestFactory::require(&options)?;
+        let given = create_uri(uri, &uri_factory, idn_options(&options)?)?;
         let mut built = build_uri(given.clone(), &options)?;
-        if matches!(uri, Value::String(_))
-            && built.to_php_string().as_bytes() != given.to_php_string().as_bytes()
-        {
+        #[expect(clippy::disallowed_types, reason = "one URI object is one Arc")]
+        if matches!(uri, Value::String(_)) && !Arc::ptr_eq(&built, &given) {
+            // The string form of an invalid host can name another host or
+            // port.
             let host = built.get_host();
             if !rfc3986::is_valid_host(host.as_bytes()) {
-                return Err(invalid(
-                    [
-                        b"Invalid host: ".as_slice(),
-                        escape(host.as_bytes()).as_ref(),
-                    ]
-                    .concat(),
-                ));
+                let host = escape(host.as_bytes());
+                return Err(invalid(format!("Invalid host: {host}")));
             }
-            built = create_uri(&Value::String(built.to_php_string()), None)?;
+            built = create_uri(&Value::String(built.to_php_string()), &uri_factory, None)?;
         }
-        let request = Request::new(method, built, &PhpArray::new(), None, b"1.1")
-            .and_then(|request| {
-                let changes = ModifyRequestChanges::new().with("version", Value::String(version));
-                modify_request(&request, changes)
-            })
-            .map_err(from_thrown)?;
+        let request = request_factory.create_request(method, built)?;
+        let changes = ModifyRequestChanges::new().with("version", Value::String(version));
+        let request = modify_request(&request, changes).map_err(from_thrown)?;
         self.transfer(&request, options)
     }
 
@@ -271,10 +259,6 @@ fn check_custom_handler(
     Err(invalid(message))
 }
 
-fn check_psr_factory(options: &PhpArray, option: &str, interface: &str) -> Throws<()> {
-    check_factory(options, option, &format!("Psr\\Http\\Message\\{interface}"))
-}
-
 /// The `proxy` default, from the `HTTP_PROXY`, `HTTPS_PROXY` and
 /// `NO_PROXY` environment variables.
 ///
@@ -336,6 +320,71 @@ fn configure_defaults(mut config: PhpArray) -> Throws<PhpArray> {
     Ok(config)
 }
 
+/// The methods of `ClientTrait`, one for each HTTP method.
+///
+/// Upstream: guzzlehttp/guzzle src/ClientTrait.php
+impl Client {
+    /// `get($uri, $options)`: the response of a `GET` request.
+    pub fn get(&self, uri: &Value, options: PhpArray) -> Throws<Value> {
+        self.request(b"GET", uri, options)
+    }
+
+    /// `head($uri, $options)`: the response of a `HEAD` request.
+    pub fn head(&self, uri: &Value, options: PhpArray) -> Throws<Value> {
+        self.request(b"HEAD", uri, options)
+    }
+
+    /// `put($uri, $options)`: the response of a `PUT` request.
+    pub fn put(&self, uri: &Value, options: PhpArray) -> Throws<Value> {
+        self.request(b"PUT", uri, options)
+    }
+
+    /// `post($uri, $options)`: the response of a `POST` request.
+    pub fn post(&self, uri: &Value, options: PhpArray) -> Throws<Value> {
+        self.request(b"POST", uri, options)
+    }
+
+    /// `patch($uri, $options)`: the response of a `PATCH` request.
+    pub fn patch(&self, uri: &Value, options: PhpArray) -> Throws<Value> {
+        self.request(b"PATCH", uri, options)
+    }
+
+    /// `delete($uri, $options)`: the response of a `DELETE` request.
+    pub fn delete(&self, uri: &Value, options: PhpArray) -> Throws<Value> {
+        self.request(b"DELETE", uri, options)
+    }
+
+    /// `getAsync($uri, $options)`: the promise of a `GET` request.
+    pub fn get_async(&self, uri: &Value, options: PhpArray) -> Throws<PromiseRef> {
+        self.request_async(b"GET", uri, options)
+    }
+
+    /// `headAsync($uri, $options)`: the promise of a `HEAD` request.
+    pub fn head_async(&self, uri: &Value, options: PhpArray) -> Throws<PromiseRef> {
+        self.request_async(b"HEAD", uri, options)
+    }
+
+    /// `putAsync($uri, $options)`: the promise of a `PUT` request.
+    pub fn put_async(&self, uri: &Value, options: PhpArray) -> Throws<PromiseRef> {
+        self.request_async(b"PUT", uri, options)
+    }
+
+    /// `postAsync($uri, $options)`: the promise of a `POST` request.
+    pub fn post_async(&self, uri: &Value, options: PhpArray) -> Throws<PromiseRef> {
+        self.request_async(b"POST", uri, options)
+    }
+
+    /// `patchAsync($uri, $options)`: the promise of a `PATCH` request.
+    pub fn patch_async(&self, uri: &Value, options: PhpArray) -> Throws<PromiseRef> {
+        self.request_async(b"PATCH", uri, options)
+    }
+
+    /// `deleteAsync($uri, $options)`: the promise of a `DELETE` request.
+    pub fn delete_async(&self, uri: &Value, options: PhpArray) -> Throws<PromiseRef> {
+        self.request_async(b"DELETE", uri, options)
+    }
+}
+
 /// `Client::defaultUserAgent()`.
 fn default_user_agent() -> String {
     format!("GuzzleHttp/{}", utils::MAJOR_VERSION)
@@ -350,8 +399,8 @@ fn build_uri(mut uri: PsrUri, options: &PhpArray) -> Throws<PsrUri> {
     if let Some(base_uri) = get(options, "base_uri")
         && !matches!(base_uri, Value::Null)
     {
-        check_psr_factory(options, request_options::URI_FACTORY, "UriFactoryInterface")?;
-        let base_uri = create_uri(base_uri, idn_options)?;
+        let uri_factory = UriFactory::require(options)?;
+        let base_uri = create_uri(base_uri, &uri_factory, idn_options)?;
         uri = uri_resolver::resolve(&base_uri, &uri).map_err(from_thrown)?;
     }
     if let Some(idn_options) = idn_options {
@@ -388,7 +437,7 @@ fn starts_with_host_and_port(uri: &[u8]) -> bool {
 }
 
 /// `createUri($uri, $uriFactory, $idnOptions)`.
-fn create_uri(uri: &Value, idn_options: Option<i64>) -> Throws<PsrUri> {
+fn create_uri(uri: &Value, factory: &UriFactory, idn_options: Option<i64>) -> Throws<PsrUri> {
     if let Some(uri) = as_uri(uri) {
         return Ok(uri.clone());
     }
@@ -404,34 +453,27 @@ fn create_uri(uri: &Value, idn_options: Option<i64>) -> Throws<PsrUri> {
             b"Passing a URI that starts with a host and port, such as \"example.com:8080\", is deprecated and will be rejected in 9.0. Start it with a scheme or with \"//\".",
         );
     }
-    idn::create_uri(uri.as_bytes(), idn_options)
+    idn::create_uri(factory, uri.as_bytes(), idn_options)
 }
 
 /// `createBodyStream($body, $streamFactory)`.
-fn create_body_stream(body: &Value) -> Throws<PsrStream> {
+fn create_body_stream(body: &Value, factory: &StreamFactory) -> Throws<PsrStream> {
     if let Some(stream) = stream_from_value(body) {
         return Ok(stream);
     }
-    let source = match body {
-        Value::Resource(_) | Value::Null | Value::String(_) => StreamSource::Value(body.clone()),
-        Value::Object(_) => {
-            if let Some(text) = body.to_php_string() {
-                StreamSource::Value(Value::String(text))
-            } else if is_callable(body) {
-                let body = body.clone();
-                StreamSource::Callable(Box::new(move |length| {
-                    match php::call(&body, &[Value::Int(length)]).map_err(|e| to_thrown(&e))? {
-                        Value::Null | Value::Bool(false) => Ok(None),
-                        data => Ok(data.to_php_string()),
-                    }
-                }))
-            } else {
-                return Err(invalid_body_type(body));
-            }
+    match body {
+        Value::Resource(resource) => factory.create_stream_from_resource(resource.clone()),
+        Value::Null => factory.create_stream(b""),
+        Value::String(body) => factory.create_stream(body.as_bytes()),
+        Value::Object(object) if !object.instance_of("Iterator") && object.is_stringable() => {
+            let body = object.to_php_string().unwrap_or_default();
+            factory.create_stream(body.as_bytes())
         }
-        _ => return Err(invalid_body_type(body)),
-    };
-    stream_for(source, &PhpArray::new()).map_err(from_thrown)
+        Value::Object(object) if object.instance_of("Iterator") || is_callable(body) => {
+            stream_for(StreamSource::Value(body.clone()), &PhpArray::new()).map_err(from_thrown)
+        }
+        _ => Err(invalid_body_type(body)),
+    }
 }
 
 fn invalid_body_type(body: &Value) -> Value {
@@ -481,8 +523,7 @@ fn json_body(value: &Value) -> Throws<Value> {
 }
 
 /// The `body` that the `form_params`, `multipart` and `json` options make.
-fn apply_body_options(options: &mut PhpArray) -> Throws<Option<String>> {
-    let mut multipart_type = None;
+fn apply_body_options(options: &mut PhpArray) -> Throws<()> {
     if let Some(Value::Array(form_params)) = get(options, "form_params") {
         if isset(options, "multipart") {
             return Err(invalid(
@@ -501,7 +542,6 @@ fn apply_body_options(options: &mut PhpArray) -> Throws<Option<String>> {
     }
     if let Some(Value::Array(multipart)) = get(options, "multipart") {
         let body = MultipartStream::new(multipart, None).map_err(from_thrown)?;
-        multipart_type = Some(multipart_content_type(body.get_boundary()));
         let body: PsrStream = body;
         options.insert("body", stream_to_value(body));
         options.remove(&Key::from("multipart"));
@@ -510,7 +550,6 @@ fn apply_body_options(options: &mut PhpArray) -> Throws<Option<String>> {
         && !matches!(json, Value::Null)
     {
         let body = json_body(json)?;
-        multipart_type = None;
         options.insert("body", body);
         options.remove(&Key::from("json"));
         set_conditional(
@@ -519,21 +558,15 @@ fn apply_body_options(options: &mut PhpArray) -> Throws<Option<String>> {
             Some(Value::from("application/json")),
         );
     }
-    Ok(multipart_type)
+    Ok(())
 }
 
 /// `applyOptions($request, $options)`.
 fn apply_options(request: &Request, options: &mut PhpArray) -> Throws<Request> {
-    check_psr_factory(
-        options,
-        request_options::RESPONSE_FACTORY,
-        "ResponseFactoryInterface",
-    )?;
-    check_psr_factory(
-        options,
-        request_options::STREAM_FACTORY,
-        "StreamFactoryInterface",
-    )?;
+    // Every request yields a response with a body stream, so both factories
+    // are checked, also without a body.
+    ResponseFactory::require(options)?;
+    let stream_factory = StreamFactory::require(options)?;
     let mut set_headers = match options.remove(&Key::from("headers")) {
         Some(Value::Array(headers)) if headers.is_list() && !headers.is_empty() => {
             return Err(invalid("The headers array must have header name as keys."));
@@ -541,7 +574,7 @@ fn apply_options(request: &Request, options: &mut PhpArray) -> Throws<Request> {
         Some(Value::Array(headers)) => headers,
         _ => PhpArray::new(),
     };
-    let multipart_type = apply_body_options(options)?;
+    apply_body_options(options)?;
     if let Some(Value::String(encoding)) = get(options, "decode_content") {
         let encoding = Value::String(encoding.clone());
         set_conditional(options, "Accept-Encoding", None);
@@ -551,7 +584,7 @@ fn apply_options(request: &Request, options: &mut PhpArray) -> Throws<Request> {
     match options.remove(&Key::from("body")) {
         None | Some(Value::Null) => {}
         Some(Value::Array(_)) => return Err(invalid_body()),
-        Some(body) => changes = changes.with("body", create_body_stream(&body)?),
+        Some(body) => changes = changes.with("body", create_body_stream(&body, &stream_factory)?),
     }
     match options.remove(&Key::from("query")) {
         None | Some(Value::Null) => {}
@@ -569,7 +602,9 @@ fn apply_options(request: &Request, options: &mut PhpArray) -> Throws<Request> {
         changes = changes.with("version", Value::String(version));
     }
     let request = modify_request(request, changes).map_err(from_thrown)?;
-    if let Some(content_type) = multipart_type {
+    if let Some(boundary) = boundary_of(&request.get_body()) {
+        // A multipart/form-data POST when no Content-Type is set.
+        let content_type = multipart_content_type(boundary.as_bytes());
         set_conditional(options, "Content-Type", Some(Value::from(content_type)));
     }
     let Some(Value::Array(conditional)) = options.remove(&Key::from("_conditional")) else {
@@ -633,6 +668,10 @@ impl PhpObject for Client {
 
     fn properties(&self) -> PhpArray {
         PhpArray::new()
+    }
+
+    fn serialize_exception(&self) -> Option<Thrown> {
+        Some(serialize_exception(self.class()))
     }
 
     fn instance_of(&self, class: &str) -> bool {

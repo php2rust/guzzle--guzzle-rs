@@ -2,7 +2,7 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Exception/TransferExceptionTest.php
 
-use guzzle::exception::{
+use php2rs_guzzle_guzzle::exception::{
     CLIENT_EXCEPTION_INTERFACE, GUZZLE_EXCEPTION, TransferClass, TransferException,
 };
 

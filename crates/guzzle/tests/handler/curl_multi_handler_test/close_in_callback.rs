@@ -5,10 +5,10 @@
 
 use std::time::{Duration, Instant};
 
-use guzzle::php::{as_response, callable};
 use guzzle_promises::PromiseRef;
-use php_curl::constants::CURLOPT_WRITEFUNCTION;
-use php_value::Value;
+use php2rs_compatibility_tools::curl::constants::CURLOPT_WRITEFUNCTION;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_guzzle_guzzle::php::{as_response, callable};
 use psr_http_message::MessageInterface as _;
 
 use super::{
@@ -182,7 +182,7 @@ fn test_can_close_from_on_trailers_callback() {
     let answer = promise.wait(true).unwrap();
     assert_eq!(status(&answer), 200);
     let body = as_response(&answer).unwrap().get_body();
-    assert_eq!(body.to_php_string().to_string(), "abc");
+    assert_eq!(body.to_php_string().unwrap().to_string(), "abc");
     let expected = Value::Array(arr([("x-checksum", list(&["abc123"]))]));
     assert!(trailers.get().identical(&expected));
     assert_unusable(&handler);

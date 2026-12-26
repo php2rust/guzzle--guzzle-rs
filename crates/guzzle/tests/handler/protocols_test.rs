@@ -1,7 +1,7 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/ProtocolsTest.php
 
-use guzzle::handler::protocols::normalize;
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_guzzle_guzzle::handler::protocols::normalize;
 
 use crate::support::{expect_thrown, list};
 

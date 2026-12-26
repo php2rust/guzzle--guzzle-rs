@@ -2,20 +2,23 @@
 
 use std::sync::{Arc, Mutex};
 
-use guzzle::body_summarizer::BodySummarizer;
-use guzzle::cookie::{CookieJar, SetCookie, as_cookie_jar};
-use guzzle::exception::{
-    CLIENT_EXCEPTION, REQUEST_EXCEPTION, SERVER_EXCEPTION, TransferClass, TransferException,
-    instance_of,
-};
-use guzzle::message_formatter::{MessageFormatter, MessageFormatterInterface};
-use guzzle::php::{self, as_request, as_response, callable, request_value, response_value};
-use guzzle::{HandlerStack, middleware};
 use guzzle_promises::create::rejection_for;
 use guzzle_promises::exception::Throws;
 use guzzle_promises::{State, as_promise};
 use guzzle_psr7::{Request, Response};
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use php2rs_guzzle_guzzle::body_summarizer::BodySummarizer;
+use php2rs_guzzle_guzzle::cookie::{CookieJar, SetCookie, as_cookie_jar};
+use php2rs_guzzle_guzzle::exception::{
+    CLIENT_EXCEPTION, REQUEST_EXCEPTION, SERVER_EXCEPTION, TransferClass, TransferException,
+    instance_of,
+};
+use php2rs_guzzle_guzzle::message_formatter::{MessageFormatter, MessageFormatterInterface};
+use php2rs_guzzle_guzzle::php::{
+    self, as_request, as_response, callable, request_value, response_value,
+};
+use php2rs_guzzle_guzzle::{HandlerStack, middleware};
 use psr_http_message::{MessageInterface, RequestInterface, ResponseInterface};
 use psr_log::{Context, LogLevel, LoggerInterface};
 
@@ -99,6 +102,50 @@ fn test_throws_exception_on_http_server_error() {
         SERVER_EXCEPTION,
         "GET http://foo.com` resulted in a `500 Internal Server Error` response: Oh no!",
     );
+}
+
+#[test]
+fn test_tracks_history() {
+    let container = Arc::new(Mutex::new(PhpArray::new()));
+    let handler = apply(
+        &middleware::history(Arc::clone(&container)),
+        Value::Object(mock(&[res(200), res(201)])),
+    );
+    let transfer = |method: &str, foo: &str| {
+        let request = request_value(new_request(method, "http://foo.com", &[], None));
+        let headers = Value::Array(strings(&[("foo", foo)]));
+        send(&handler, request, arr([("headers", headers)])).unwrap()
+    };
+    let promises = [transfer("GET", "bar"), transfer("HEAD", "baz")];
+    for promise in promises {
+        promise.wait(true).unwrap();
+    }
+
+    let container = container.lock().unwrap().clone();
+    let transactions: Vec<_> = container
+        .values()
+        .map(|transaction| {
+            let of = |name: &str| match transaction {
+                Value::Array(transaction) => transaction.get(&Key::from(name)).cloned().unwrap(),
+                other => panic!("{other:?}"),
+            };
+            let method = as_request(&of("request")).unwrap().get_method().to_string();
+            let Value::Array(options) = of("options") else {
+                panic!("no options");
+            };
+            let headers = options.get(&Key::from("headers")).cloned().unwrap();
+            (status(&of("response")), method, headers)
+        })
+        .collect();
+    let transaction = |code: i64, method: &str, foo: &str| {
+        let headers = Value::Array(strings(&[("foo", foo)]));
+        (code, method.to_owned(), headers)
+    };
+    let expected = [
+        transaction(200, "GET", "bar"),
+        transaction(201, "HEAD", "baz"),
+    ];
+    assert_eq!(transactions, expected);
 }
 
 #[test]

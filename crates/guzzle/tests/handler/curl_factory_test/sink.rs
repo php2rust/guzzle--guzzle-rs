@@ -6,11 +6,11 @@ use std::io::Write as _;
 
 use flate2::Compression;
 use flate2::write::GzEncoder;
-use guzzle::handler::CurlHandler;
-use guzzle::php::as_response;
 use guzzle_psr7::utils::try_fopen;
-use php_value::stream::{Resource, is_resource};
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::stream::{Resource, is_resource};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::CurlHandler;
+use php2rs_guzzle_guzzle::php::as_response;
 use psr_http_message::MessageInterface as _;
 
 use crate::server::{Queued, Server};
@@ -84,6 +84,6 @@ fn test_does_not_close_resource_sink_when_response_is_destroyed() {
 fn test_does_not_close_resource_sink_when_response_body_is_closed() {
     let (file, sink) = temporary();
     let response = save_to(&sink);
-    as_response(&response).unwrap().get_body().close();
+    as_response(&response).unwrap().get_body().close().unwrap();
     assert_contents(&sink, &file);
 }

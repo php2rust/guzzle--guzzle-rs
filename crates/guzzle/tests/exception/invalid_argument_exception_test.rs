@@ -2,10 +2,10 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Exception/InvalidArgumentExceptionTest.php
 
-use guzzle::exception::{
+use php2rs_compatibility_tools::value::Value;
+use php2rs_guzzle_guzzle::exception::{
     CLIENT_EXCEPTION_INTERFACE, GUZZLE_EXCEPTION, instance_of, invalid_argument,
 };
-use php_value::Value;
 
 use crate::support::{exception, same_object};
 

@@ -1,12 +1,9 @@
-//! Port of guzzlehttp/guzzle 8.8.1: the parts that symfony/http-client's
-//! `GuzzleHttpHandler` uses.
+//! Port of guzzlehttp/guzzle 8.8.1: the HTTP client [`Client`], the handler
+//! stack and its middleware, the cookie jars, [`Pool`],
+//! [`MessageFormatter`], and the handlers over cURL and over PHP's HTTP
+//! streams. A client without a `handler` chooses one, as upstream does.
 //!
-//! Ported now: the exceptions, `TransferStats`, the handler stack and its
-//! middleware (`HandlerStack`, `Middleware`, `PrepareBodyMiddleware`,
-//! `RedirectMiddleware`, `RetryMiddleware`, `AuthMiddleware`),
-//! `MockHandler`, the cookie jars, `Client`, `Pool`, `MessageFormatter`,
-//! the proxy options and the handler helpers that need no network. The transports (cURL, PHP streams) are pending (see
-//! `parity/classes/`): a client needs a `handler`.
+//! `docs/differences.md` of the repository lists the differences from PHP.
 //!
 //! Requests and responses are the `guzzle-psr7` types. Upstream passes
 //! PHP values around: handlers, middleware and callbacks are callables,
@@ -29,6 +26,7 @@ pub mod client;
 pub mod cookie;
 mod env;
 pub mod exception;
+pub mod factory;
 pub mod handler;
 pub mod handler_stack;
 pub mod host_identity;
@@ -36,6 +34,7 @@ pub mod idn;
 pub mod message_formatter;
 pub mod middleware;
 pub mod multiplexing;
+pub mod non_serializable_trait;
 mod option_types;
 pub mod php;
 pub mod pool;

@@ -5,9 +5,9 @@
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::utils::ascii_to_lower;
 use guzzle_psr7::{idna, rfc3986};
-use php_value::net::{inet_pton, validate_ip};
-use php_value::string::trim;
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::net::{inet_pton, validate_ip};
+use php2rs_compatibility_tools::value::string::trim;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 use psr_http_message::UriInterface;
 use symfony_deprecation_contracts::trigger_deprecation;
 

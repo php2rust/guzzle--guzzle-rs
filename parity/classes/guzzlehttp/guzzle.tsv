@@ -5,8 +5,8 @@ src/AuthMiddleware.php	AuthMiddleware	619	ported	crates/guzzle/src/auth_middlewa
 src/BodySummarizer.php	BodySummarizer	19	ported	crates/guzzle/src/body_summarizer.rs
 src/BodySummarizerInterface.php	BodySummarizerInterface	7	ported	crates/guzzle/src/body_summarizer.rs
 src/Client.php	Client	938	ported	crates/guzzle/src/client.rs crates/guzzle/src/option_types.rs
-src/ClientInterface.php	ClientInterface	21	pending	
-src/ClientTrait.php	ClientTrait	102	pending	
+src/ClientInterface.php	ClientInterface	21	ported	crates/guzzle/src/client.rs
+src/ClientTrait.php	ClientTrait	102	ported	crates/guzzle/src/client.rs
 src/Cookie/CookieJar.php	CookieJar	333	ported	crates/guzzle/src/cookie/cookie_jar.rs
 src/Cookie/CookieJarInterface.php	CookieJarInterface	13	ported	crates/guzzle/src/cookie/cookie_jar.rs
 src/Cookie/FileCookieJar.php	FileCookieJar	89	ported	crates/guzzle/src/cookie/file_cookie_jar.rs
@@ -46,14 +46,14 @@ src/Handler/HeaderProcessor.php	HeaderProcessor	223	ported	crates/guzzle/src/han
 src/Handler/HostValidator.php	HostValidator	131	ported	crates/guzzle/src/handler/host_validator.rs
 src/Handler/InflateBodyStream.php	InflateBodyStream	218	ported	crates/guzzle/src/handler/inflate_body_stream.rs
 src/Handler/MockHandler.php	MockHandler	179	ported	crates/guzzle/src/handler/mock_handler.rs
-src/Handler/ProgressCallbackException.php	ProgressCallbackException	9	pending	
+src/Handler/ProgressCallbackException.php	ProgressCallbackException	9	ported	crates/guzzle/src/handler/stream_handler/context.rs
 src/Handler/Protocols.php	Protocols	26	ported	crates/guzzle/src/handler/protocols.rs
-src/Handler/Proxy.php	Proxy	34	pending	
+src/Handler/Proxy.php	Proxy	34	ported	crates/guzzle/src/handler/proxy.rs
 src/Handler/ProxyEnv.php	ProxyEnv	80	ported	crates/guzzle/src/handler/proxy_env.rs
 src/Handler/ProxyTls.php	ProxyTls	24	ported	crates/guzzle/src/handler/proxy_tls.rs
 src/Handler/RequestFraming.php	RequestFraming	179	ported	crates/guzzle/src/handler/request_framing.rs
-src/Handler/StreamHandler.php	StreamHandler	1740	pending	
-src/Handler/StreamTlsSessionCache.php	StreamTlsSessionCache	378	pending	
+src/Handler/StreamHandler.php	StreamHandler	1740	ported	crates/guzzle/src/handler/stream_handler/context.rs crates/guzzle/src/handler/stream_handler/mod.rs crates/guzzle/src/handler/stream_handler/open.rs crates/guzzle/src/handler/stream_handler/proxy.rs crates/guzzle/src/handler/stream_handler/response.rs
+src/Handler/StreamTlsSessionCache.php	StreamTlsSessionCache	378	ported	crates/guzzle/src/handler/stream_tls_session_cache.rs
 src/Handler/Timeout.php	Timeout	24	ported	crates/guzzle/src/handler/timeout.rs
 src/Handler/TlsGroups.php	TlsGroups	44	ported	crates/guzzle/src/handler/tls_groups.rs
 src/Handler/TlsVersion.php	TlsVersion	56	ported	crates/guzzle/src/handler/tls_version.rs
@@ -67,7 +67,7 @@ src/MessageFormatter.php	MessageFormatter	135	ported	crates/guzzle/src/message_f
 src/MessageFormatterInterface.php	MessageFormatterInterface	8	ported	crates/guzzle/src/message_formatter.rs
 src/Middleware.php	Middleware	214	ported	crates/guzzle/src/middleware.rs
 src/Multiplexing.php	Multiplexing	13	ported	crates/guzzle/src/multiplexing.rs
-src/NonSerializableTrait.php	NonSerializableTrait	13	pending	
+src/NonSerializableTrait.php	NonSerializableTrait	13	ported	crates/guzzle/src/non_serializable_trait.rs
 src/Pool.php	Pool	142	ported	crates/guzzle/src/pool.rs
 src/PrepareBodyMiddleware.php	PrepareBodyMiddleware	73	ported	crates/guzzle/src/prepare_body_middleware.rs
 src/ProxyOptions.php	ProxyOptions	402	ported	crates/guzzle/src/proxy_options.rs

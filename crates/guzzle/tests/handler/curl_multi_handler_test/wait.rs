@@ -6,18 +6,18 @@
 use std::mem;
 use std::time::Instant;
 
-use guzzle::handler::curl_multi_handler::{Entry, Token};
-use guzzle::handler::easy_handle::{EasyHandle, EasyRef};
-use guzzle::php::{as_response, callable, response_value, to_thrown};
 use guzzle_promises::exception::Throws;
 use guzzle_promises::promise::Promise;
 use guzzle_promises::promise_interface::same_promise;
 use guzzle_promises::task_queue::task;
 use guzzle_promises::utils::queue;
 use guzzle_promises::{PromiseInterface as _, PromiseRef, callback};
-use php_curl::constants::CURLOPT_HEADERFUNCTION;
-use php_curl::curl_setopt;
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::curl::constants::CURLOPT_HEADERFUNCTION;
+use php2rs_compatibility_tools::curl::curl_setopt;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::curl_multi_handler::{Entry, Token};
+use php2rs_guzzle_guzzle::handler::easy_handle::{EasyHandle, EasyRef};
+use php2rs_guzzle_guzzle::php::{as_response, callable, response_value, to_thrown};
 
 use super::settle::with_failing_stats;
 use super::{

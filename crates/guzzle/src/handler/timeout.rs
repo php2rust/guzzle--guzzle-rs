@@ -3,8 +3,8 @@
 //! Upstream: guzzlehttp/guzzle src/Handler/Timeout.php
 
 use guzzle_promises::exception::Throws;
-use php_value::Value;
-use php_value::numeric::int_cast;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::numeric::int_cast;
 
 use crate::exception::invalid_argument;
 use crate::php::{is_numeric, to_float};

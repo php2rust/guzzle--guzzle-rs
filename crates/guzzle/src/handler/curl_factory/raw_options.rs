@@ -8,7 +8,7 @@
 
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::{Request, diagnostic_value};
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURLOPT_ADDRESS_SCOPE, CURLOPT_CAINFO, CURLOPT_CAPATH, CURLOPT_CERTINFO, CURLOPT_CONNECT_TO,
     CURLOPT_CONNECTTIMEOUT, CURLOPT_CONNECTTIMEOUT_MS, CURLOPT_COOKIE, CURLOPT_COOKIEFILE,
     CURLOPT_COOKIEJAR, CURLOPT_COOKIELIST, CURLOPT_COOKIESESSION, CURLOPT_CUSTOMREQUEST,
@@ -36,8 +36,8 @@ use php_curl::constants::{
     CURLOPT_USERAGENT, CURLOPT_USERPWD, CURLOPT_VERBOSE, CURLOPT_WRITEFUNCTION,
     CURLOPT_XFERINFOFUNCTION,
 };
-use php_curl::{CurlHandle, option_name};
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::curl::{CurlHandle, option_name};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use super::proxy::request_error;
 use crate::exception::invalid_argument;

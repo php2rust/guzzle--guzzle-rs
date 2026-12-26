@@ -1,38 +1,38 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlHandlerTest.php
 
-use std::io::{BufRead as _, BufReader, Write as _};
-use std::net::TcpListener;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use std::thread;
 
-use guzzle::handler::curl_factory::{CurlFactory, CurlFactoryInterface, FactoryObject};
-use guzzle::handler::curl_functions::{Capture, capture, captured};
-use guzzle::handler::easy_handle::EasyRef;
-use guzzle::handler::{CurlHandler, clock};
-use guzzle::php::as_response;
-use guzzle::{multiplexing, transport_sharing};
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::utils::{stream_for, stream_to_value, try_fopen};
 use guzzle_psr7::{HttpFactory, Request};
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_LOCK_DATA_DNS, CURL_LOCK_DATA_SSL_SESSION, CURLOPT_SHARE, CURLSHOPT_SHARE,
 };
-use php_value::stream::{fclose, is_resource};
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
-use psr_http_message::{MessageInterface as _, RequestInterface as _, Stream};
-use rcgen::CertifiedKey;
+use php2rs_compatibility_tools::value::stream::{fclose, is_resource};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_guzzle_guzzle::handler::curl_factory::{
+    CurlFactory, CurlFactoryInterface, FactoryObject,
+};
+use php2rs_guzzle_guzzle::handler::curl_functions::{Capture, capture, captured};
+use php2rs_guzzle_guzzle::handler::easy_handle::EasyRef;
+use php2rs_guzzle_guzzle::handler::{CurlHandler, clock};
+use php2rs_guzzle_guzzle::php::as_response;
+use php2rs_guzzle_guzzle::{multiplexing, transport_sharing};
+use psr_http_factory::StreamFactoryInterface;
+use psr_http_message::{
+    MessageInterface as _, RequestInterface as _, ResponseInterface as _, Stream,
+};
 use rstest::rstest;
-use rustls::crypto::aws_lc_rs;
-use rustls::pki_types::PrivateKeyDer;
-use rustls::{ServerConfig, ServerConnection, StreamOwned};
 
+use crate::factories::SpyFactory;
 use crate::foreign_uri::ForeignUri;
 use crate::server::{Part, Queued, Server};
 use crate::support::{
-    TempFile, arr, expect_thrown, get, response, response_with_body, status, strings, throwable,
-    thrown_message,
+    TempFile, arr, assert_never_unserialized, expect_thrown, get, list, new_response, response,
+    response_with_body, server_url, status, strings, throwable, thrown_message,
 };
+use crate::tls_server::TlsServer;
 
 const REQUEST_EXCEPTION: &str = "GuzzleHttp\\Exception\\RequestException";
 const CONNECT_EXCEPTION: &str = "GuzzleHttp\\Exception\\ConnectException";
@@ -181,7 +181,7 @@ fn test_caller_owned_write_only_resource_sink_does_not_use_stream_factory() {
 
     assert_eq!(status(&response), 200);
     assert_eq!(factory.calls.load(Ordering::Relaxed), 0);
-    body(&response).close();
+    body(&response).close().unwrap();
     assert!(is_resource(&Value::Resource(sink.clone())));
     fclose(&sink).unwrap();
     assert_eq!(file.read(), "hi there");
@@ -513,7 +513,7 @@ fn test_rejects_a_foreign_uri_host_with_an_authority_delimiter_without_connectin
         port: Some(server.port().into()),
         ..ForeignUri::default()
     };
-    let request = get(&url(&server)).with_uri(Arc::new(uri), true);
+    let request = get(&url(&server)).with_uri(Arc::new(uri), true).unwrap();
     assert_not_transferred(&server, &request, "must be a valid RFC 3986 host");
 }
 
@@ -540,51 +540,18 @@ fn test_still_transfers_a_noncanonical_numeric_host() {
     );
 }
 
-/// `startTlsHttpServer()`: a server that answers `ok` to every request, its
-/// port, and the file with its certificate.
-fn start_tls_http_server() -> (u16, TempFile) {
-    let CertifiedKey { cert, signing_key } =
-        rcgen::generate_simple_self_signed(["127.0.0.1".to_owned()]).unwrap();
-    let certificate = TempFile::new();
-    certificate.write(&cert.pem());
-    let key = PrivateKeyDer::Pkcs8(signing_key.serialize_der().into());
-    let config = ServerConfig::builder_with_provider(Arc::new(aws_lc_rs::default_provider()))
-        .with_safe_default_protocol_versions()
-        .unwrap()
-        .with_no_client_auth()
-        .with_single_cert(vec![cert.der().clone()], key)
-        .unwrap();
-    let config = Arc::new(config);
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = listener.local_addr().unwrap().port();
-    thread::spawn(move || {
-        for connection in listener.incoming() {
-            let session = ServerConnection::new(Arc::clone(&config)).unwrap();
-            let mut stream = BufReader::new(StreamOwned::new(session, connection.unwrap()));
-            let mut line = String::new();
-            // A client that does not trust the certificate ends the handshake
-            while stream.read_line(&mut line).is_ok_and(|length| length > 2) {
-                line.clear();
-            }
-            let answer = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok";
-            let stream = stream.get_mut();
-            let _ = stream.write_all(answer);
-            stream.conn.send_close_notify();
-            let _ = stream.flush();
-        }
-    });
-    (port, certificate)
-}
-
 #[test]
 fn test_proxy_tls_verifies_an_https_proxy() {
-    let (port, certificate) = start_tls_http_server();
+    let server = TlsServer::start();
     let handler = default_handler();
     let request = get("http://example.com/");
-    let path = Value::from(certificate.path());
+    let path = Value::from(server.certificate.path());
     let options = |option: &str, value: Value| {
         arr([
-            ("proxy", Value::from(format!("https://127.0.0.1:{port}"))),
+            (
+                "proxy",
+                Value::from(format!("https://{}", server.address())),
+            ),
             ("timeout", Value::Int(10)),
             (option, value),
         ])
@@ -593,7 +560,7 @@ fn test_proxy_tls_verifies_an_https_proxy() {
     let proxy_tls = Value::Array(arr([("verify", path.clone())]));
     let response = run(&handler, &request, &options("proxy_tls", proxy_tls)).unwrap();
     let body = as_response(&response).unwrap().get_body();
-    assert_eq!(body.to_php_string().as_bytes(), b"ok");
+    assert_eq!(body.to_php_string().unwrap().as_bytes(), b"ok");
 
     // `verify` is for the origin only.
     expect_thrown(
@@ -601,4 +568,51 @@ fn test_proxy_tls_verifies_an_https_proxy() {
         CONNECT_EXCEPTION,
         "cURL error 60",
     );
+}
+
+/// libcurl of the test must have TLS 1.3 groups, which `crypto_groups`
+/// needs.
+#[test]
+fn test_crypto_groups_fail_the_handshake_without_a_common_group() {
+    let server = TlsServer::with_p256_only();
+    let handler = default_handler();
+    let request = get(&format!("https://{}/", server.address()));
+    let options = |groups: &[&str]| {
+        arr([
+            ("timeout", Value::Int(10)),
+            ("verify", Value::Bool(false)),
+            ("crypto_groups", list(groups)),
+        ])
+    };
+    let both = options(&["secp384r1", "secp256r1"]);
+    let response = run(&handler, &request, &both).unwrap();
+    let body = as_response(&response).unwrap().get_body();
+    assert_eq!(body.to_php_string().unwrap(), "ok");
+    let result = run(&handler, &request, &options(&["secp384r1"]));
+    expect_thrown(result, CONNECT_EXCEPTION, "cURL error 35");
+}
+
+#[test]
+fn test_response_message_and_body_are_built_via_configured_factories() {
+    let server = Server::start();
+    server.enqueue(&[new_response(200, &[("Foo", "Bar")], "hi there")]);
+    let factory = SpyFactory::new();
+    let options = arr([
+        ("stream_factory", factory.value()),
+        ("response_factory", factory.value()),
+    ]);
+    let request = get(&server_url(&server));
+    let response = run(&default_handler(), &request, &options).unwrap();
+    let response = as_response(&response).unwrap();
+    assert_eq!(factory.response_calls(), [(200, "OK".to_owned())]);
+    assert!(factory.made_stream(&response.get_body()));
+    assert_eq!(response.get_status_code(), 200);
+    assert_eq!(response.get_header_line(b"Foo"), "Bar");
+    assert_eq!(response.get_body().to_php_string().unwrap(), "hi there");
+    assert!(factory.stream_resource_calls() >= 1);
+}
+
+#[test]
+fn test_rejects_native_php_unserialization() {
+    assert_never_unserialized(CurlHandler::CLASS);
 }

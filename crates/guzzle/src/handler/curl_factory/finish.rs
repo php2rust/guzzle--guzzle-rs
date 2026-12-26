@@ -11,24 +11,24 @@ use guzzle_promises::promise_interface::PromiseRef;
 use guzzle_psr7::uri_redactor::{redact_uri_for_message, redact_user_info_in_string};
 use guzzle_psr7::utils::{ascii_to_lower, caseless_contains};
 use guzzle_psr7::{Request, Response};
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURLE_ABORTED_BY_CALLBACK, CURLE_OPERATION_TIMEOUTED, CURLE_TOO_MANY_REDIRECTS,
     CURLINFO_APPCONNECT_TIME, CURLINFO_HEADER_SIZE, CURLINFO_REDIRECT_TIME,
 };
-use php_curl::{curl_error, curl_getinfo};
-use php_value::string::trim;
-use php_value::url::rawurldecode;
-use php_value::{Key, PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::curl::{curl_error, curl_getinfo};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::string::trim;
+use php2rs_compatibility_tools::value::url::rawurldecode;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Thrown, Value};
 use psr_http_message::{MessageInterface as _, RequestInterface as _, ResponseInterface as _};
 
 use super::CurlFactoryInterface;
-use crate::exception::{
-    NetworkClass, ResponseClass, TransferClass, TransferException, instance_of,
-};
+use crate::exception::{NetworkClass, ResponseClass, TransferClass, TransferException};
 use crate::handler::easy_handle::{EasyHandle, EasyRef, Failures};
 use crate::handler::uri_diagnostic;
-use crate::php::{as_int, call, from_thrown, get, isset, request_value, response_value, to_thrown};
-use crate::stand_ins::str_replace;
+use crate::php::{
+    as_int, call, catch_exception, get, isset, request_value, response_value, to_thrown,
+};
 use crate::transfer_stats::TransferStats;
 
 /// A handler to send a request again with.
@@ -213,12 +213,7 @@ fn finalize(easy: &EasyHandle, response: &Response) -> Throws<Option<TransferExc
 /// for an empty one. An `\Error` goes on.
 pub(super) fn caught(thrown: Thrown, default: &str) -> Throws<(PhpString, Value)> {
     let message = or_default(thrown.message.clone(), default);
-    let thrown = from_thrown(thrown);
-    if instance_of(&thrown, "Exception") {
-        Ok((message, thrown))
-    } else {
-        Err(thrown)
-    }
+    Ok((message, catch_exception(thrown)?))
 }
 
 fn or_default(message: PhpString, default: &str) -> PhpString {
@@ -606,7 +601,7 @@ fn redact_user_info_named_as_host(error: Vec<u8>, user_info: &[u8]) -> Vec<u8> {
     [rest, &decoded, &twice]
         .into_iter()
         .fold(error, |error, host| {
-            str_replace(&[host, b"@"].concat(), b"***@", &error)
+            php_value::string::str_replace(&[host, b"@"].concat(), b"***@", &error).0
         })
 }
 

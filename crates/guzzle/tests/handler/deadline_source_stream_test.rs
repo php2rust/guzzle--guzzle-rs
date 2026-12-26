@@ -3,9 +3,9 @@
 //!
 //! Upstream: none
 
-use guzzle::handler::clock;
-use guzzle::handler::deadline_source_stream::DeadlineSourceStream;
 use guzzle_psr7::exception::TIMEOUT_EXCEPTION;
+use php2rs_guzzle_guzzle::handler::clock;
+use php2rs_guzzle_guzzle::handler::deadline_source_stream::DeadlineSourceStream;
 use psr_http_message::{Stream as PsrStream, StreamInterface as _};
 use rstest::rstest;
 

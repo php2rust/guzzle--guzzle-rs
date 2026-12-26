@@ -1,9 +1,9 @@
 //! Upstream: guzzlehttp/guzzle tests/HostIdentityTest.php
 
-use guzzle::host_identity::{
+use php2rs_compatibility_tools::value::net::inet_ntop;
+use php2rs_guzzle_guzzle::host_identity::{
     canonical_cookie_domain, canonical_host, canonical_host_header, numeric_ipv4_to_binary,
 };
-use php_value::net::inet_ntop;
 
 /// Every input gives the output after it.
 #[track_caller]

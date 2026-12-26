@@ -1,13 +1,13 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlShareHandleStateTest.php
 
-use guzzle::handler::curl_functions::{Capture, capture, captured};
-use guzzle::handler::curl_share_handle_state::CurlShareHandleState;
-use guzzle::handler::curl_version::{VersionInfo, set_version_info};
-use guzzle::transport_sharing;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_LOCK_DATA_DNS, CURL_LOCK_DATA_SSL_SESSION, CURL_VERSION_SSL, CURLSHOPT_SHARE,
 };
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::curl_functions::{Capture, capture, captured};
+use php2rs_guzzle_guzzle::handler::curl_share_handle_state::CurlShareHandleState;
+use php2rs_guzzle_guzzle::handler::curl_version::{VersionInfo, set_version_info};
+use php2rs_guzzle_guzzle::transport_sharing;
 use rstest::rstest;
 
 use crate::support::{arr, expect_thrown, std_class};

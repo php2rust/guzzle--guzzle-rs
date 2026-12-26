@@ -2,14 +2,14 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlFactoryTest.php
 
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_HTTP_VERSION_1_0, CURLOPT_CAINFO, CURLOPT_CAPATH, CURLOPT_COOKIE, CURLOPT_HTTP_VERSION,
     CURLOPT_PIPEWAIT, CURLOPT_PROXY_CAINFO, CURLOPT_PROXY_CAPATH, CURLOPT_PROXY_SSL_OPTIONS,
     CURLOPT_PROXY_SSL_VERIFYHOST, CURLOPT_PROXY_SSL_VERIFYPEER, CURLOPT_SHARE,
     CURLOPT_SSL_VERIFYHOST, CURLOPT_SSL_VERIFYPEER, CURLSSLOPT_ALLOW_BEAST,
 };
-use php_curl::curl_share_init;
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::curl::curl_share_init;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use rstest::rstest;
 
 use super::create::assert_text;

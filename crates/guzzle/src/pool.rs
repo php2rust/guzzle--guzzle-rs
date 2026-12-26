@@ -14,9 +14,9 @@ use guzzle_promises::create::{Iter, iter_for};
 use guzzle_promises::each_promise::{Concurrency, Config, EachFn, EachPromise, each_fn};
 use guzzle_promises::exception::Throws;
 use guzzle_promises::{PromiseRef, PromisorInterface};
-use php_value::iteration::Generator;
-use php_value::numeric::int_cast;
-use php_value::{Key, PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::iteration::Generator;
+use php2rs_compatibility_tools::value::numeric::int_cast;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 
 use crate::Client;
 use crate::php::{self, as_request, callable, error, get, is_callable, isset, to_thrown};

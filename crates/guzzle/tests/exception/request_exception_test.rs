@@ -1,14 +1,14 @@
 //! Upstream: guzzlehttp/guzzle tests/Exception/RequestExceptionTest.php
 
-use guzzle::body_summarizer::BodySummarizerInterface;
-use guzzle::exception::{
+use guzzle_promises::exception::Throws;
+use guzzle_psr7::{Request, Response, diagnostic_value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString};
+use php2rs_guzzle_guzzle::body_summarizer::BodySummarizerInterface;
+use php2rs_guzzle_guzzle::exception::{
     CLIENT_EXCEPTION, NETWORK_EXCEPTION_INTERFACE, REQUEST_EXCEPTION, REQUEST_EXCEPTION_INTERFACE,
     RESPONSE_EXCEPTION, SERVER_EXCEPTION, TransferClass, TransferException,
 };
-use guzzle::php::from_thrown;
-use guzzle_promises::exception::Throws;
-use guzzle_psr7::{Request, Response, diagnostic_value};
-use php_value::{PhpArray, PhpString};
+use php2rs_guzzle_guzzle::php::from_thrown;
 use psr_http_message::{MessageInterface, ResponseInterface};
 use rstest::rstest;
 
@@ -87,7 +87,10 @@ fn test_escapes_unsafe_generated_response_diagnostics_without_changing_the_respo
     assert!(same_response(&response, e.get_response()));
     let response = e.get_response().unwrap();
     assert_eq!(response.get_reason_phrase().as_bytes(), reason);
-    assert_eq!(response.get_body().to_php_string().as_bytes(), b"raw body");
+    assert_eq!(
+        response.get_body().to_php_string().unwrap().as_bytes(),
+        b"raw body"
+    );
 }
 
 #[test]
@@ -171,5 +174,5 @@ fn test_redacts_sensitive_uri_components_without_removing_body_summary() {
     assert!(same_response(&response, e.get_response()));
     let stream = response.get_body();
     assert!(stream.is_readable());
-    assert_eq!(stream.to_php_string().as_bytes(), body.as_bytes());
+    assert_eq!(stream.to_php_string().unwrap().as_bytes(), body.as_bytes());
 }

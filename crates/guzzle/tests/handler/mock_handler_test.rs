@@ -3,18 +3,18 @@
 use std::sync::Arc;
 use std::{env, fs, process, slice};
 
-use guzzle::exception::{
-    BAD_RESPONSE_EXCEPTION, REQUEST_EXCEPTION, RESPONSE_EXCEPTION, instance_of,
-};
-use guzzle::handler::MockHandler;
-use guzzle::php::{as_request, as_response};
-use guzzle::transfer_stats::{TransferStats, as_transfer_stats};
 use guzzle_promises::create::promise_for;
 use guzzle_promises::{callback, utils};
 use guzzle_psr7::stream::Stream;
 use guzzle_psr7::utils::stream_to_value;
-use php_value::stream::{stream_get_meta_data, tmpfile};
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::stream::{stream_get_meta_data, tmpfile};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_guzzle_guzzle::exception::{
+    BAD_RESPONSE_EXCEPTION, REQUEST_EXCEPTION, RESPONSE_EXCEPTION, instance_of,
+};
+use php2rs_guzzle_guzzle::handler::MockHandler;
+use php2rs_guzzle_guzzle::php::{as_request, as_response};
+use php2rs_guzzle_guzzle::transfer_stats::{TransferStats, as_transfer_stats};
 
 use crate::support::{
     Calls, arr, expect_thrown, header_line, mock, req, res, res_with, same_object, same_request,

@@ -2,15 +2,17 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlFactoryTest.php
 
-use guzzle::handler::curl_factory::internals::{normalize_header_lines, tunnel_signature};
-use guzzle::handler::easy_handle::EasyRef;
-use guzzle::php;
 use guzzle_psr7::utils::try_fopen;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURLOPT_HEADERFUNCTION, CURLOPT_HTTPHEADER, CURLOPT_PROXY, CURLOPT_PROXYHEADER,
 };
-use php_value::object::StringableObject;
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::object::StringableObject;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use php2rs_guzzle_guzzle::handler::curl_factory::internals::{
+    normalize_header_lines, tunnel_signature,
+};
+use php2rs_guzzle_guzzle::handler::easy_handle::EasyRef;
+use php2rs_guzzle_guzzle::php;
 use rstest::rstest;
 
 use super::{INVALID_ARGUMENT, assert_invalid, conf, curl, curl_version, raw};

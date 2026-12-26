@@ -2,13 +2,13 @@
 
 use std::sync::Arc;
 
-use guzzle::exception::{REQUEST_EXCEPTION, instance_of};
-use guzzle::handler::request_framing::RequestFraming;
 use guzzle_psr7::Request;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::no_seek_stream::NoSeekStream;
 use guzzle_psr7::utils::{StreamSource, stream_for};
-use php_value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_guzzle_guzzle::exception::{REQUEST_EXCEPTION, instance_of};
+use php2rs_guzzle_guzzle::handler::request_framing::RequestFraming;
 use psr_http_message::{MessageInterface, RequestInterface, Stream as PsrStream};
 use rstest::rstest;
 
@@ -304,4 +304,25 @@ fn test_zero_boundary_does_not_touch_body() {
     let request = put(&[("Content-Length", "0")], fn_stream("abc", methods));
     let framing = RequestFraming::analyze(&request, true).unwrap();
     assert_eq!(framing.materialize().unwrap().as_bytes(), b"");
+}
+
+#[test]
+fn test_cannot_be_serialized() {
+    let framing = RequestFraming::analyze(&put(&[], string_stream("abc")), true).unwrap();
+    let thrown = framing.serialize().unwrap_err();
+    assert_eq!(thrown.class, "LogicException");
+    let message = format!("{} should never be serialized", RequestFraming::CLASS);
+    assert_eq!(thrown.message, message.as_str());
+}
+
+#[test]
+fn test_canonicalizes_content_length_before_inspecting_body_size() {
+    let failing = FnMethods::new()
+        .get_size(|| Err(Thrown::new("RuntimeException", "Cannot determine size", 0)));
+    let request = put(&[("Content-Length", "0003, 3")], fn_stream("abc", failing));
+
+    let result = RequestFraming::analyze(&request, true);
+    let e = expect_thrown(result, REQUEST_EXCEPTION, "");
+    assert_eq!(thrown_message(&e), "Cannot determine size");
+    assert_eq!(content_length(transfer_exception(&e).get_request()), ["3"]);
 }

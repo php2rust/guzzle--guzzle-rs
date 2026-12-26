@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use guzzle_psr7::exception::{self, TIMEOUT_EXCEPTION};
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::utils::{StreamSource, stream_for};
-use php_value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
 use psr_http_message::Stream as PsrStream;
 
 use crate::support::arr;

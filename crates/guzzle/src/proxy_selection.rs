@@ -3,7 +3,7 @@
 //!
 //! Upstream: guzzlehttp/guzzle src/ProxySelection.php
 
-use php_value::PhpString;
+use php2rs_compatibility_tools::value::PhpString;
 
 /// `GuzzleHttp\ProxySelection`.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -4,11 +4,11 @@
 
 use std::sync::Arc;
 
-use guzzle::php::response_value;
-use guzzle::{Client, HandlerStack};
 use guzzle_promises::PromiseRef;
-use php_curl::constants::CURLM_INTERNAL_ERROR;
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::curl::constants::CURLM_INTERNAL_ERROR;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::php::response_value;
+use php2rs_guzzle_guzzle::{Client, HandlerStack};
 
 use super::{
     Handler, REQUEST_EXCEPTION, Slot, assert_no_requests, assert_ok, call, change_capture,

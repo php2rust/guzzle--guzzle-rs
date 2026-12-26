@@ -10,9 +10,9 @@ use std::sync::{Arc, Mutex};
 use guzzle_promises::callback;
 use guzzle_promises::create::{exception_for, rejection_for};
 use guzzle_promises::exception::Throws;
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use psr_http_message::ResponseInterface;
-use psr_log::{Context, LogLevel, SharedLogger};
+use psr_log::{Context, LogLevel, LoggerInterface};
 
 use crate::auth_middleware::AuthMiddleware;
 use crate::body_summarizer::BodySummarizerInterface;
@@ -241,6 +241,13 @@ pub fn retry(decider: Value, delay: Option<Value>) -> Value {
         )))
     })
 }
+
+/// The logger `log()` uses.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the middleware and every handler it creates share the logger"
+)]
+pub type SharedLogger = Arc<dyn LoggerInterface>;
 
 /// The formatter `log()` uses.
 #[expect(

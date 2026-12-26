@@ -1,7 +1,7 @@
 //! Upstream: guzzlehttp/guzzle tests/Cookie/SetCookieTest.php
 
-use guzzle::cookie::SetCookie;
-use php_value::{Key, PhpArray, Value, clock, dateparse};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, clock, dateparse};
+use php2rs_guzzle_guzzle::cookie::SetCookie;
 use rstest::rstest;
 
 use super::{attributes, set_cookie};
@@ -55,6 +55,13 @@ fn assert_expires_in(seconds: i64, create: impl Fn() -> SetCookie) {
     let expires = create().get_expires().unwrap();
     let after = clock::time();
     assert!((before + seconds..=after + seconds).contains(&expires));
+}
+
+#[test]
+fn test_converts_date_time_max_age_to_unix_timestamp() {
+    let cookie = SetCookie::new(&arr([("Expires", Value::from("November 20, 1984"))])).unwrap();
+    // UTC, the time zone of the tests.
+    assert_eq!(cookie.get_expires(), Some(469_756_800));
 }
 
 #[test]

@@ -4,22 +4,24 @@
 
 use std::sync::{Arc, Mutex};
 
-use guzzle::exception;
-use guzzle::handler::CurlHandler;
-use guzzle::handler::curl_factory::{self, CurlFactory, CurlFactoryInterface, FactoryObject};
-use guzzle::handler::curl_functions::{Capture, capture};
-use guzzle::handler::easy_handle::{EasyHandle, EasyRef};
-use guzzle::php::{as_response, callable, to_thrown};
-use guzzle::transfer_stats::{TransferStats, as_transfer_stats};
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::no_seek_stream::NoSeekStream;
 use guzzle_psr7::{Request, Response};
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURLE_COULDNT_CONNECT, CURLE_PARTIAL_FILE, CURLOPT_PREREQFUNCTION, CURLOPT_USERPWD,
 };
-use php_curl::curl_init;
-use php_value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::curl::curl_init;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_guzzle_guzzle::exception;
+use php2rs_guzzle_guzzle::handler::CurlHandler;
+use php2rs_guzzle_guzzle::handler::curl_factory::{
+    self, CurlFactory, CurlFactoryInterface, FactoryObject,
+};
+use php2rs_guzzle_guzzle::handler::curl_functions::{Capture, capture};
+use php2rs_guzzle_guzzle::handler::easy_handle::{EasyHandle, EasyRef};
+use php2rs_guzzle_guzzle::php::{as_response, callable, to_thrown};
+use php2rs_guzzle_guzzle::transfer_stats::{TransferStats, as_transfer_stats};
 use psr_http_message::{
     MessageInterface as _, RequestInterface as _, ResponseInterface as _, Stream, Whence,
 };
@@ -91,7 +93,7 @@ fn test_on_trailers_receives_rewound_response_body() {
     let callback = calls.closure(|arguments| {
         let body = as_response(&arguments[1]).unwrap().get_body();
         assert_eq!(body.tell().unwrap(), 0);
-        assert_eq!(body.to_php_string(), PhpString::from("abc 123"));
+        assert_eq!(body.to_php_string().unwrap(), PhpString::from("abc 123"));
         Ok(Value::Null)
     });
     let options = arr([("on_trailers", callback)]);

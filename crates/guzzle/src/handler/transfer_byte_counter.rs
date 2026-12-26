@@ -4,7 +4,7 @@
 //! Upstream: guzzlehttp/guzzle src/Handler/TransferByteCounter.php
 
 use guzzle_psr7::exception;
-use php_value::{PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpString, Thrown, Value};
 
 const PROGRESS_OVERFLOW: &str =
     "Progress byte count exceeds the maximum integer size supported on this platform";

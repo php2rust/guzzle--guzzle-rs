@@ -8,8 +8,10 @@
 
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::utils::{ascii_to_lower, caseless_equals};
-use php_date::DateTimeImmutable;
-use php_value::{Key, PhpArray, PhpString, Value, clock, dateparse, datetime, numeric};
+use php2rs_compatibility_tools::date::DateTimeImmutable;
+use php2rs_compatibility_tools::value::{
+    Key, PhpArray, PhpString, Value, clock, dateparse, datetime, numeric,
+};
 
 use crate::handler::header_processor::trim;
 use crate::host_identity;

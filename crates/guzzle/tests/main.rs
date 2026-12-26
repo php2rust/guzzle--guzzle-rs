@@ -9,9 +9,11 @@
 )]
 
 mod body_streams;
+mod factories;
 mod foreign_uri;
 mod server;
 mod support;
+mod tls_server;
 
 mod auth;
 mod auth_middleware_test;

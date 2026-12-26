@@ -4,16 +4,16 @@
 
 use std::sync::Arc;
 
-use guzzle::handler::CurlMultiHandler;
-use guzzle::handler::curl_factory::{CurlFactory, FactoryObject};
-use guzzle::handler::curl_functions::captured;
-use guzzle::handler::curl_version::set_version_info;
-use guzzle::transport_sharing;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_LOCK_DATA_DNS, CURL_LOCK_DATA_SSL_SESSION, CURLMOPT_MAX_HOST_CONNECTIONS, CURLOPT_SHARE,
     CURLSHOPT_SHARE,
 };
-use php_value::{PhpArray, PhpObject as _, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject as _, Value};
+use php2rs_guzzle_guzzle::handler::CurlMultiHandler;
+use php2rs_guzzle_guzzle::handler::curl_factory::{CurlFactory, FactoryObject};
+use php2rs_guzzle_guzzle::handler::curl_functions::captured;
+use php2rs_guzzle_guzzle::handler::curl_version::set_version_info;
+use php2rs_guzzle_guzzle::transport_sharing;
 use rstest::rstest;
 
 use super::{assert_rejected, curl, curl_multi, curl_version, handler, send_plain, server, url};

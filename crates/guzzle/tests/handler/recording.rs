@@ -4,12 +4,12 @@
 
 use std::sync::{Arc, Mutex};
 
-use guzzle::handler::curl_factory::{CurlFactory, CurlFactoryInterface};
-use guzzle::handler::easy_handle::EasyRef;
-use guzzle::php::callable;
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::Request;
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::curl_factory::{CurlFactory, CurlFactoryInterface};
+use php2rs_guzzle_guzzle::handler::easy_handle::EasyRef;
+use php2rs_guzzle_guzzle::php::callable;
 
 /// What happened, in order.
 #[derive(Clone, Default)]

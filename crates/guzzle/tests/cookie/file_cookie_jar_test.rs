@@ -1,15 +1,23 @@
 //! Upstream: guzzlehttp/guzzle tests/Cookie/FileCookieJarTest.php
 
-use guzzle::cookie::cookie_jar::snapshot;
-use guzzle::cookie::{CookieJarInterface, FileCookieJar};
+use std::sync::Arc;
+
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::diagnostic_value;
-use php_value::{PhpString, Value};
+use php2rs_compatibility_tools::value::serialize::Classes;
+use php2rs_compatibility_tools::value::{PhpString, Thrown, Value};
+use php2rs_guzzle_guzzle::cookie::cookie_jar::snapshot;
+use php2rs_guzzle_guzzle::cookie::{CookieJarInterface, FileCookieJar};
+use php2rs_guzzle_guzzle::non_serializable_trait::allow_classes;
 use psr_http_message::MessageInterface;
 use rstest::{fixture, rstest};
 
 use super::{INVALID_JSON, in_seconds, store};
-use crate::support::{TempFile, expect_thrown, get, previous_class, thrown_message};
+use crate::support::{
+    TempFile, assert_never_unserialized, assert_subclass_never_unserialized,
+    assert_unserialize_throws, expect_thrown, get, previous_class, serialized_object,
+    thrown_message,
+};
 
 impl TempFile {
     /// `new FileCookieJar($this->file, $storeSessionCookies)`.
@@ -236,4 +244,42 @@ fn test_encodes_php_tags_when_saving_cookie_file(file: TempFile) {
     let reloaded = file.open(false).unwrap();
     let cookie = snapshot(&reloaded.jar().get_cookie_by_name(b"foo").unwrap());
     assert_eq!(cookie.get_value().unwrap().as_bytes(), payload.as_bytes());
+}
+
+/// A class whose `__unserialize()` and `__toString()` are watched.
+const STRINGABLE: &str = "GuzzleHttp\\Tests\\Cookie\\FileCookieJarTestStringable";
+
+/// PHP builds the properties of an object before the object, so
+/// `__unserialize()` of the property throws first, and no jar is made.
+#[rstest]
+fn test_does_not_save_unserialized_jar_on_destruct(file: TempFile) {
+    let mut classes = Classes::new();
+    allow_classes(&mut classes);
+    let blocked = format!("{STRINGABLE} blocked unserialization");
+    let message = blocked.clone();
+    classes.allow_with_try(
+        STRINGABLE,
+        Arc::new(move |_| Err(Thrown::new("LogicException", message.clone(), 0))),
+    );
+    let property = format!("\0{}\0filename", FileCookieJar::CLASS);
+    let data = serialized_object(
+        FileCookieJar::CLASS,
+        &[(&property, serialized_object(STRINGABLE, &[]))],
+    );
+
+    assert_unserialize_throws(&classes, &data, &blocked);
+
+    assert_eq!(file.read(), "");
+}
+
+#[test]
+fn test_rejects_native_php_unserialization() {
+    assert_never_unserialized(FileCookieJar::CLASS);
+}
+
+#[test]
+fn test_rejects_native_php_unserialization_with_runtime_class_name() {
+    assert_subclass_never_unserialized(
+        "GuzzleHttp\\Tests\\Cookie\\FileCookieJarSerializationTestDouble",
+    );
 }

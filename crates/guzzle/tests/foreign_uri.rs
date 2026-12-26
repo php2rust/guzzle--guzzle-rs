@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpString, Thrown};
+use php2rs_compatibility_tools::value::{PhpString, Thrown};
 use psr_http_message::{Uri as PsrUri, UriInterface};
 
 /// A `UriInterface` that is no `GuzzleHttp\Psr7\Uri`: what upstream
@@ -15,6 +15,7 @@ pub struct ForeignUri {
     pub scheme: PhpString,
     pub host: PhpString,
     pub port: Option<i64>,
+    pub path: PhpString,
 }
 
 impl UriInterface for ForeignUri {
@@ -39,7 +40,7 @@ impl UriInterface for ForeignUri {
     }
 
     fn get_path(&self) -> PhpString {
-        PhpString::default()
+        self.path.clone()
     }
 
     fn get_query(&self) -> PhpString {
@@ -54,8 +55,8 @@ impl UriInterface for ForeignUri {
         Ok(Arc::new(self.clone()))
     }
 
-    fn with_user_info(&self, _: &[u8], _: Option<&[u8]>) -> PsrUri {
-        Arc::new(self.clone())
+    fn with_user_info(&self, _: &[u8], _: Option<&[u8]>) -> Result<PsrUri, Thrown> {
+        Ok(Arc::new(self.clone()))
     }
 
     fn with_host(&self, _: &[u8]) -> Result<PsrUri, Thrown> {

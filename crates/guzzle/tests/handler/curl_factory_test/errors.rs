@@ -2,18 +2,21 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlFactoryTest.php
 
-use guzzle::handler::curl_factory::CurlFactoryInterface as _;
-use guzzle::handler::curl_factory::internals::{ErrorContext, is_connect_timeout_error, rejection};
-use guzzle::handler::easy_handle::EasyRef;
-use guzzle::transfer_stats::as_transfer_stats;
-use guzzle::{exception, php};
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::{Request, Response};
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl as php_curl;
+use php2rs_compatibility_tools::curl::constants::{
     CURLE_ABORTED_BY_CALLBACK, CURLE_GOT_NOTHING, CURLE_OPERATION_TIMEOUTED, CURLE_RECV_ERROR,
     CURLE_WRITE_ERROR, CURLOPT_HEADERFUNCTION, CURLOPT_WRITEFUNCTION,
 };
-use php_value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_guzzle_guzzle::handler::curl_factory::CurlFactoryInterface as _;
+use php2rs_guzzle_guzzle::handler::curl_factory::internals::{
+    ErrorContext, is_connect_timeout_error, rejection,
+};
+use php2rs_guzzle_guzzle::handler::easy_handle::EasyRef;
+use php2rs_guzzle_guzzle::transfer_stats::as_transfer_stats;
+use php2rs_guzzle_guzzle::{exception, php};
 use psr_http_message::{MessageInterface as _, ResponseInterface as _};
 use rstest::rstest;
 

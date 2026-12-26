@@ -7,8 +7,8 @@ use std::sync::{Arc, Mutex};
 
 use guzzle_psr7::exception;
 use guzzle_psr7::stream_decorator_trait::StreamDecoratorTrait;
-use php_value::stream::Resource;
-use php_value::{PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::stream::Resource;
+use php2rs_compatibility_tools::value::{PhpString, Thrown, Value};
 use psr_http_message::{Stream as PsrStream, StreamInterface, Whence};
 
 use super::header_processor::content_length_to_int;
@@ -56,6 +56,7 @@ impl StreamInterface for EncodedBodyStream {
         to_php_string,
         close,
         detach,
+        detach_clone,
         get_size,
         tell,
         is_writable,

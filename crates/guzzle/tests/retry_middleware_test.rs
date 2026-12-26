@@ -3,11 +3,11 @@
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
-use guzzle::exception::{INVALID_ARGUMENT_EXCEPTION, instance_of};
-use guzzle::php::{self, as_request, as_response, callable};
-use guzzle::{Client, middleware};
 use guzzle_promises::create::promise_for;
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_guzzle_guzzle::exception::{INVALID_ARGUMENT_EXCEPTION, instance_of};
+use php2rs_guzzle_guzzle::php::{self, as_request, as_response, callable};
+use php2rs_guzzle_guzzle::{Client, middleware};
 
 use crate::support::{Calls, arr, expect_thrown, get, mock, req, res, send, status, throwable};
 

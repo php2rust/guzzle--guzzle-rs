@@ -2,23 +2,24 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlMultiHandlerTest.php
 
-use guzzle::handler::curl_factory::CurlFactoryInterface as _;
-use guzzle::handler::curl_multi_handler::Phase;
 use guzzle_promises::utils::queue;
 use guzzle_promises::{PromiseRef, callback};
 use guzzle_psr7::utils::try_fopen;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURLOPT_PREREQFUNCTION, CURLOPT_PROGRESSFUNCTION, CURLOPT_XFERINFOFUNCTION,
 };
-use php_value::stream::{Resource, fwrite};
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::stream::{Resource, fwrite};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::CurlMultiHandler;
+use php2rs_guzzle_guzzle::handler::curl_factory::CurlFactoryInterface as _;
+use php2rs_guzzle_guzzle::handler::curl_multi_handler::Phase;
 
 use super::{
     CLOSED, HANDLER_CLOSED, Slot, URL, USE_AFTER_CLOSE, are_set, assert_closed, assert_no_requests,
     assert_unusable, default_handler, has_multi_handle, is_pending, is_rejected, large_server,
     on_download, selecting, send, send_delayed, send_plain, tick_until, url, with_callbacks,
 };
-use crate::support::{arr, expect_thrown, get};
+use crate::support::{arr, assert_never_unserialized, expect_thrown, get};
 
 const CLOSED_EXCEPTION: &str = "BadMethodCallException";
 
@@ -240,4 +241,9 @@ fn test_close_chained_from_premature_removal_disposes_remaining_transfer() {
     assert_eq!(handler.state().phase, Phase::Closed);
     assert!(!has_multi_handle(&handler));
     assert!(is_rejected(&second));
+}
+
+#[test]
+fn test_rejects_native_php_unserialization() {
+    assert_never_unserialized(CurlMultiHandler::CLASS);
 }

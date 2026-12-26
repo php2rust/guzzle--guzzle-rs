@@ -4,11 +4,11 @@
 
 use std::sync::{Arc, Mutex};
 
-use guzzle::handler::curl_factory::{CurlFactoryInterface, FactoryObject};
-use guzzle::handler::easy_handle::EasyRef;
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::Request;
-use php_value::{PhpArray, PhpString};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString};
+use php2rs_guzzle_guzzle::handler::curl_factory::{CurlFactoryInterface, FactoryObject};
+use php2rs_guzzle_guzzle::handler::easy_handle::EasyRef;
 use psr_http_message::{MessageInterface as _, RequestInterface as _};
 use rstest::rstest;
 
@@ -120,7 +120,7 @@ fn test_rejects_a_foreign_uri_host_with_an_authority_delimiter_without_connectin
         port: Some(server.port().into()),
         ..ForeignUri::default()
     };
-    let request = get(&url(&server)).with_uri(Arc::new(uri), true);
+    let request = get(&url(&server)).with_uri(Arc::new(uri), true).unwrap();
     assert_not_transferred(&server, &request, "must be a valid RFC 3986 host");
 }
 

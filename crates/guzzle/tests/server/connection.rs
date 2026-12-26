@@ -7,8 +7,8 @@ use std::net::{Shutdown, TcpStream};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use php_value::clock::time;
-use php_value::datetime::gmdate;
+use php2rs_compatibility_tools::value::clock::time;
+use php2rs_compatibility_tools::value::datetime::gmdate;
 
 use super::digest::SecureArea;
 use super::message::Head;

@@ -12,10 +12,11 @@ use std::sync::{Arc, Mutex};
 use guzzle_promises::Exception;
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::{Request, Response};
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
 
 use super::cookie_jar::{CookieJar, CookieJarInterface, CookieRef, cookie_ref, jar_instance_of};
 use super::file_cookie_jar::{decode_cookies, encode_cookies};
+use crate::non_serializable_trait::serialize_exception;
 use crate::php;
 
 /// `$_SESSION`: the session array the jar reads and writes.
@@ -137,6 +138,10 @@ impl PhpObject for SessionCookieJar {
 
     fn properties(&self) -> PhpArray {
         PhpArray::new()
+    }
+
+    fn serialize_exception(&self) -> Option<Thrown> {
+        Some(serialize_exception(self.class()))
     }
 
     fn instance_of(&self, class: &str) -> bool {

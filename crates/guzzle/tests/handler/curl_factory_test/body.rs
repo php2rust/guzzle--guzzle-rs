@@ -2,20 +2,20 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlFactoryTest.php
 
-use guzzle::handler::curl_factory::CurlFactoryInterface as _;
-use guzzle::php;
 use guzzle_promises::PromiseRef;
 use guzzle_promises::create::promise_for;
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::Request;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::utils::{StreamSource, caseless_contains, stream_for};
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_VERSION_SSL, CURLE_OPERATION_TIMEOUTED, CURLE_TOO_MANY_REDIRECTS,
     CURLOPT_CONNECTTIMEOUT_MS, CURLOPT_HTTPHEADER, CURLOPT_INFILESIZE, CURLOPT_NOSIGNAL,
     CURLOPT_POSTFIELDS, CURLOPT_READFUNCTION, CURLOPT_TIMEOUT_MS, CURLOPT_UPLOAD,
 };
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::curl_factory::CurlFactoryInterface as _;
+use php2rs_guzzle_guzzle::php;
 use psr_http_message::Stream;
 use rstest::rstest;
 

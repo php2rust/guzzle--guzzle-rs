@@ -3,11 +3,11 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlMultiHandlerTest.php
 
 use guzzle_promises::PromiseRef;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURLOPT_PREREQFUNCTION, CURLOPT_PROGRESSFUNCTION, CURLOPT_READFUNCTION,
     CURLOPT_XFERINFOFUNCTION,
 };
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 use super::{
     Slot, URL, are_set, assert_ok, call, default_handler, is_fulfilled, is_rejected,

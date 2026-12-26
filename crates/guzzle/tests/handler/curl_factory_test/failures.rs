@@ -5,23 +5,26 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use guzzle::exception;
-use guzzle::handler::curl_factory::CurlFactoryInterface as _;
-use guzzle::handler::easy_handle::{EasyRef, Failures};
-use guzzle::php::to_thrown;
-use guzzle::transfer_stats::as_transfer_stats;
 use guzzle_psr7::exception::TIMEOUT_EXCEPTION;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::{Request, Response};
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURLE_ABORTED_BY_CALLBACK, CURLE_WRITE_ERROR, CURLOPT_POSTFIELDS, CURLOPT_XFERINFOFUNCTION,
 };
-use php_value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_guzzle_guzzle::exception;
+use php2rs_guzzle_guzzle::handler::curl_factory::CurlFactoryInterface as _;
+use php2rs_guzzle_guzzle::handler::easy_handle::{EasyRef, Failures};
+use php2rs_guzzle_guzzle::php::to_thrown;
+use php2rs_guzzle_guzzle::transfer_stats::as_transfer_stats;
 use psr_http_message::Stream;
+use rstest::rstest;
 
 use super::progress::call_progress;
 use super::retry::{ABORT, easy_of, put, read, stream, unsized_stream};
-use super::{REQUEST_EXCEPTION, URL, curl, factory, finish, no_retry};
+use super::{
+    REQUEST_EXCEPTION, Transfer, URL, curl, factory, finish, no_retry, with_curl, with_curl_multi,
+};
 use crate::support::{
     Calls, arr, expect_thrown, get, response_with_body, same_object, same_request, same_response,
     throwable, thrown_message, transfer_exception,
@@ -324,9 +327,9 @@ fn as_string() -> PhpArray {
 /// Counts the calls of a method that throws.
 fn throwing<T>(
     calls: &Arc<AtomicUsize>,
-    thrown: &Thrown,
+    thrown: &Value,
 ) -> impl Fn() -> Result<T, Thrown> + Send + Sync + 'static {
-    let (calls, thrown) = (Arc::clone(calls), thrown.clone());
+    let (calls, thrown) = (Arc::clone(calls), to_thrown(thrown));
     move || {
         calls.fetch_add(1, Ordering::Relaxed);
         Err(thrown.clone())
@@ -336,27 +339,30 @@ fn throwing<T>(
 /// `create()` throws the exception of the body in a `RequestException`.
 #[track_caller]
 fn assert_create_rejects(
-    methods: impl FnOnce(&Arc<AtomicUsize>, &Thrown) -> FnMethods,
+    methods: impl FnOnce(&Arc<AtomicUsize>, &Value) -> FnMethods,
     options: &PhpArray,
-    previous: &Thrown,
+    previous: &Value,
     message: &str,
 ) {
     let calls = Arc::new(AtomicUsize::new(0));
     let body = payload_stream(methods(&calls, previous));
     let request = put(&[], body);
     let thrown = expect_thrown(factory(3).create(&request, options), REQUEST_EXCEPTION, "");
-    assert_eq!(thrown_message(&thrown), message);
-    assert!(exception::instance_of(&thrown, PSR_REQUEST));
-    for other in [RESPONSE_EXCEPTION, PSR_NETWORK] {
-        assert!(!exception::instance_of(&thrown, other), "{other}");
-    }
-    let exception = transfer_exception(&thrown);
-    assert!(same_request(&request, exception.get_request()));
-    assert_eq!(
-        exception.get_previous().map(to_thrown).as_ref(),
-        Some(previous)
-    );
+    assert_body_failed(&thrown, &request, previous, message);
     assert_eq!(calls.load(Ordering::Relaxed), 1);
+}
+
+/// The `RequestException` for a body that throws `previous`.
+#[track_caller]
+fn assert_body_failed(thrown: &Value, request: &Request, previous: &Value, message: &str) {
+    assert_eq!(thrown_message(thrown), message);
+    assert!(exception::instance_of(thrown, PSR_REQUEST));
+    for other in [RESPONSE_EXCEPTION, PSR_NETWORK] {
+        assert!(!exception::instance_of(thrown, other), "{other}");
+    }
+    let exception = transfer_exception(thrown);
+    assert!(same_request(request, exception.get_request()));
+    assert!(same_object(previous, exception.get_previous()));
 }
 
 /// `FnStream::decorate(Utils::streamFor('payload'), $methods)`.
@@ -365,7 +371,7 @@ fn payload_stream(methods: FnMethods) -> Stream {
 }
 
 /// A body without a size whose `rewind()` throws.
-fn throwing_rewind(calls: &Arc<AtomicUsize>, thrown: &Thrown) -> FnMethods {
+fn throwing_rewind(calls: &Arc<AtomicUsize>, thrown: &Value) -> FnMethods {
     let methods = FnMethods::new().get_size(|| Ok(None));
     methods.rewind(throwing(calls, thrown))
 }
@@ -384,20 +390,20 @@ fn test_body_as_string_honors_explicit_content_length_boundary() {
 /// `create()` throws the `\Error` of the body itself.
 #[track_caller]
 fn assert_error_propagates(
-    methods: impl FnOnce(&Arc<AtomicUsize>, &Thrown) -> FnMethods,
+    methods: impl FnOnce(&Arc<AtomicUsize>, &Value) -> FnMethods,
     options: &PhpArray,
     message: &str,
 ) {
-    let error = failure("Error", message);
+    let error = throwable("Error", message);
     let body = payload_stream(methods(&Arc::default(), &error));
     let result = factory(3).create(&put(&[], body), options);
     let thrown = expect_thrown(result, "Error", message);
-    assert_eq!(to_thrown(&thrown), error);
+    assert!(same_object(&error, Some(&thrown)));
 }
 
 #[test]
 fn test_streaming_request_body_rewind_failure_rejects_as_request_exception() {
-    let previous = failure("Exception", "boom while rewinding");
+    let previous = throwable("Exception", "boom while rewinding");
     let message = "boom while rewinding";
     assert_create_rejects(throwing_rewind, &PhpArray::new(), &previous, message);
 }
@@ -409,14 +415,76 @@ fn test_streaming_request_body_rewind_error_propagates() {
 
 #[test]
 fn test_streaming_request_body_rewind_timeout_rejects_as_request_exception() {
-    let previous = failure(TIMEOUT_EXCEPTION, "Unable to rewind stream: timed out");
+    let previous = throwable(TIMEOUT_EXCEPTION, "Unable to rewind stream: timed out");
     let message = "Timed out while rewinding the request body";
     assert_create_rejects(throwing_rewind, &PhpArray::new(), &previous, message);
 }
 
 #[test]
 fn test_streaming_request_body_rewind_failure_uses_fallback_message_when_message_empty() {
-    let previous = failure("RuntimeException", "");
+    let previous = throwable("RuntimeException", "");
     let message = "Failed to rewind the request body";
     assert_create_rejects(throwing_rewind, &PhpArray::new(), &previous, message);
+}
+
+/// A body without a size whose `__toString()` throws.
+fn throwing_to_string(calls: &Arc<AtomicUsize>, thrown: &Value) -> FnMethods {
+    let methods = FnMethods::new().get_size(|| Ok(None));
+    methods.to_string(throwing(calls, thrown))
+}
+
+#[test]
+fn test_body_as_string_request_body_read_error_propagates() {
+    assert_error_propagates(throwing_to_string, &as_string(), "boom while reading");
+}
+
+#[test]
+fn test_body_as_string_request_body_read_failure_rejects_as_request_exception() {
+    let previous = throwable("Exception", "boom while reading");
+    let message = "boom while reading";
+    assert_create_rejects(throwing_to_string, &as_string(), &previous, message);
+}
+
+#[test]
+fn test_body_as_string_request_body_read_failure_uses_fallback_message_when_message_empty() {
+    let previous = throwable("RuntimeException", "");
+    let message = "Failed to read the request body";
+    assert_create_rejects(throwing_to_string, &as_string(), &previous, message);
+}
+
+#[rstest]
+#[case::curl(with_curl)]
+#[case::curl_multi(with_curl_multi)]
+fn test_body_as_string_request_body_read_psr7_timeout_rejects_as_request_exception_through_curl_handlers(
+    #[case] transfer: Transfer,
+) {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let previous = throwable(TIMEOUT_EXCEPTION, READ_TIMEOUT);
+    let request = put(&[], payload_stream(throwing_to_string(&calls, &previous)));
+    let thrown = expect_thrown(transfer(&request, &as_string()), REQUEST_EXCEPTION, "");
+    let message = "Timed out while reading the request body";
+    assert_body_failed(&thrown, &request, &previous, message);
+    assert_eq!(calls.load(Ordering::Relaxed), 1);
+}
+
+/// A body whose `getSize()` throws.
+fn throwing_get_size(calls: &Arc<AtomicUsize>, thrown: &Value) -> FnMethods {
+    FnMethods::new().get_size(throwing(calls, thrown))
+}
+
+#[test]
+fn test_request_body_get_size_failure_uses_fallback_message_when_message_empty() {
+    let previous = throwable("RuntimeException", "");
+    let message = "Failed to determine the request body size";
+    assert_create_rejects(throwing_get_size, &PhpArray::new(), &previous, message);
+}
+
+#[test]
+fn test_request_body_get_size_timeout_rejects_as_request_exception() {
+    let previous = throwable(
+        TIMEOUT_EXCEPTION,
+        "Unable to determine stream size: timed out",
+    );
+    let message = "Timed out while determining the request body size";
+    assert_create_rejects(throwing_get_size, &PhpArray::new(), &previous, message);
 }

@@ -4,21 +4,21 @@
 //! Upstream: guzzlehttp/guzzle src/Idn.php
 
 use guzzle_promises::exception::Throws;
-use guzzle_psr7::{HttpFactory, idna, rfc3986};
-pub use php_intl::idn::{IDNA_DEFAULT, IDNA_NONTRANSITIONAL_TO_ASCII};
-use php_intl::idn::{
+use guzzle_psr7::{idna, rfc3986};
+pub use php2rs_compatibility_tools::intl::idn::{IDNA_DEFAULT, IDNA_NONTRANSITIONAL_TO_ASCII};
+use php2rs_compatibility_tools::intl::idn::{
     IDNA_ERROR_BIDI, IDNA_ERROR_CONTEXTJ, IDNA_ERROR_DISALLOWED, IDNA_ERROR_DOMAIN_NAME_TOO_LONG,
     IDNA_ERROR_EMPTY_LABEL, IDNA_ERROR_HYPHEN_3_4, IDNA_ERROR_INVALID_ACE_LABEL,
     IDNA_ERROR_LABEL_HAS_DOT, IDNA_ERROR_LABEL_TOO_LONG, IDNA_ERROR_LEADING_COMBINING_MARK,
     IDNA_ERROR_LEADING_HYPHEN, IDNA_ERROR_PUNYCODE, IDNA_ERROR_TRAILING_HYPHEN,
     INTL_IDNA_VARIANT_UTS46, idn_to_ascii,
 };
-use php_value::Value;
-use php_value::string::truthy;
-use psr_http_factory::UriFactoryInterface;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::string::truthy;
 use psr_http_message::Uri as PsrUri;
 
 use crate::exception::invalid_argument;
+use crate::factory::UriFactory;
 use crate::php::from_thrown;
 
 /// The `IDNA_ERROR_*` constants, in the order of `get_defined_constants()`.
@@ -59,17 +59,18 @@ pub fn normalize_conversion_option(value: &Value) -> Throws<Option<i64>> {
     }
 }
 
-/// `Idn::createUri(new HttpFactory(), $uri, $options)`: a URI whose raw
-/// internationalized host is converted to ASCII. A host that
-/// `GuzzleHttp\Psr7\Idna` refuses stays as it is.
-pub fn create_uri(uri: &[u8], options: Option<i64>) -> Throws<PsrUri> {
+/// `Idn::createUri($uriFactory, $uri, $options)`: a URI whose raw
+/// internationalized host is converted to ASCII when Guzzle's factory
+/// makes it. A host that `GuzzleHttp\Psr7\Idna` refuses stays as it is.
+pub fn create_uri(factory: &UriFactory, uri: &[u8], options: Option<i64>) -> Throws<PsrUri> {
     if let Some(options) = options
+        && factory.is_http_factory()
         && !has_percent_encoded_host(uri)
         && let Ok(uri) = idna::uri_for(uri, Some(options))
     {
         return Ok(uri);
     }
-    HttpFactory::new().create_uri(uri).map_err(from_thrown)
+    factory.create_uri(uri)
 }
 
 /// `preg_match('~\A(?:[^:/?#]+:)?(?://)?(?:[^/?#]*@)?+[^/?#]*%[89A-Fa-f][0-9A-Fa-f]~', $uri)`:

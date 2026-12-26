@@ -18,13 +18,15 @@ mod wait;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use guzzle::handler::curl_functions::{Capture, capture, captured};
-use guzzle::handler::curl_version::{VersionInfo, set_version_info};
-use guzzle::handler::{CurlMultiHandler, clock};
-use guzzle::php::callable;
 use guzzle_promises::{PromiseRef, State};
-use php_curl::constants::{CURL_PREREQFUNC_OK, CURL_VERSION_SSL, CURLOPT_PREREQFUNCTION};
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::curl::constants::{
+    CURL_PREREQFUNC_OK, CURL_VERSION_SSL, CURLOPT_PREREQFUNCTION,
+};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::curl_functions::{Capture, capture, captured};
+use php2rs_guzzle_guzzle::handler::curl_version::{VersionInfo, set_version_info};
+use php2rs_guzzle_guzzle::handler::{CurlMultiHandler, clock};
+use php2rs_guzzle_guzzle::php::callable;
 use psr_http_message::RequestInterface as _;
 
 use crate::server::{Part, Queued, Server};

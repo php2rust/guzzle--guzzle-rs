@@ -10,11 +10,12 @@ use std::cell::RefCell;
 
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::Request;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl as php_curl;
+use php2rs_compatibility_tools::curl::constants::{
     CURL_VERSION_HTTP2, CURL_VERSION_HTTP3, CURL_VERSION_HTTPS_PROXY, CURL_VERSION_SSL,
 };
-use php_value::version::version_compare;
-use php_value::{Key, Value};
+use php2rs_compatibility_tools::value::version::version_compare;
+use php2rs_compatibility_tools::value::{Key, Value};
 
 use crate::exception::{NetworkClass, TransferException, invalid_argument};
 use crate::php::as_int;

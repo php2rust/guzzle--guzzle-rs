@@ -11,9 +11,10 @@ use std::cell::RefCell;
 use std::mem::ManuallyDrop;
 
 use guzzle_promises::exception::Throws;
-use php_curl::constants::CURLOPT_CUSTOMREQUEST;
-use php_curl::{CurlHandle, CurlMultiHandle, CurlShareHandle};
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::curl as php_curl;
+use php2rs_compatibility_tools::curl::constants::CURLOPT_CUSTOMREQUEST;
+use php2rs_compatibility_tools::curl::{CurlHandle, CurlMultiHandle, CurlShareHandle};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use crate::php::{error, from_thrown};
 

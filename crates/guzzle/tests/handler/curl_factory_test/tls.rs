@@ -5,14 +5,8 @@
 use std::fs;
 use std::path::PathBuf;
 
-use guzzle::handler::curl_factory::CurlFactoryInterface as _;
-use guzzle::handler::curl_version::{VersionInfo, set_version_info};
-use guzzle::handler::tls_version::{
-    STREAM_CRYPTO_METHOD_TLSV1_0_CLIENT as TLS_1_0, STREAM_CRYPTO_METHOD_TLSV1_1_CLIENT as TLS_1_1,
-    STREAM_CRYPTO_METHOD_TLSV1_2_CLIENT as TLS_1_2, STREAM_CRYPTO_METHOD_TLSV1_3_CLIENT as TLS_1_3,
-};
 use guzzle_psr7::Request;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_SSLVERSION_DEFAULT, CURL_SSLVERSION_MAX_TLSv1_0, CURL_SSLVERSION_MAX_TLSv1_1,
     CURL_SSLVERSION_MAX_TLSv1_2, CURL_SSLVERSION_MAX_TLSv1_3, CURL_SSLVERSION_TLSv1_0,
     CURL_SSLVERSION_TLSv1_1, CURL_SSLVERSION_TLSv1_2, CURL_SSLVERSION_TLSv1_3, CURL_VERSION_HTTP3,
@@ -20,7 +14,13 @@ use php_curl::constants::{
     CURLOPT_SSLCERTPASSWD, CURLOPT_SSLCERTTYPE, CURLOPT_SSLKEY, CURLOPT_SSLKEYPASSWD,
     CURLOPT_SSLKEYTYPE, CURLOPT_SSLVERSION, CURLSSLOPT_ALLOW_BEAST,
 };
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::curl_factory::CurlFactoryInterface as _;
+use php2rs_guzzle_guzzle::handler::curl_version::{VersionInfo, set_version_info};
+use php2rs_guzzle_guzzle::handler::tls_version::{
+    STREAM_CRYPTO_METHOD_TLSV1_0_CLIENT as TLS_1_0, STREAM_CRYPTO_METHOD_TLSV1_1_CLIENT as TLS_1_1,
+    STREAM_CRYPTO_METHOD_TLSV1_2_CLIENT as TLS_1_2, STREAM_CRYPTO_METHOD_TLSV1_3_CLIENT as TLS_1_3,
+};
 use rstest::rstest;
 
 use super::create::assert_text;

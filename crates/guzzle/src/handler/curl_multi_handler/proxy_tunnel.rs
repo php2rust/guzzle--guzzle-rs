@@ -3,9 +3,9 @@
 //! Upstream: guzzlehttp/guzzle src/Handler/CurlMultiHandler.php
 
 use guzzle_promises::exception::Throws;
-use php_curl::constants::{CURLOPT_FORBID_REUSE, CURLOPT_FRESH_CONNECT};
-use php_curl::curl_multi_close;
-use php_value::Value;
+use php2rs_compatibility_tools::curl::constants::{CURLOPT_FORBID_REUSE, CURLOPT_FRESH_CONNECT};
+use php2rs_compatibility_tools::curl::curl_multi_close;
+use php2rs_compatibility_tools::value::Value;
 
 use super::super::curl_functions;
 use super::super::easy_handle::EasyRef;

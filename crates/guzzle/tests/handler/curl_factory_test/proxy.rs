@@ -2,20 +2,23 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlFactoryTest.php
 
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_VERSION_HTTPS_PROXY, CURL_VERSION_SSL, CURLOPT_NOPROXY, CURLOPT_PROXY,
     CURLOPT_PROXY_CAINFO, CURLOPT_PROXY_CAPATH, CURLOPT_PROXY_SSL_VERIFYHOST,
     CURLOPT_PROXY_SSL_VERIFYPEER, CURLOPT_PROXYTYPE, CURLOPT_PROXYUSERPWD, CURLOPT_SSL_VERIFYPEER,
     CURLPROXY_HTTPS, CURLPROXY_SOCKS5,
 };
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
 use rstest::rstest;
 
 use super::{
     INVALID_ARGUMENT, REQUEST_EXCEPTION, URL, assert_invalid, assert_refused, create, create_on,
     curl, curl_version, factory, raw, raw_options, try_create,
 };
-use crate::support::{arr, expect_thrown, list, std_class, strings, thrown_message};
+use crate::factories::FnFactory;
+use crate::support::{
+    arr, expect_thrown, list, previous_class, std_class, strings, thrown_message,
+};
 
 /// `CURLOPT_PROXY` and `CURLOPT_NOPROXY` have these strings.
 #[track_caller]
@@ -437,4 +440,22 @@ fn test_rejects_proxy_tls_for_http_requests_on_affected_curl_version(#[case] ver
         "Invalid proxy_tls request option: libcurl 8.5.0 or newer is required for HTTP requests \
          sent through an HTTPS proxy",
     );
+}
+
+#[test]
+fn test_throwing_stringable_proxy_credential_is_wrapped_like_option_application() {
+    let credential = FnFactory::value("Stringable", |_| {
+        Err(Thrown::new("RuntimeException", "credential unavailable", 0))
+    });
+    let mut options = raw(CURLOPT_PROXYUSERPWD, credential);
+    options.insert("proxy", Value::from("http://proxy.example.com:8080"));
+
+    let result = create_on(&factory(3), "8.19.0", "https://example.com", &options);
+    let e = expect_thrown(
+        result,
+        INVALID_ARGUMENT,
+        "Unable to set cURL option CURLOPT_PROXYUSERPWD",
+    );
+    assert!(thrown_message(&e).contains("credential unavailable"));
+    assert_eq!(previous_class(&e).as_deref(), Some("RuntimeException"));
 }

@@ -19,7 +19,7 @@ mod sink;
 pub mod internals {
     use guzzle_promises::exception::Throws;
     use guzzle_psr7::Request;
-    use php_value::PhpArray;
+    use php2rs_compatibility_tools::value::PhpArray;
 
     pub use super::finish::{
         ErrorContext, is_connect_timeout_error, redact_handler_stats, redact_proxy_user_info,
@@ -31,6 +31,15 @@ pub mod internals {
     pub fn default_conf(request: &Request, options: &PhpArray) -> Throws<PhpArray> {
         super::Conf::new(request, options).map(|conf| conf.options)
     }
+
+    /// `getDefaultConf($easy)` and then `applyHandlerOptions($easy, $conf)`.
+    pub fn handler_conf(request: &Request, options: &PhpArray) -> Throws<PhpArray> {
+        let easy = super::EasyRef::new(super::EasyHandle::new(request.clone()));
+        easy.lock().options = options.clone();
+        let mut conf = super::Conf::new(request, options)?;
+        conf.apply_handler_options(&easy, request, options)?;
+        Ok(conf.options)
+    }
 }
 
 use std::sync::{Arc, Mutex};
@@ -38,15 +47,15 @@ use std::{fmt, mem};
 
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::{Request, diagnostic_value};
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_HTTP_VERSION_2_0, CURLAUTH_NTLM, CURLAUTH_NTLM_WB, CURLOPT_FORBID_REUSE,
     CURLOPT_FRESH_CONNECT, CURLOPT_HEADERFUNCTION, CURLOPT_HTTP_VERSION, CURLOPT_HTTPAUTH,
     CURLOPT_MAXREDIRS, CURLOPT_PIPEWAIT, CURLOPT_PREREQFUNCTION, CURLOPT_PROGRESSFUNCTION,
     CURLOPT_READFUNCTION, CURLOPT_SHARE, CURLOPT_WRITEFUNCTION, CURLOPT_XFERINFOFUNCTION,
 };
-use php_curl::{CurlHandle, CurlShareHandle, curl_init, curl_reset};
-use php_value::numeric::int_cast;
-use php_value::{Key, PhpArray, PhpObject, PhpString, Value};
+use php2rs_compatibility_tools::curl::{CurlHandle, CurlShareHandle, curl_init, curl_reset};
+use php2rs_compatibility_tools::value::numeric::int_cast;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, PhpString, Value};
 use psr_http_message::{MessageInterface as _, RequestInterface as _};
 
 use self::conf::{Conf, is_required, normalize_multiplex, version_of};
@@ -189,6 +198,9 @@ fn is_version(version: &[u8]) -> bool {
 }
 
 impl CurlFactory {
+    /// `GuzzleHttp\Handler\CurlFactory`.
+    pub const CLASS: &'static str = "GuzzleHttp\\Handler\\CurlFactory";
+
     /// `new CurlFactory($maxHandles)`.
     pub const fn new(max_handles: usize) -> Self {
         Self::build(max_handles, None)

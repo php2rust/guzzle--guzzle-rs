@@ -6,11 +6,6 @@ use std::cell::Cell;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 
-use guzzle::handler::curl_factory::{self, CurlFactory, CurlFactoryInterface as _};
-use guzzle::handler::easy_handle::EasyRef;
-use guzzle::handler::{CurlHandler, MockHandler};
-use guzzle::php::{self, as_request, request_value};
-use guzzle::transfer_stats::as_transfer_stats;
 use guzzle_promises::PromiseRef;
 use guzzle_promises::create::promise_for;
 use guzzle_promises::exception::Throws;
@@ -18,13 +13,20 @@ use guzzle_psr7::Request;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::no_seek_stream::NoSeekStream;
 use guzzle_psr7::utils::stream_for;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURLAUTH_ANY, CURLAUTH_DIGEST, CURLE_ABORTED_BY_CALLBACK, CURLE_TOO_MANY_REDIRECTS,
     CURLINFO_REDIRECT_TIME, CURLOPT_FOLLOWLOCATION, CURLOPT_HTTPAUTH, CURLOPT_MAXREDIRS,
     CURLOPT_READFUNCTION, CURLOPT_RETURNTRANSFER, CURLOPT_USERPWD,
 };
-use php_curl::{CurlHandle, curl_exec, curl_getinfo, curl_init, curl_setopt};
-use php_value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::curl::{
+    CurlHandle, curl_exec, curl_getinfo, curl_init, curl_setopt,
+};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_guzzle_guzzle::handler::curl_factory::{self, CurlFactory, CurlFactoryInterface as _};
+use php2rs_guzzle_guzzle::handler::easy_handle::EasyRef;
+use php2rs_guzzle_guzzle::handler::{CurlHandler, MockHandler};
+use php2rs_guzzle_guzzle::php::{self, as_request, request_value};
+use php2rs_guzzle_guzzle::transfer_stats::as_transfer_stats;
 use psr_http_message::{MessageInterface as _, Stream};
 use rstest::rstest;
 

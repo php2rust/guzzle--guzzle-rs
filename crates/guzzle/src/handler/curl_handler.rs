@@ -9,12 +9,14 @@ use std::sync::{Arc, Mutex};
 use guzzle_promises::PromiseRef;
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::{Request, diagnostic_value};
-use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::curl as php_curl;
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, Value};
 
 use super::curl_factory::{CurlFactory, CurlFactoryInterface, FactoryObject, ShareHandle, finish};
 use super::curl_share_handle_state::CurlShareHandleState;
 use super::{clock, host_validator};
 use crate::exception::invalid_argument;
+use crate::non_serializable_trait::serialize_exception;
 use crate::php::{
     self, Invokable, as_request, error, from_thrown, get, isset, to_float, to_thrown,
 };
@@ -219,6 +221,10 @@ impl PhpObject for CurlHandler {
 
     fn properties(&self) -> PhpArray {
         PhpArray::new()
+    }
+
+    fn serialize_exception(&self) -> Option<Thrown> {
+        Some(serialize_exception(self.class()))
     }
 
     fn methods(&self) -> Vec<String> {

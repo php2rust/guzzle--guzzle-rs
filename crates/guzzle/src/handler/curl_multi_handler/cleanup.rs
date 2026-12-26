@@ -6,8 +6,8 @@
 use std::mem;
 
 use guzzle_promises::exception::Throws;
-use php_curl::{CurlHandle, curl_multi_close, curl_multi_remove_handle};
-use php_value::Value;
+use php2rs_compatibility_tools::curl::{CurlHandle, curl_multi_close, curl_multi_remove_handle};
+use php2rs_compatibility_tools::value::Value;
 
 use super::super::curl_factory::{CurlFactory, clear_callbacks};
 use super::super::easy_handle::EasyRef;

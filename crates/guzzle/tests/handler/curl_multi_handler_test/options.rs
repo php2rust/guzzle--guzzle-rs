@@ -2,14 +2,14 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlMultiHandlerTest.php
 
-use guzzle::handler::clock;
-use guzzle::handler::curl_factory::CurlFactoryInterface as _;
 use guzzle_promises::PromiseRef;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURLMOPT_MAX_HOST_CONNECTIONS, CURLMOPT_MAX_TOTAL_CONNECTIONS, CURLMOPT_MAXCONNECTS,
     CURLMOPT_PIPELINING,
 };
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::clock;
+use php2rs_guzzle_guzzle::handler::curl_factory::CurlFactoryInterface as _;
 use rstest::rstest;
 
 use super::{

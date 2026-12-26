@@ -1,0 +1,13 @@
+[package]
+name = "guzzle"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "The old name of php2rs-guzzle-guzzle; use that crate instead"
+
+[dependencies]
+php2rs-guzzle-guzzle = { path = "../crates/guzzle", default-features = false }
+
+[lints]
+workspace = true

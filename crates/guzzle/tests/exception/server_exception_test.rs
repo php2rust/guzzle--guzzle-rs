@@ -2,7 +2,7 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Exception/ServerExceptionTest.php
 
-use guzzle::exception::{
+use php2rs_guzzle_guzzle::exception::{
     BAD_RESPONSE_EXCEPTION, NETWORK_EXCEPTION_INTERFACE, REQUEST_EXCEPTION,
     REQUEST_EXCEPTION_INTERFACE, RESPONSE_EXCEPTION, ResponseClass, TransferException,
 };

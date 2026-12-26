@@ -3,7 +3,7 @@
 //! Upstream: guzzlehttp/guzzle src/Handler/TlsGroups.php
 
 use guzzle_promises::exception::Throws;
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 use super::tls_version::ordinal;
 use crate::exception::invalid_argument;

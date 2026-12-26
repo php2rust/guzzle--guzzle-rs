@@ -2,7 +2,7 @@
 //!
 //! Upstream: guzzlehttp/guzzle src/Handler/Clock.php
 
-use php_value::clock::hrtime;
+use php2rs_compatibility_tools::value::clock::hrtime;
 
 use crate::stand_ins::usleep;
 

@@ -1,8 +1,9 @@
 //! Port of Handler/ChunkedBodyStream.php: decodes the chunked transfer
 //! coding of a response body, with the framing rules libcurl applies.
 //!
-//! `detach()` of a body that is not at its end gives no resource: php-value
-//! has neither PHP's `dechunk` filter nor a resource over a PSR-7 stream.
+//! `detach()` of an unread body gives a resource over the decoder, with the
+//! metadata of the transport: the port has no `dechunk` filter to put on
+//! the transport.
 //!
 //! Upstream: guzzlehttp/guzzle src/Handler/ChunkedBodyStream.php
 
@@ -10,10 +11,12 @@ use std::sync::{Arc, Mutex};
 
 use guzzle_psr7::exception;
 use guzzle_psr7::stream_decorator_trait::StreamDecoratorTrait;
-use php_value::stream::Resource;
-use php_value::{PhpString, Thrown, Value};
+use guzzle_psr7::stream_wrapper::StreamWrapper;
+use php2rs_compatibility_tools::value::stream::Resource;
+use php2rs_compatibility_tools::value::{PhpString, Thrown, Value};
 use psr_http_message::{Stream as PsrStream, StreamInterface, Whence};
 
+use super::dechunked_resource::dechunked_resource;
 use super::stream_methods::{decorated, metadata_after_failure};
 use super::transfer_byte_counter::add_body_length;
 use crate::php::lock;
@@ -46,7 +49,7 @@ enum Expect {
 }
 
 /// The decoder: the bytes of the transport and the state of the framing.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Decoder {
     buffer: Vec<u8>,
     offset: usize,
@@ -283,6 +286,7 @@ impl Decoder {
     }
 }
 
+#[derive(Clone)]
 struct State {
     /// `None` once `detach()` has left the body without a transport.
     stream: Option<PsrStream>,
@@ -357,15 +361,21 @@ impl StreamDecoratorTrait for ChunkedBodyStream {
 impl StreamInterface for ChunkedBodyStream {
     decorated!(to_php_string, is_readable, get_contents);
 
-    fn close(&self) {
+    fn close(&self) -> Result<(), Thrown> {
         {
             let mut state = lock(&self.state);
             state.decoder.clear();
             state.detachable = false;
         }
-        self.decorated_close();
+        self.decorated_close()
     }
 
+    /// Hands the decoder over to a resource that keeps decoding the rest of
+    /// the body.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "a PSR-7 stream is a shared handle (psr_http_message::Stream)"
+    )]
     fn detach(&self) -> Option<Resource> {
         let mut state = lock(&self.state);
         if !state.detachable {
@@ -375,14 +385,30 @@ impl StreamInterface for ChunkedBodyStream {
             drop(state);
             return self.decorated_detach();
         }
-        state.decoder.clear();
         state.detachable = false;
+        let unread = state.position == 0
+            && state.decoder.expect == Expect::Size
+            && state.decoder.rest().is_empty()
+            && state.decoder.failure.is_none();
+        let decoder = Self {
+            state: Mutex::new(state.clone()),
+        };
+        state.decoder.clear();
         state.stream = None;
-        None
+        drop(state);
+        if unread {
+            return Some(dechunked_resource(Arc::new(decoder)));
+        }
+        StreamWrapper::get_resource(Arc::new(decoder)).ok()
     }
 
-    fn get_size(&self) -> Option<i64> {
-        None
+    /// A copy shares the transport, so it cannot be detached.
+    fn detach_clone(&self) -> Result<Option<Resource>, Thrown> {
+        Ok(None)
+    }
+
+    fn get_size(&self) -> Result<Option<i64>, Thrown> {
+        Ok(None)
     }
 
     fn tell(&self) -> Result<i64, Thrown> {

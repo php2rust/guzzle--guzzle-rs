@@ -3,9 +3,9 @@
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use guzzle::handler::transport_stream::TransportStream;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
-use php_value::{PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpString, Value};
+use php2rs_guzzle_guzzle::handler::transport_stream::TransportStream;
 use psr_http_message::StreamInterface as _;
 
 use crate::body_streams::stream;
@@ -46,4 +46,11 @@ fn test_reports_positions_from_the_start_of_the_body() {
     assert_eq!(stream.tell().unwrap(), 0);
     assert_eq!(stream.get_contents().unwrap().to_string(), "hello");
     assert_eq!(stream.tell().unwrap(), 5);
+}
+
+#[test]
+fn test_detaching_a_clone_leaves_the_body_readable() {
+    let body = TransportStream::new(stream(b"hello"), 0);
+    body.detach_clone().unwrap();
+    assert_eq!(body.get_contents().unwrap(), "hello");
 }

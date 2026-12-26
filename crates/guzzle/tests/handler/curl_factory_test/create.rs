@@ -4,16 +4,12 @@
 
 use std::sync::Arc;
 
-use guzzle::handler::CurlHandler;
-use guzzle::handler::curl_factory::{CurlFactory, CurlFactoryInterface as _, FactoryObject};
-use guzzle::handler::curl_functions::{Capture, capture};
-use guzzle::php::callable;
 use guzzle_psr7::Request;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::no_seek_stream::NoSeekStream;
 use guzzle_psr7::pump_stream::PumpStream;
 use guzzle_psr7::utils::{stream_for, stream_to_value};
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_PREREQFUNC_ABORT, CURL_PREREQFUNC_OK, CURL_VERSION_SSL, CURLOPT_CERTINFO,
     CURLOPT_CONNECTTIMEOUT_MS, CURLOPT_CUSTOMREQUEST, CURLOPT_FORBID_REUSE, CURLOPT_HEADER,
     CURLOPT_HEADERFUNCTION, CURLOPT_HTTPHEADER, CURLOPT_LOW_SPEED_LIMIT, CURLOPT_NOBODY,
@@ -23,7 +19,13 @@ use php_curl::constants::{
     CURLOPT_URL, CURLOPT_WRITEFUNCTION, CURLOPT_XFERINFOFUNCTION, CURLPROTO_HTTPS,
     CURLSSLOPT_ALLOW_BEAST,
 };
-use php_value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_guzzle_guzzle::handler::CurlHandler;
+use php2rs_guzzle_guzzle::handler::curl_factory::{
+    CurlFactory, CurlFactoryInterface as _, FactoryObject,
+};
+use php2rs_guzzle_guzzle::handler::curl_functions::{Capture, capture};
+use php2rs_guzzle_guzzle::php::callable;
 use psr_http_message::{RequestInterface as _, Stream};
 use rstest::rstest;
 
