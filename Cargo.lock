@@ -994,7 +994,7 @@ dependencies = [
 [[package]]
 name = "php2rs-compatibility-tools"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#3aacad09a6dd8582a031df95c632cc092b045732"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#b9ed6a2a93347ab1ccbfdb7f76e178bba218cea9"
 dependencies = [
  "crc32fast",
  "curl",
@@ -1047,6 +1047,7 @@ dependencies = [
 [[package]]
 name = "php2rs-guzzle-promises"
 version = "0.1.0+3.2.0"
+source = "git+https://github.com/php2rust/guzzle--promises-rs?branch=main#7e0fce36f601dba44325c9773e315fa16c48d7be"
 dependencies = [
  "php2rs-compatibility-tools",
  "php2rs-rustfony-deprecation-contracts",
@@ -1055,6 +1056,7 @@ dependencies = [
 [[package]]
 name = "php2rs-guzzle-psr7"
 version = "0.1.0+3.7.0"
+source = "git+https://github.com/php2rust/guzzle--psr7-rs?branch=main#056bbf8f81f7c0a8396d4b9c2b6ff6c7cadddbed"
 dependencies = [
  "flate2",
  "getrandom 0.3.4",
@@ -1067,6 +1069,7 @@ dependencies = [
 [[package]]
 name = "php2rs-php-fig-http-factory"
 version = "0.1.0+1.1.0"
+source = "git+https://github.com/php2rust/php-fig--http-factory-rs?branch=main#89d525de9288c4b8f9df08fce0ed95a7e1f99abb"
 dependencies = [
  "php2rs-compatibility-tools",
  "php2rs-php-fig-http-message",
@@ -1075,6 +1078,7 @@ dependencies = [
 [[package]]
 name = "php2rs-php-fig-http-message"
 version = "0.1.0+2.0"
+source = "git+https://github.com/php2rust/php-fig--http-message-rs?branch=main#d91eaaa085275d7247ed3a29b0447ba27c392258"
 dependencies = [
  "php2rs-compatibility-tools",
 ]
@@ -1082,6 +1086,7 @@ dependencies = [
 [[package]]
 name = "php2rs-php-fig-log"
 version = "0.1.0+3.0.2"
+source = "git+https://github.com/php2rust/php-fig--log-rs?branch=main#22b91581c73fcb870a11fdab620ef899b3d6951a"
 dependencies = [
  "php2rs-compatibility-tools",
 ]
@@ -1089,7 +1094,7 @@ dependencies = [
 [[package]]
 name = "php2rs-rustfony-deprecation-contracts"
 version = "0.1.0+3.7.1"
-source = "git+https://github.com/php2rust/symfony--symfony-rs?branch=main#f0f93986097d72b06de0d734938528d60e734631"
+source = "git+https://github.com/php2rust/symfony--symfony-rs?branch=main#7d24fcc0a30fb52fb8631db9bf7c9eacb674bbdc"
 
 [[package]]
 name = "pkcs5"
@@ -1993,79 +1998,3 @@ name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
-
-[[patch.unused]]
-name = "php2rs-php-fig-http-client"
-version = "0.1.0+1.0.3"
-
-[[patch.unused]]
-name = "psr-http-client"
-version = "0.1.0"
-
-[[patch.unused]]
-name = "php-http-httplug"
-version = "0.1.0"
-
-[[patch.unused]]
-name = "php2rs-php-http-httplug"
-version = "0.1.0+2.4.1"
-
-[[patch.unused]]
-name = "php2rs-php-fig-simple-cache"
-version = "0.1.0+3.0.0"
-
-[[patch.unused]]
-name = "psr-simple-cache"
-version = "0.1.0"
-
-[[patch.unused]]
-name = "php2rs-php-fig-container"
-version = "0.1.0+2.0.2"
-
-[[patch.unused]]
-name = "psr-container"
-version = "0.1.0"
-
-[[patch.unused]]
-name = "guzzle-psr7"
-version = "0.1.0"
-
-[[patch.unused]]
-name = "nyholm-psr7"
-version = "0.1.0"
-
-[[patch.unused]]
-name = "php2rs-nyholm-psr7"
-version = "0.1.0+1.8.3"
-
-[[patch.unused]]
-name = "psr-http-factory"
-version = "0.1.0"
-
-[[patch.unused]]
-name = "psr-http-message"
-version = "0.1.0"
-
-[[patch.unused]]
-name = "php2rs-php-fig-cache"
-version = "0.1.0+3.0.0"
-
-[[patch.unused]]
-name = "psr-cache"
-version = "0.1.0"
-
-[[patch.unused]]
-name = "guzzle-promises"
-version = "0.1.0"
-
-[[patch.unused]]
-name = "psr-log"
-version = "0.1.0"
-
-[[patch.unused]]
-name = "php-http-promise"
-version = "0.1.0"
-
-[[patch.unused]]
-name = "php2rs-php-http-promise"
-version = "0.1.0+1.3.1"
