@@ -5,7 +5,7 @@
 
 use guzzle_psr7::Response;
 use guzzle_psr7::utils::stream_for;
-use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, base64};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 use php2rs_guzzle_guzzle::exception::{
     NETWORK_EXCEPTION_INTERFACE, TRANSFER_EXCEPTION, instance_of,
 };
@@ -15,7 +15,9 @@ use php2rs_guzzle_guzzle::proxy_options::proxy_scheme;
 use psr_http_message::{MessageInterface as _, ResponseInterface as _};
 use rstest::rstest;
 
-use super::{REQUEST_EXCEPTION, create_response_of, default_handler, request, run, serve, url};
+use super::{
+    REQUEST_EXCEPTION, basic, create_response_of, default_handler, request, run, serve, url,
+};
 use crate::server::Server;
 use crate::support::{arr, expect_thrown, thrown_message};
 
@@ -76,11 +78,6 @@ fn test_protocols_option_rejects_disallowed_stream_scheme() {
         REQUEST_EXCEPTION,
         "not allowed by the protocols request option",
     );
-}
-
-/// `'Basic '.base64_encode($credentials)`.
-fn basic(credentials: &str) -> String {
-    format!("Basic {}", base64::encode(credentials.as_bytes()))
 }
 
 /// `proxyParseProvider()`.
@@ -164,7 +161,7 @@ fn test_translates_proxy_for_stream_context(
     #[case] auth: Option<String>,
 ) {
     let scheme = proxy_scheme(url.as_bytes()).unwrap();
-    let parsed = parse_proxy(url.as_bytes(), scheme.as_bytes());
+    let parsed = parse_proxy(url.as_bytes(), scheme.as_bytes()).unwrap();
 
     assert_eq!(parsed.proxy, proxy);
     assert_eq!(parsed.auth.map(|auth| auth.to_string()), auth);

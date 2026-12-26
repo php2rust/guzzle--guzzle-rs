@@ -16,6 +16,7 @@ use super::curl_factory::{CurlFactory, CurlFactoryInterface, FactoryObject, Shar
 use super::curl_share_handle_state::CurlShareHandleState;
 use super::{clock, host_validator};
 use crate::exception::invalid_argument;
+use crate::non_serializable_trait::serialize_exception;
 use crate::php::{
     self, Invokable, as_request, error, from_thrown, get, isset, to_float, to_thrown,
 };
@@ -220,6 +221,10 @@ impl PhpObject for CurlHandler {
 
     fn properties(&self) -> PhpArray {
         PhpArray::new()
+    }
+
+    fn serialize_exception(&self) -> Option<Thrown> {
+        Some(serialize_exception(self.class()))
     }
 
     fn methods(&self) -> Vec<String> {

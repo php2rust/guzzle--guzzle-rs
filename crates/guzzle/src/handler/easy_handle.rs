@@ -8,15 +8,15 @@ use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::utils::caseless_contains;
-use guzzle_psr7::{HttpFactory, Request, Response};
+use guzzle_psr7::{Request, Response};
 use php2rs_compatibility_tools::curl::CurlHandle;
 use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
-use psr_http_factory::ResponseFactoryInterface;
 use psr_http_message::{MessageInterface as _, RequestInterface as _, Stream};
 
 use super::header_processor::{self, ParsedHeaders};
-use crate::exception::{ResponseClass, TransferException, instance_of, invalid_argument};
-use crate::php::{as_response, error, from_thrown, get, isset, lock, to_thrown};
+use crate::exception::{ResponseClass, TransferException, instance_of};
+use crate::factory::ResponseFactory;
+use crate::php::{error, from_thrown, get, lock, to_thrown};
 use crate::request_options;
 
 /// `GuzzleHttp\Handler\EasyHandle`.
@@ -248,7 +248,8 @@ impl EasyHandle {
         }
 
         let reason = reason.unwrap_or_default();
-        let mut response = new_response(&self.options, status, &reason)?
+        let mut response = ResponseFactory::require(&self.options)?
+            .create_response(status, &reason)?
             .with_protocol_version(version.as_bytes())
             .map_err(from_thrown)?;
         for (name, value) in headers.iter() {
@@ -287,32 +288,4 @@ fn joined(values: &Value) -> Vec<u8> {
     let values: Vec<_> = values.values().filter_map(Value::to_php_string).collect();
     let values: Vec<_> = values.iter().map(PhpString::as_bytes).collect();
     values.join(&b","[..])
-}
-
-/// `createResponse($status, $reason)` of the `response_factory`.
-fn new_response(options: &PhpArray, status: i64, reason: &PhpString) -> Throws<Response> {
-    let factory = get(options, request_options::RESPONSE_FACTORY)
-        .filter(|_| isset(options, request_options::RESPONSE_FACTORY));
-    let Some(factory) = factory else {
-        let response = HttpFactory::new().create_response(status, Some(reason.as_bytes()));
-        return response.map_err(from_thrown);
-    };
-    let interface = "Psr\\Http\\Message\\ResponseFactoryInterface";
-    let arguments = [Value::Int(status), Value::String(reason.clone())];
-    let response = match factory {
-        Value::Object(factory) if factory.instance_of(interface) => {
-            factory.call_method("createResponse", &arguments)
-        }
-        _ => None,
-    };
-    let Some(response) = response else {
-        let option = request_options::RESPONSE_FACTORY;
-        let message = format!("{option} must be an instance of {interface}");
-        return Err(invalid_argument(message, 0, None));
-    };
-    let response = response.map_err(from_thrown)?;
-    as_response(&response).cloned().ok_or_else(|| {
-        let message = "only guzzle-psr7's Response is supported as a response";
-        error("LogicException", message)
-    })
 }

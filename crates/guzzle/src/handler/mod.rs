@@ -21,6 +21,7 @@ pub mod host_validator;
 pub mod inflate_body_stream;
 pub mod mock_handler;
 pub mod protocols;
+pub mod proxy;
 pub mod proxy_env;
 mod proxy_tls;
 pub mod request_framing;

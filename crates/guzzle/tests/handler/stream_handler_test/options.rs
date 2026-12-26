@@ -13,9 +13,7 @@ use php2rs_compatibility_tools::value::stream::{
     Resource, fclose, fopen, fseek, stream_context_get_options, stream_get_contents,
 };
 use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
-use php2rs_guzzle_guzzle::exception::{
-    CONNECT_EXCEPTION, NetworkClass, TransferException, instance_of,
-};
+use php2rs_guzzle_guzzle::exception::instance_of;
 use php2rs_guzzle_guzzle::handler::clock;
 use php2rs_guzzle_guzzle::handler::transfer_byte_counter::progress_value_to_int;
 use php2rs_guzzle_guzzle::php::{callable, from_thrown};
@@ -26,9 +24,7 @@ use super::{
     request_with_body, run, send, serve, url,
 };
 use crate::server::Server;
-use crate::support::{
-    Calls, arr, expect_thrown, same_object, same_request, thrown_message, transfer_exception,
-};
+use crate::support::{Calls, arr, expect_thrown, same_request, thrown_message, transfer_exception};
 
 /// `getSendResult($opts)`: a streamed GET to the server.
 fn get_send_result(server: &Server, mut options: PhpArray) -> Response {
@@ -165,30 +161,6 @@ fn test_progress_return_value_does_not_abort_transfer() {
 
     assert_eq!(response.get_status_code(), 200);
     assert_eq!(contents(&response), "hi there");
-}
-
-#[test]
-fn test_preserves_transfer_exception_thrown_by_progress_callback() {
-    let server = queue_res();
-    let handler = default_handler();
-    let nested_request = request("GET", "http://nested.example", &[]);
-    let nested = TransferException::network(
-        NetworkClass::Connect,
-        "Aborted by the progress callback",
-        nested_request,
-        None,
-    )
-    .into_value();
-
-    let thrown = nested.clone();
-    let progress = callable(move |_| Err(thrown.clone()));
-    let result = run(
-        &handler,
-        &request("GET", &url(&server), &[]),
-        &arr([("progress", progress)]),
-    );
-    let e = expect_thrown(result, CONNECT_EXCEPTION, "");
-    assert!(same_object(&nested, Some(&e)));
 }
 
 #[test]

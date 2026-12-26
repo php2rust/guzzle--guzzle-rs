@@ -16,10 +16,9 @@ use guzzle_psr7::utils::{
     StreamSource, ascii_to_lower, caseless_equals, copy_to_stream, stream_for, stream_from_value,
     try_fopen,
 };
-use guzzle_psr7::{HttpFactory, Request, Response};
+use guzzle_psr7::{Request, Response};
 use php2rs_compatibility_tools::value::stream::{Resource, fclose, stream_set_blocking};
-use php2rs_compatibility_tools::value::{Key, Object, PhpArray, PhpString, Thrown, Value};
-use psr_http_factory::{ResponseFactoryInterface, StreamFactoryInterface};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Thrown, Value};
 use psr_http_message::{MessageInterface as _, RequestInterface as _, Stream as PsrStream};
 
 use super::context::PROGRESS_CALLBACK_EXCEPTION;
@@ -27,8 +26,8 @@ use super::open::Opened;
 use super::{DEFAULT_IDLE_TIMEOUT_MS, Failure, Stats, Step};
 use crate::exception::{
     RESPONSE_EXCEPTION, ResponseClass, TransferClass, TransferException, instance_of,
-    invalid_argument,
 };
+use crate::factory::{ResponseFactory, StreamFactory};
 use crate::handler::chunked_body_stream::ChunkedBodyStream;
 use crate::handler::deadline_source_stream::DeadlineSourceStream;
 use crate::handler::declared_length_stream::DeclaredLengthStream;
@@ -41,11 +40,7 @@ use crate::handler::header_processor::{
 use crate::handler::inflate_body_stream::InflateBodyStream;
 use crate::handler::transport_stream::TransportStream;
 use crate::handler::{clock, timeout};
-use crate::php::{
-    as_response, call, empty, error, from_thrown, get, isset, request_value, response_value,
-    to_thrown,
-};
-use crate::request_options::{RESPONSE_FACTORY, STREAM_FACTORY};
+use crate::php::{call, empty, from_thrown, get, isset, request_value, response_value, to_thrown};
 
 /// What `createResponse()` reads the body from: the stream resource, or
 /// any stream that the stream factory takes.
@@ -136,7 +131,7 @@ fn respond(
     let is_streamed = !empty(options, "stream");
 
     let stream_factory = StreamFactory::require(options)?;
-    let response_factory = require_response_factory(options)?;
+    let response_factory = ResponseFactory::require(options)?;
 
     // The deadline source goes right on the transport, under framing and
     // decoding, so every read from the transport sees the deadline.
@@ -144,7 +139,7 @@ fn respond(
         Transport::Resource(resource) => Some(resource.clone()),
         Transport::Stream(_) => None,
     };
-    let mut stream = stream_factory.create_stream_from_resource(transport)?;
+    let mut stream = body_source(&stream_factory, transport)?;
     if head.framing_failure.is_none()
         && !is_streamed
         && let (Some(deadline), Some(resource)) = (deadline, &resource)
@@ -262,9 +257,10 @@ fn respond(
             if !instance_of(&e, RESPONSE_EXCEPTION) {
                 return Err(e.into());
             }
-            let e = progress_failure(&e).map_or(e, |previous| {
+            let e = progress_failure(&e).map_or(e, |failure| {
                 let message = "An error was encountered during the progress event";
                 let class = ResponseClass::Response;
+                let previous = failure.previous.map(|thrown| from_thrown(*thrown));
                 response_exception(class, message, request, &response, previous)
             });
             return reject(stats, &response, e);
@@ -275,13 +271,14 @@ fn respond(
     Ok(promise_for(response_value(response)))
 }
 
-/// What a `progress` callback threw, when it is behind `exception`: PSR-7
-/// wraps what a read throws.
-fn progress_failure(exception: &Value) -> Option<Option<Value>> {
+/// The `ProgressCallbackException` behind `exception`, whose previous
+/// exception is what the `progress` callback threw: PSR-7 wraps what a read
+/// throws.
+fn progress_failure(exception: &Value) -> Option<Thrown> {
     let mut previous = to_thrown(exception).previous;
     while let Some(thrown) = previous {
         if thrown.class == PROGRESS_CALLBACK_EXCEPTION {
-            return Some(thrown.previous.map(|thrown| from_thrown(*thrown)));
+            return Some(*thrown);
         }
         previous = thrown.previous;
     }
@@ -373,110 +370,11 @@ fn reject_response_creation(stats: &Stats<'_>, previous: Value) -> Step<PromiseR
     Ok(rejection_for(reason))
 }
 
-/// The `stream_factory` option: Guzzle's `HttpFactory` without one.
-enum StreamFactory {
-    Default(HttpFactory),
-    Given(Object),
-}
-
-impl StreamFactory {
-    /// `requireStreamFactory($options[STREAM_FACTORY] ?? new HttpFactory())`.
-    fn require(options: &PhpArray) -> Throws<Self> {
-        let interface = "Psr\\Http\\Message\\StreamFactoryInterface";
-        match get(options, STREAM_FACTORY) {
-            None | Some(Value::Null) => Ok(Self::Default(HttpFactory::new())),
-            Some(Value::Object(factory)) if factory.instance_of(interface) => {
-                Ok(Self::Given(factory.clone()))
-            }
-            Some(_) => {
-                let message = format!("{STREAM_FACTORY} must be an instance of {interface}");
-                Err(invalid_argument(message, 0, None))
-            }
-        }
-    }
-
-    /// `createStreamFromResource($resource)`.
-    fn create_stream_from_resource(&self, transport: Transport) -> Throws<PsrStream> {
-        match (self, transport) {
-            (Self::Default(_), Transport::Stream(stream)) => Ok(stream),
-            (Self::Default(factory), Transport::Resource(resource)) => factory
-                .create_stream_from_resource(resource)
-                .map_err(from_thrown),
-            (Self::Given(factory), Transport::Resource(resource)) => {
-                let stream =
-                    factory.call_method("createStreamFromResource", &[Value::Resource(resource)]);
-                as_stream(stream)
-            }
-            (Self::Given(_), Transport::Stream(_)) => {
-                let message = "a stream factory object takes only resources here";
-                Err(error("LogicException", message))
-            }
-        }
-    }
-
-    /// `createStream($content)`.
-    fn create_stream(&self, content: &[u8]) -> Throws<PsrStream> {
-        match self {
-            Self::Default(factory) => factory.create_stream(content).map_err(from_thrown),
-            Self::Given(factory) => {
-                let content = Value::from(PhpString::from(content));
-                as_stream(factory.call_method("createStream", &[content]))
-            }
-        }
-    }
-}
-
-fn as_stream(stream: Option<Result<Value, Thrown>>) -> Throws<PsrStream> {
-    let stream = stream.transpose().map_err(from_thrown)?;
-    stream.as_ref().and_then(stream_from_value).ok_or_else(|| {
-        let message = "only guzzle-psr7's streams are supported as streams";
-        error("LogicException", message)
-    })
-}
-
-/// The `response_factory` option: Guzzle's `HttpFactory` without one.
-enum ResponseFactory {
-    Default(HttpFactory),
-    Given(Object),
-}
-
-impl ResponseFactory {
-    /// `createResponse($status, $reason)`.
-    fn create_response(&self, status: i64, reason: &PhpString) -> Throws<Response> {
-        let factory = match self {
-            Self::Default(factory) => {
-                return factory
-                    .create_response(status, Some(reason.as_bytes()))
-                    .map_err(from_thrown);
-            }
-            Self::Given(factory) => factory,
-        };
-        let arguments = [Value::Int(status), Value::String(reason.clone())];
-        let response = factory.call_method("createResponse", &arguments);
-        let response = response.transpose().map_err(from_thrown)?;
-        response
-            .as_ref()
-            .and_then(as_response)
-            .cloned()
-            .ok_or_else(|| {
-                let message = "only guzzle-psr7's Response is supported as a response";
-                error("LogicException", message)
-            })
-    }
-}
-
-/// `requireResponseFactory($options[RESPONSE_FACTORY] ?? new HttpFactory())`.
-fn require_response_factory(options: &PhpArray) -> Throws<ResponseFactory> {
-    let interface = "Psr\\Http\\Message\\ResponseFactoryInterface";
-    match get(options, RESPONSE_FACTORY) {
-        None | Some(Value::Null) => Ok(ResponseFactory::Default(HttpFactory::new())),
-        Some(Value::Object(factory)) if factory.instance_of(interface) => {
-            Ok(ResponseFactory::Given(factory.clone()))
-        }
-        Some(_) => {
-            let message = format!("{RESPONSE_FACTORY} must be an instance of {interface}");
-            Err(invalid_argument(message, 0, None))
-        }
+/// `$streamFactory->createStreamFromResource($transport)`.
+fn body_source(factory: &StreamFactory, transport: Transport) -> Throws<PsrStream> {
+    match transport {
+        Transport::Stream(stream) => Ok(stream),
+        Transport::Resource(resource) => factory.create_stream_from_resource(resource),
     }
 }
 
@@ -490,7 +388,7 @@ fn create_sink(stream: &PsrStream, options: &PhpArray) -> Throws<PsrStream> {
     match sink {
         None => {
             let resource = try_fopen(b"php://temp", b"r+").map_err(from_thrown)?;
-            stream_factory.create_stream_from_resource(Transport::Resource(resource))
+            stream_factory.create_stream_from_resource(resource)
         }
         Some(Value::Resource(resource)) => {
             let source = StreamSource::from(Value::Resource(resource.clone()));

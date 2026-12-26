@@ -92,6 +92,9 @@ pub struct StreamTlsSessionCache {
 }
 
 impl StreamTlsSessionCache {
+    /// `GuzzleHttp\Handler\StreamTlsSessionCache`.
+    pub const CLASS: &'static str = "GuzzleHttp\\Handler\\StreamTlsSessionCache";
+
     /// `StreamTlsSessionCache::MAX_SESSIONS_PER_KEY`.
     pub const MAX_SESSIONS_PER_KEY: i64 = 2;
 
@@ -333,7 +336,12 @@ fn canonical_peer_ssl_context(ssl: &PhpArray) -> Throws<PhpArray> {
         }
         let canonical = match (&*name, value) {
             (b"peer_name", Value::String(peer_name)) => {
-                let host = canonical_host(peer_name.as_bytes())?;
+                // PHP takes an IPv6 peer name without brackets.
+                let name = peer_name.as_bytes();
+                let host = match rfc3986::try_canonicalize_ipv6(name) {
+                    Some(address) => address.into_bytes(),
+                    None => canonical_host(name)?,
+                };
                 pair("string", Value::from(PhpString::from(host)))
             }
             (b"peer_fingerprint", _) => canonical_peer_fingerprint(value)?,

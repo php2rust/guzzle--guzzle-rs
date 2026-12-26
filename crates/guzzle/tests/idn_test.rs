@@ -6,6 +6,7 @@ use guzzle_psr7::utils::uri_for;
 use guzzle_psr7::{Request, Uri};
 use php2rs_compatibility_tools::value::PhpArray;
 use php2rs_guzzle_guzzle::exception::{INVALID_ARGUMENT_EXCEPTION, REQUEST_EXCEPTION};
+use php2rs_guzzle_guzzle::factory::UriFactory;
 use php2rs_guzzle_guzzle::handler::host_validator::assert_request_host;
 use php2rs_guzzle_guzzle::idn::{IDNA_DEFAULT, convert_uri, create_uri};
 use psr_http_message::Uri as PsrUri;
@@ -102,7 +103,12 @@ fn test_convert_uri_rejects_a_host_that_converts_to_an_invalid_host() {
     "https://b%C3%BCcher.example/"
 )]
 fn test_create_uri(#[case] uri: &str, #[case] expected: &str) {
-    let uri = create_uri(uri.as_bytes(), Some(IDNA_DEFAULT)).unwrap();
+    let uri = create_uri(
+        &UriFactory::http_factory(),
+        uri.as_bytes(),
+        Some(IDNA_DEFAULT),
+    )
+    .unwrap();
     assert_eq!(uri.to_php_string().to_string(), expected);
 }
 

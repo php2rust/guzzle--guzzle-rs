@@ -13,6 +13,7 @@ use guzzle_promises::exception::Throws;
 use guzzle_psr7::diagnostic_value;
 use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value, value};
 
+use crate::non_serializable_trait::serialize_exception;
 use crate::php::{self, Invokable, error, is_callable, to_thrown};
 use crate::{middleware, utils};
 
@@ -243,6 +244,10 @@ impl PhpObject for HandlerStack {
 
     fn properties(&self) -> PhpArray {
         PhpArray::new()
+    }
+
+    fn serialize_exception(&self) -> Option<Thrown> {
+        Some(serialize_exception(self.class()))
     }
 
     fn methods(&self) -> Vec<String> {

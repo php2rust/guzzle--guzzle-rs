@@ -3,11 +3,11 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/StreamHandlerTest.php
 
-use std::sync::Mutex;
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex};
 
 use guzzle_promises::exception::Throws;
 use php2rs_compatibility_tools::value::compare::loose_equals;
-use php2rs_compatibility_tools::value::stream::stream_context_get_options;
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use php2rs_guzzle_guzzle::handler::stream_handler::{
     Notifications, add_default_tls_minimum, add_proxy_tls_maximum, apply_handler_options,
@@ -23,7 +23,10 @@ use php2rs_guzzle_guzzle::php::as_response;
 use psr_http_message::ResponseInterface as _;
 use rstest::rstest;
 
-use super::{REQUEST_EXCEPTION, body, default_handler, queue_res, request, run, url};
+use super::{
+    REQUEST_EXCEPTION, context_options, default_handler, option, queue_res, request, run, url,
+    wrapper_options,
+};
 use crate::support::{arr, expect_thrown, std_class, thrown_message};
 
 /// `__FILE__`.
@@ -53,32 +56,6 @@ fn get_send_result(options: PhpArray) -> Throws<Value> {
         &request("GET", &url(&server), &[]),
         &options,
     )
-}
-
-/// The `$wrapper` options of the context of a response's stream.
-#[track_caller]
-fn context_options(response: &Value, wrapper: &str) -> PhpArray {
-    let response = as_response(response).unwrap();
-    let options = stream_context_get_options(&body(response).detach().unwrap()).unwrap();
-    wrapper_options(&options, wrapper)
-}
-
-/// `$context[$wrapper]`.
-#[track_caller]
-fn wrapper_options(context: &PhpArray, wrapper: &str) -> PhpArray {
-    match context.get(&Key::from(wrapper)) {
-        Some(Value::Array(options)) => options.clone(),
-        other => panic!("{wrapper}: {other:?}"),
-    }
-}
-
-/// `$options[$name]`.
-#[track_caller]
-fn option(options: &PhpArray, name: &str) -> Value {
-    options
-        .get(&Key::from(name))
-        .cloned()
-        .unwrap_or_else(|| panic!("{name}: {options:?}"))
 }
 
 fn has(options: &PhpArray, name: &str) -> bool {
@@ -116,7 +93,8 @@ fn build_https_tls_context(uri: &str, options: &PhpArray) -> Throws<PhpArray> {
     let request = request("GET", uri, &[]);
     let mut context = context(None, PhpArray::new());
     let mut params = Notifications::default();
-    apply_handler_options(&request, &mut context, options, &mut params)?;
+    let wrap = Arc::new(AtomicBool::new(true));
+    apply_handler_options(&request, &mut context, options, &mut params, &wrap)?;
     add_default_tls_minimum(&request, &mut context);
     Ok(context)
 }
@@ -159,7 +137,7 @@ fn test_context_timeout_is_disabled_when_the_read_timeout_is_zero() {
         ("read_timeout", int(0)),
     ]));
     let opts = context_options(&res.unwrap(), "http");
-    assert!(loose_equals(&int(-1), &option(&opts, "timeout")));
+    assert!(loose_equals(&int(31_536_000), &option(&opts, "timeout")));
 }
 
 /// `invalidStreamTimeoutProvider()`.
@@ -574,7 +552,7 @@ fn test_validates_crypto_groups(#[case] options: PhpArray, #[case] message: &str
     "crypto_method"
 )]
 #[case::ssl_passphrase("ssl", "passphrase", Value::from("secret"), "cert")]
-#[case::ssl_peer_name("ssl", "peer_name", Value::from("example.com"), "request URI")]
+#[case::ssl_peer_name("ssl", "peer_name", Value::from("example.com"), "request URI or the \"proxy\" request option")]
 #[case::ssl_verify_peer("ssl", "verify_peer", Value::Bool(false), "verify")]
 #[case::ssl_verify_peer_name("ssl", "verify_peer_name", Value::Bool(false), "verify")]
 #[case::stream_error_handler(

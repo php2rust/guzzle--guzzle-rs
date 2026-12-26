@@ -16,7 +16,9 @@ use php2rs_guzzle_guzzle::exception::{
     REQUEST_EXCEPTION_INTERFACE, RESPONSE_EXCEPTION, TRANSFER_EXCEPTION, instance_of,
 };
 use php2rs_guzzle_guzzle::handler::StreamHandler;
-use php2rs_guzzle_guzzle::handler::stream_handler::{get_default_context, resolve_host};
+use php2rs_guzzle_guzzle::handler::stream_handler::{
+    get_default_context, resolve_addresses, resolve_host,
+};
 use php2rs_guzzle_guzzle::php::{callable, to_thrown};
 use psr_http_message::{MessageInterface as _, RequestInterface as _, ResponseInterface as _};
 use rstest::rstest;
@@ -210,16 +212,18 @@ fn test_rejects_invalid_request_content_length(#[case] content_length: &[&str]) 
 #[case("[2001:db8::1]", "v6")]
 #[case("127.0.0.1", "v4")]
 #[case("127.0.0.1", "v6")]
-fn test_resolve_host_does_not_resolve_ip_literals(
+#[case("127.1", "v4")]
+#[case("127.1", "v6")]
+fn test_resolve_addresses_does_not_resolve_ip_literals(
     #[case] host: &str,
     #[case] force_ip_resolve: &str,
 ) {
     let request = request("GET", &format!("http://{host}/"), &[]);
 
     let options = arr([("force_ip_resolve", Value::from(force_ip_resolve))]);
-    let uri = resolve_host(&request, &options).unwrap();
+    let addresses = resolve_addresses(&request, &options, host.as_bytes()).unwrap();
 
-    assert_eq!(uri.get_host(), host);
+    assert_eq!(addresses.len(), 0);
 }
 
 /// `numericIpv4HostProvider()`.
@@ -239,18 +243,9 @@ fn test_resolve_host_does_not_resolve_ip_literals(
 fn test_resolve_host_folds_numeric_ipv4_hosts(#[case] host: &str, #[case] expected: &str) {
     let request = request("GET", &format!("http://{host}/"), &[]);
 
-    let uri = resolve_host(&request, &PhpArray::new()).unwrap();
+    let uri = resolve_host(&request).unwrap();
 
     assert_eq!(uri.get_host(), expected);
-}
-
-#[test]
-fn test_resolve_host_does_not_look_up_folded_numeric_ipv4_hosts() {
-    let request = request("GET", "http://127.1/", &[]);
-
-    let uri = resolve_host(&request, &arr([("force_ip_resolve", Value::from("v4"))])).unwrap();
-
-    assert_eq!(uri.get_host(), "127.0.0.1");
 }
 
 /// `numericIpv4PeerNameProvider()`.
@@ -260,7 +255,8 @@ fn test_resolve_host_does_not_look_up_folded_numeric_ipv4_hosts() {
 #[case::two_parts("127.1", "127.0.0.1")]
 #[case::one_part("2130706433", "127.0.0.1")]
 #[case::name("example.com", "example.com")]
-#[case::ipv6_literal("[::1]", "[::1]")]
+#[case::ipv6_literal("[::1]", "::1")]
+#[case::ipvfuture_literal("[v1.example.com]", "[v1.example.com]")]
 fn test_default_context_folds_numeric_ipv4_peer_name(#[case] host: &str, #[case] expected: &str) {
     let request = request("GET", &format!("https://{host}/"), &[]);
 

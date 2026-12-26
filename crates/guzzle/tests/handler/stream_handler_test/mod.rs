@@ -29,7 +29,8 @@ use guzzle_promises::PromiseRef;
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::utils::{StreamSource, stream_for};
 use guzzle_psr7::{Request, Response};
-use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::stream::stream_context_get_options;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, base64};
 use php2rs_guzzle_guzzle::handler::stream_handler::{Transport, create_response_for};
 use php2rs_guzzle_guzzle::handler::{StreamHandler, clock};
 use php2rs_guzzle_guzzle::php::as_response;
@@ -203,4 +204,35 @@ fn gzcompress(data: &[u8]) -> Vec<u8> {
 #[track_caller]
 fn binary_response(status: i64, headers: &[(&str, &str)], body: &[u8]) -> Response {
     Response::new(status, &strings(headers), Some(body.into()), b"1.1", None).unwrap()
+}
+
+/// `'Basic '.base64_encode($credentials)`.
+fn basic(credentials: &str) -> String {
+    format!("Basic {}", base64::encode(credentials.as_bytes()))
+}
+
+/// The `$wrapper` options of the context of a response's stream.
+#[track_caller]
+fn context_options(response: &Value, wrapper: &str) -> PhpArray {
+    let response = as_response(response).unwrap();
+    let options = stream_context_get_options(&body(response).detach().unwrap()).unwrap();
+    wrapper_options(&options, wrapper)
+}
+
+/// `$context[$wrapper]`.
+#[track_caller]
+fn wrapper_options(context: &PhpArray, wrapper: &str) -> PhpArray {
+    match context.get(&Key::from(wrapper)) {
+        Some(Value::Array(options)) => options.clone(),
+        other => panic!("{wrapper}: {other:?}"),
+    }
+}
+
+/// `$options[$name]`.
+#[track_caller]
+fn option(options: &PhpArray, name: &str) -> Value {
+    options
+        .get(&Key::from(name))
+        .cloned()
+        .unwrap_or_else(|| panic!("{name}: {options:?}"))
 }

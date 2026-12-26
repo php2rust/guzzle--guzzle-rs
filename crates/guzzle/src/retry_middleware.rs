@@ -10,6 +10,7 @@ use guzzle_promises::exception::Throws;
 use guzzle_promises::{PromiseRef, callback};
 use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
 
+use crate::non_serializable_trait::serialize_exception;
 use crate::php::{self, Invokable, as_response, callable, error, get, to_thrown};
 
 /// `GuzzleHttp\RetryMiddleware`.
@@ -149,6 +150,10 @@ impl PhpObject for RetryMiddleware {
 
     fn properties(&self) -> PhpArray {
         PhpArray::new()
+    }
+
+    fn serialize_exception(&self) -> Option<Thrown> {
+        Some(serialize_exception(self.class()))
     }
 
     fn methods(&self) -> Vec<String> {

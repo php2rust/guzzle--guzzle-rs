@@ -20,6 +20,7 @@ use psr_http_message::MessageInterface;
 use super::clock;
 use crate::exception::{ResponseClass, TransferException, invalid_argument};
 use crate::handler_stack::HandlerStack;
+use crate::non_serializable_trait::serialize_exception;
 use crate::php::{
     self, Invokable, as_request, as_response, error, from_thrown, get, is_callable, is_numeric,
     isset, to_float, to_thrown,
@@ -313,6 +314,10 @@ impl PhpObject for MockHandler {
 
     fn properties(&self) -> PhpArray {
         PhpArray::new()
+    }
+
+    fn serialize_exception(&self) -> Option<Thrown> {
+        Some(serialize_exception(self.class()))
     }
 
     fn instance_of(&self, class: &str) -> bool {

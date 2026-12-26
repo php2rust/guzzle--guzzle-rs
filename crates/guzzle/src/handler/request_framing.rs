@@ -6,11 +6,12 @@
 use guzzle_psr7::Request;
 use guzzle_psr7::exception::TIMEOUT_EXCEPTION;
 use guzzle_psr7::utils::caseless_equals;
-use php2rs_compatibility_tools::value::{PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
 use psr_http_message::{MessageInterface, RequestInterface};
 
 use super::header_processor::{self, trim};
 use crate::exception::{TransferClass, TransferException, instance_of};
+use crate::non_serializable_trait::serialize_exception;
 use crate::php::{catch_exception, from_thrown, to_thrown};
 
 /// `new RequestException($message, $request, 0, $previous)` as a value.
@@ -41,6 +42,9 @@ pub struct RequestFraming {
 }
 
 impl RequestFraming {
+    /// `GuzzleHttp\Handler\RequestFraming`.
+    pub const CLASS: &'static str = "GuzzleHttp\\Handler\\RequestFraming";
+
     /// `RequestFraming::analyze($request, $sendBody)`.
     pub fn analyze(request: &Request, send_body: bool) -> Result<Self, Value> {
         let length = header_processor::parse_content_length(&request.get_header(b"Content-Length"))
@@ -229,6 +233,12 @@ impl RequestFraming {
             remaining -= read;
         }
         Ok(PhpString::from(contents))
+    }
+
+    /// `__serialize()`: throws the `LogicException` of the trait.
+    #[expect(clippy::unused_self, reason = "a method of the object in PHP")]
+    pub fn serialize(&self) -> Result<PhpArray, Thrown> {
+        Err(serialize_exception(Self::CLASS))
     }
 }
 

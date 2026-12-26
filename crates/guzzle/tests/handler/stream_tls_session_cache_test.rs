@@ -63,7 +63,7 @@ fn test_peer_key_is_case_insensitive_on_host() {
 
 #[test]
 fn test_peer_key_canonicalizes_ipv6_hosts() {
-    let ssl = peer_name("[2001:db8::1]");
+    let ssl = peer_name("2001:db8::1");
     assert_eq!(
         peer_key("[2001:0DB8:0:0:0:0:0:1]", 443, &ssl),
         peer_key("[2001:db8::1]", 443, &ssl)
@@ -73,8 +73,8 @@ fn test_peer_key_canonicalizes_ipv6_hosts() {
 #[test]
 fn test_peer_key_canonicalizes_ipv6_peer_names() {
     assert_eq!(
-        peer_key("[2001:db8::1]", 443, &peer_name("[2001:0DB8:0:0:0:0:0:1]")),
-        peer_key("[2001:db8::1]", 443, &peer_name("[2001:db8::1]"))
+        peer_key("[2001:db8::1]", 443, &peer_name("2001:0DB8:0:0:0:0:0:1")),
+        peer_key("[2001:db8::1]", 443, &peer_name("2001:db8::1"))
     );
 }
 
@@ -84,9 +84,9 @@ fn test_peer_key_canonicalizes_ipv6_host_and_peer_name_together() {
         peer_key(
             "[2001:0DB8:0:0:0:0:0:1]",
             443,
-            &peer_name("[2001:0DB8:0:0:0:0:0:1]")
+            &peer_name("2001:0DB8:0:0:0:0:0:1")
         ),
-        peer_key("[2001:db8::1]", 443, &peer_name("[2001:db8::1]"))
+        peer_key("[2001:db8::1]", 443, &peer_name("2001:db8::1"))
     );
 }
 
@@ -122,12 +122,12 @@ fn test_peer_key_rejects_invalid_hosts(#[case] host: &str) {
     expect_thrown(key, class, "valid RFC 3986 hosts");
 }
 
+/// `invalidPeerNameProvider()`.
 #[rstest]
 #[case::zone_bearing_ipv6_literal("[fe80::1%25eth0]")]
 #[case::invalid_bracketed_literal("[not-an-ip]")]
 #[case::missing_closing_bracket("[2001:db8::1")]
 #[case::missing_opening_bracket("2001:db8::1]")]
-#[case::unbracketed_ipv6_literal("2001:db8::1")]
 #[case::embedded_whitespace("exa mple.com")]
 fn test_peer_key_rejects_invalid_peer_names(#[case] host: &str) {
     let key = StreamTlsSessionCache::peer_key(b"example.com", Some(443), &peer_name(host));

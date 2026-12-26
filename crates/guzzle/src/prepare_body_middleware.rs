@@ -13,6 +13,7 @@ use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, 
 use psr_http_message::MessageInterface;
 
 use crate::handler::request_framing::RequestFraming;
+use crate::non_serializable_trait::serialize_exception;
 use crate::php::{self, Invokable, as_request, from_thrown, get, request_value, to_thrown};
 
 /// `GuzzleHttp\PrepareBodyMiddleware`.
@@ -114,6 +115,10 @@ impl PhpObject for PrepareBodyMiddleware {
 
     fn properties(&self) -> PhpArray {
         PhpArray::new()
+    }
+
+    fn serialize_exception(&self) -> Option<Thrown> {
+        Some(serialize_exception(self.class()))
     }
 
     fn methods(&self) -> Vec<String> {

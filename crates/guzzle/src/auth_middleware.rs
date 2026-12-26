@@ -14,14 +14,13 @@ use guzzle_psr7::lazy_open_stream::LazyOpenStream;
 use guzzle_psr7::utils::{
     StreamSource, ascii_to_lower, caseless_equals, copy_to_stream, stream_for, stream_from_value,
 };
-use guzzle_psr7::{HttpFactory, Request, Response, Uri, message, uri_comparator};
+use guzzle_psr7::{Request, Response, Uri, message, uri_comparator};
 use php2rs_compatibility_tools::hash::{Output, hash_hmac};
 use php2rs_compatibility_tools::value::random::random_array;
 use php2rs_compatibility_tools::value::url::bin2hex;
 use php2rs_compatibility_tools::value::{
     Key, PhpArray, PhpObject, PhpString, Thrown, Value, base64,
 };
-use psr_http_factory::StreamFactoryInterface;
 use psr_http_message::{
     MessageInterface, RequestInterface, ResponseInterface, Stream as PsrStream, Uri as PsrUri,
 };
@@ -31,11 +30,12 @@ use crate::auth::digest_auth::{self, DigestChallenge};
 use crate::exception::{
     ResponseClass, TransferException, as_transfer_exception, instance_of, invalid_argument,
 };
+use crate::factory::StreamFactory;
+use crate::non_serializable_trait::serialize_exception;
 use crate::php::{
     self, Invokable, as_request, as_response, callable, catch_exception, error, from_thrown, get,
     request_value, response_value, to_thrown,
 };
-use crate::redirect_middleware::check_factory;
 use crate::{host_identity, request_options};
 
 const DIGEST_MAX_RETRIES: i64 = 2;
@@ -588,12 +588,7 @@ fn probe_request(request: &Request, options: &PhpArray) -> Throws<(Request, bool
 
 /// A new `php://temp` stream of the `stream_factory` option.
 fn empty_stream(options: &PhpArray) -> Throws<PsrStream> {
-    check_factory(
-        options,
-        request_options::STREAM_FACTORY,
-        "Psr\\Http\\Message\\StreamFactoryInterface",
-    )?;
-    HttpFactory::new().create_stream(b"").map_err(from_thrown)
+    StreamFactory::require(options)?.create_stream(b"")
 }
 
 fn is_cacheable_digest_success(response: &Response) -> bool {
@@ -923,6 +918,10 @@ impl PhpObject for AuthMiddleware {
 
     fn properties(&self) -> PhpArray {
         PhpArray::new()
+    }
+
+    fn serialize_exception(&self) -> Option<Thrown> {
+        Some(serialize_exception(self.class()))
     }
 
     fn methods(&self) -> Vec<String> {

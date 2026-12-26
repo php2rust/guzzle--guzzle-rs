@@ -189,6 +189,9 @@ fn is_version(version: &[u8]) -> bool {
 }
 
 impl CurlFactory {
+    /// `GuzzleHttp\Handler\CurlFactory`.
+    pub const CLASS: &'static str = "GuzzleHttp\\Handler\\CurlFactory";
+
     /// `new CurlFactory($maxHandles)`.
     pub const fn new(max_handles: usize) -> Self {
         Self::build(max_handles, None)

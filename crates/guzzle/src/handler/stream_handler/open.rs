@@ -24,7 +24,7 @@ use php2rs_compatibility_tools::value::stream::{
     stream_get_meta_data, stream_set_timeout,
 };
 use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
-use psr_http_message::{MessageInterface as _, RequestInterface as _, Uri as PsrUri, UriInterface};
+use psr_http_message::{RequestInterface as _, Uri as PsrUri, UriInterface};
 
 use super::context::{self, Notifications, PROGRESS_CALLBACK_EXCEPTION};
 use super::{
@@ -79,7 +79,6 @@ fn milliseconds_option(options: &PhpArray, name: &str, default: i64) -> Throws<i
 
 impl StreamHandler {
     /// `createStream($request, $options, $body, &$deadline, &$headers)`.
-    #[expect(clippy::too_many_lines, reason = "upstream's method, in its order")]
     #[expect(
         clippy::disallowed_types,
         reason = "the progress callback reads the flag that this method changes"
@@ -228,13 +227,12 @@ fn split_proxy(proxy: &[u8]) -> Option<(Vec<u8>, Vec<u8>, Vec<u8>)> {
     }
     let rest = &proxy[start..];
     let bracket = rest.iter().rposition(|&byte| byte == b']');
-    let end = match bracket.filter(|&end| rest.starts_with(b"[") && end > 1) {
-        Some(end) => end + 1,
-        None => rest
-            .iter()
-            .position(|byte| b":/".contains(byte))
-            .unwrap_or(rest.len()),
-    };
+    let bracket = bracket.filter(|&end| rest.starts_with(b"[") && end > 1);
+    let name_end = || rest.iter().position(|byte| b":/".contains(byte));
+    let end = bracket
+        .map(|end| end + 1)
+        .or_else(name_end)
+        .unwrap_or(rest.len());
     if end == 0 {
         return None;
     }

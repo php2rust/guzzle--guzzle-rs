@@ -14,10 +14,11 @@ use php2rs_compatibility_tools::curl::CurlShareHandle;
 use php2rs_compatibility_tools::curl::constants::{
     CURL_LOCK_DATA_DNS, CURL_LOCK_DATA_SSL_SESSION, CURLSHOPT_SHARE,
 };
-use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
 
 use super::{curl_functions, curl_version};
 use crate::exception::invalid_argument;
+use crate::non_serializable_trait::serialize_exception;
 use crate::php::{get, isset, to_thrown};
 use crate::transport_sharing;
 
@@ -43,6 +44,10 @@ impl PhpObject for CurlShareHandleState {
         .into_iter()
         .collect()
     }
+
+    fn serialize_exception(&self) -> Option<Thrown> {
+        Some(serialize_exception(self.class()))
+    }
 }
 
 const MODES: [&str; 5] = [
@@ -54,6 +59,9 @@ const MODES: [&str; 5] = [
 ];
 
 impl CurlShareHandleState {
+    /// `GuzzleHttp\Handler\CurlShareHandleState`.
+    pub const CLASS: &'static str = "GuzzleHttp\\Handler\\CurlShareHandleState";
+
     /// `CurlShareHandleState::fromOption($sharing)`.
     pub fn from_option(sharing: &Value) -> Throws<Option<Self>> {
         if let Some(state) = Self::from_value(sharing) {

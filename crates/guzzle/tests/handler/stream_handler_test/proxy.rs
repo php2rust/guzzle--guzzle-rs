@@ -5,19 +5,18 @@
 
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::Request;
-use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::stream::stream_context_get_options;
 use php2rs_compatibility_tools::value::url::parse_url;
-use php2rs_compatibility_tools::value::{Key, PhpArray, Value, base64};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, base64};
 use php2rs_guzzle_guzzle::exception::{CONNECT_EXCEPTION, CONNECT_TIMEOUT_EXCEPTION, instance_of};
 use php2rs_guzzle_guzzle::handler::stream_handler::{apply_proxy, get_default_context};
-use php2rs_guzzle_guzzle::php::{as_response, from_thrown};
+use php2rs_guzzle_guzzle::php::{as_response, from_thrown, response_value};
 use psr_http_message::{MessageInterface as _, ResponseInterface as _};
 use rstest::rstest;
 
 use super::{
-    INVALID_ARGUMENT, REQUEST_EXCEPTION, body, contents, default_handler, queue_res, request, run,
-    send, url,
+    INVALID_ARGUMENT, REQUEST_EXCEPTION, basic, body, contents, context_options, default_handler,
+    option, queue_res, request, run, send, url,
 };
 use crate::server::Server;
 use crate::support::{
@@ -307,6 +306,11 @@ fn test_passes_raw_transport_proxy_schemes_through() {
 
         assert_eq!(http_string(&result, "proxy"), proxy);
     }
+
+    let proxy = "tcp://127.0.0.1:8125";
+    let result = try_apply_proxy("https://example.com", &Value::from(proxy)).unwrap();
+
+    assert_eq!(http_string(&result, "proxy"), proxy);
 }
 
 #[test]
@@ -463,6 +467,8 @@ fn test_places_proxy_url_credentials_before_request_headers() {
 #[rstest]
 #[case::space_in_host("http://exa mple.com:3128")]
 #[case::scheme_less_port_out_of_range("127.0.0.1:99999999")]
+#[case::credentials_and_long_port("user:pass@127.0.0.1:000008125")]
+#[case::long_port("127.0.0.1:008125")]
 #[case::leading_space_before_the_scheme(" https://proxy.example.com:3128")]
 #[case::leading_non_breaking_space("\u{00A0}https://proxy.example.com:3128")]
 #[case::single_colon_socks5("socks5:127.0.0.1:1080")]
@@ -630,24 +636,36 @@ fn test_direct_stream_request_does_not_send_proxy_authorization_to_origin() {
 
 /// `proxiedUriCredentialsProvider()`.
 #[rstest]
-#[case::authorization_header(&[("Authorization", "Bearer token")], "http://www.example.com/", "Bearer token".to_owned())]
-#[case::no_authorization_header(&[], "http://user:pass@www.example.com/", format!("Basic {}", base64::encode(b"user:pass")))]
+#[case::authorization_header(&[("Authorization", "Bearer token")], "user:pass", "Bearer token".to_owned())]
+#[case::empty_authorization_header(&[("Authorization", "")], "user:pass", String::new())]
+#[case::no_authorization_header(&[], "user:pass", basic("user:pass"))]
+#[case::user_only(&[], "user", basic("user:"))]
+#[case::plus_sign_and_percent_encoded_colon(&[], "us+er:pa%3Ass", basic("us+er:pa:ss"))]
 fn test_proxied_stream_request_sends_uri_credentials_only_without_authorization_header(
     #[case] headers: &[(&str, &str)],
-    #[case] uri: &str,
+    #[case] user_info: &str,
     #[case] authorization: String,
 ) {
     let server = queue_res();
     let handler = default_handler();
-    let request = request("GET", "http://user:pass@www.example.com/", headers);
+    let request = request(
+        "GET",
+        &format!("http://{user_info}@www.example.com/"),
+        headers,
+    );
     let proxy = format!("http://proxyuser:proxypass@127.0.0.1:{}", server.port());
     let options = arr([("proxy", Value::from(proxy)), ("stream", Value::Bool(true))]);
     let response = send(&handler, &request, &options);
 
     let metadata = body(&response).get_metadata(Some(b"uri"));
-    assert_eq!(metadata.to_php_string().unwrap(), uri);
+    assert_eq!(metadata.to_php_string().unwrap(), "http://www.example.com/");
     let received = server.received()[0].get_header(b"Authorization");
-    assert_eq!(received, [php_value::PhpString::from(authorization)]);
+    assert_eq!(received, [PhpString::from(authorization)]);
+    // The test server keeps only the first one.
+    let context = context_options(&response_value(response), "http");
+    let header = option(&context, "header");
+    let header = header.to_php_string().unwrap().to_string();
+    assert_eq!(header.matches("\r\nAuthorization:").count(), 1);
 }
 
 /// `selectedStreamProxyAuthorizationProvider()`.

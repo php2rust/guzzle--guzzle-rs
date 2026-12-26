@@ -17,6 +17,7 @@ use super::cookie_jar::{
 };
 use super::set_cookie::SetCookie;
 use crate::exception::instance_of;
+use crate::non_serializable_trait::serialize_exception;
 
 /// `new \RuntimeException($message, 0, $previous)`.
 fn runtime(message: impl Into<php_value::PhpString>, previous: Option<Value>) -> Value {
@@ -228,6 +229,10 @@ impl PhpObject for FileCookieJar {
 
     fn properties(&self) -> PhpArray {
         PhpArray::new()
+    }
+
+    fn serialize_exception(&self) -> Option<Thrown> {
+        Some(serialize_exception(self.class()))
     }
 
     fn instance_of(&self, class: &str) -> bool {

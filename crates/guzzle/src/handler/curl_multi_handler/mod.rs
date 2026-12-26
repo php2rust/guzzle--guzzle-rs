@@ -41,6 +41,7 @@ use super::curl_share_handle_state::CurlShareHandleState;
 use super::easy_handle::EasyRef;
 use super::{clock, curl_functions, curl_version, host_validator};
 use crate::exception::{ResponseClass, TransferClass, TransferException, invalid_argument};
+use crate::non_serializable_trait::serialize_exception;
 use crate::php::{
     self, Invokable, as_request, empty, error, from_thrown, get, to_float, to_thrown,
 };
@@ -838,6 +839,10 @@ impl PhpObject for CurlMultiHandler {
 
     fn properties(&self) -> PhpArray {
         PhpArray::new()
+    }
+
+    fn serialize_exception(&self) -> Option<Thrown> {
+        Some(serialize_exception(self.class()))
     }
 
     fn methods(&self) -> Vec<String> {

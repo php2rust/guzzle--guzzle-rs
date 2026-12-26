@@ -44,6 +44,7 @@ use crate::exception::{
     NetworkClass, TRANSFER_EXCEPTION, TransferClass, TransferException, instance_of,
     invalid_argument,
 };
+use crate::non_serializable_trait::serialize_exception;
 use crate::php::{self, Invokable, as_request, call, get, is_callable, isset, to_float, to_thrown};
 use crate::transfer_stats::TransferStats;
 use crate::{multiplexing, transport_sharing};
@@ -574,6 +575,10 @@ impl PhpObject for StreamHandler {
 
     fn properties(&self) -> PhpArray {
         PhpArray::new()
+    }
+
+    fn serialize_exception(&self) -> Option<Thrown> {
+        Some(serialize_exception(self.class()))
     }
 
     fn methods(&self) -> Vec<String> {

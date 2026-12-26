@@ -85,6 +85,8 @@ fn test_automatically_decompress_gzip() {
 #[rstest]
 #[case::upper_gzip("GZIP", gzencode(b"test"))]
 #[case::mixed_gzip("Gzip", gzencode(b"test"))]
+#[case::lower_x_gzip("x-gzip", gzencode(b"test"))]
+#[case::upper_x_gzip("X-GZIP", gzencode(b"test"))]
 #[case::upper_deflate("DEFLATE", gzcompress(b"test"))]
 #[case::upper_raw_deflate("DEFLATE", gzdeflate(b"test"))]
 fn test_automatically_decompresses_content_codings_case_insensitively(
@@ -104,7 +106,7 @@ fn test_automatically_decompresses_content_codings_case_insensitively(
 
 /// `undecodedContentCodingProvider()`.
 #[rstest]
-#[case::x_gzip("x-gzip")]
+#[case::br("br")]
 #[case::list("gzip, identity")]
 fn test_leaves_other_content_codings_encoded(#[case] coding: &str) {
     let content = gzencode(b"test");

@@ -13,22 +13,21 @@ use std::fmt;
 use guzzle_promises::exception::Throws;
 use guzzle_promises::{PromiseRef, callback};
 use guzzle_psr7::utils::{ModifyRequestChanges, modify_request};
-use guzzle_psr7::{
-    HttpFactory, Request, Response, message, uri_comparator, uri_redactor, uri_resolver,
-};
+use guzzle_psr7::{Request, Response, message, uri_comparator, uri_redactor, uri_resolver};
 use php2rs_compatibility_tools::value::{
     Key, PhpArray, PhpObject, PhpString, Thrown, Value, numeric,
 };
-use psr_http_factory::{StreamFactoryInterface, UriFactoryInterface};
 use psr_http_message::{MessageInterface, RequestInterface, ResponseInterface, Uri as PsrUri};
 use symfony_deprecation_contracts::{Deprecation, with_handler};
 
 use crate::exception::{ResponseClass, TransferException, instance_of, invalid_argument};
+use crate::factory::{StreamFactory, UriFactory};
+use crate::idn;
+use crate::non_serializable_trait::serialize_exception;
 use crate::php::{
     self, Invokable, as_request, as_response, empty, error, from_thrown, get, request_value,
     response_value, to_thrown, uri_value,
 };
-use crate::{idn, request_options};
 
 /// `RedirectMiddleware::HISTORY_HEADER`.
 pub const HISTORY_HEADER: &str = "X-Guzzle-Redirect-History";
@@ -188,15 +187,11 @@ impl RedirectMiddleware {
             Some(Value::Array(p)) => p.values().filter_map(Value::to_php_string).collect(),
             _ => Vec::new(),
         };
-        check_factory(
-            options,
-            request_options::URI_FACTORY,
-            "Psr\\Http\\Message\\UriFactoryInterface",
-        )?;
+        let uri_factory = UriFactory::require(options)?;
         let uri = with_handler(
             |_: &Deprecation| {},
             || -> Throws<PsrUri> {
-                let uri = redirect_uri(request, response, &protocols)?;
+                let uri = redirect_uri(&uri_factory, request, response, &protocols)?;
                 let idn_options = idn::normalize_conversion_option(
                     get(options, "idn_conversion").unwrap_or(&Value::Null),
                 )?;
@@ -294,24 +289,6 @@ fn bad_response(
     .into_value()
 }
 
-/// Throws when a factory option is set to a value that is not the
-/// factory interface; any other factory than guzzle-psr7's is not
-/// supported yet.
-pub(crate) fn check_factory(options: &PhpArray, option: &str, interface: &str) -> Throws<()> {
-    match get(options, option) {
-        None | Some(Value::Null) => Ok(()),
-        Some(Value::Object(o)) if o.instance_of(interface) => Err(error(
-            "LogicException",
-            format!("{option}: only guzzlehttp/psr7's HttpFactory is supported"),
-        )),
-        Some(_) => Err(invalid_argument(
-            format!("{option} must be an instance of {interface}"),
-            0,
-            None,
-        )),
-    }
-}
-
 /// The `Referer` of the redirected request, when the settings ask for one
 /// and the scheme stays the same.
 fn redirect_referer(
@@ -396,12 +373,7 @@ fn redirect_request_modifiers(
     if method.as_bytes() == b"QUERY" && matches!(status_code, 301 | 302) {
         return Ok(Vec::new());
     }
-    check_factory(
-        options,
-        request_options::STREAM_FACTORY,
-        "Psr\\Http\\Message\\StreamFactoryInterface",
-    )?;
-    let body = HttpFactory::new().create_stream(b"").map_err(from_thrown)?;
+    let body = StreamFactory::require(options)?.create_stream(b"")?;
     let method = if matches!(method.as_bytes(), b"GET" | b"HEAD" | b"OPTIONS") {
         method
     } else {
@@ -417,15 +389,28 @@ fn redirect_request_modifiers(
     ])
 }
 
-fn redirect_uri(request: &Request, response: &Response, protocols: &[PhpString]) -> Throws<PsrUri> {
+fn redirect_uri(
+    factory: &UriFactory,
+    request: &Request,
+    response: &Response,
+    protocols: &[PhpString],
+) -> Throws<PsrUri> {
     let location = response.get_header_line(b"Location");
-    let resolved = HttpFactory::new()
+    let resolved = factory
         .create_uri(location.as_bytes())
-        .and_then(|location_uri| uri_resolver::resolve(&request.get_uri(), &location_uri));
+        .and_then(|location_uri| {
+            let resolved =
+                uri_resolver::resolve(&request.get_uri(), &location_uri).map_err(from_thrown)?;
+            let is_relative =
+                location_uri.get_scheme().is_empty() && location_uri.get_authority().is_empty();
+            if is_relative && !factory.is_http_factory() {
+                return factory.create_uri(resolved.to_php_string().as_bytes());
+            }
+            Ok(resolved)
+        });
     let resolved = match resolved {
         Ok(uri) => uri,
-        Err(t) => {
-            let e = from_thrown(t);
+        Err(e) => {
             if !instance_of(&e, "InvalidArgumentException") {
                 return Err(e);
             }
@@ -497,6 +482,10 @@ impl PhpObject for RedirectMiddleware {
 
     fn properties(&self) -> PhpArray {
         PhpArray::new()
+    }
+
+    fn serialize_exception(&self) -> Option<Thrown> {
+        Some(serialize_exception(self.class()))
     }
 
     fn methods(&self) -> Vec<String> {

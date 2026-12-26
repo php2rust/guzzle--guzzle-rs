@@ -32,6 +32,7 @@ use psr_http_message::{MessageInterface, ResponseInterface, Uri as PsrUri};
 
 use crate::auth_middleware::AuthMiddleware;
 use crate::exception::{ancestors, instance_of};
+use crate::handler::proxy::Proxied;
 use crate::handler::{CurlHandler, CurlMultiHandler, MockHandler, StreamHandler};
 use crate::handler_stack::HandlerStack;
 use crate::prepare_body_middleware::PrepareBodyMiddleware;
@@ -102,6 +103,7 @@ fn as_invokable(object: &Object) -> Option<&dyn Invokable> {
         RetryMiddleware,
         RedirectMiddleware,
         AuthMiddleware,
+        Proxied,
     );
     None
 }
