@@ -1,9 +1,9 @@
 //! Port of Handler/ChunkedBodyStream.php: decodes the chunked transfer
 //! coding of a response body, with the framing rules libcurl applies.
 //!
-//! `detach()` of an unread body gives a resource over the decoder, as of a
-//! partly read one: php-value has no `dechunk` filter to put on the
-//! transport.
+//! `detach()` of an unread body gives a resource over the decoder, with the
+//! metadata of the transport: the port has no `dechunk` filter to put on
+//! the transport.
 //!
 //! Upstream: guzzlehttp/guzzle src/Handler/ChunkedBodyStream.php
 
@@ -16,6 +16,7 @@ use php2rs_compatibility_tools::value::stream::Resource;
 use php2rs_compatibility_tools::value::{PhpString, Thrown, Value};
 use psr_http_message::{Stream as PsrStream, StreamInterface, Whence};
 
+use super::dechunked_resource::dechunked_resource;
 use super::stream_methods::{decorated, metadata_after_failure};
 use super::transfer_byte_counter::add_body_length;
 use crate::php::lock;
@@ -385,12 +386,19 @@ impl StreamInterface for ChunkedBodyStream {
             return self.decorated_detach();
         }
         state.detachable = false;
+        let unread = state.position == 0
+            && state.decoder.expect == Expect::Size
+            && state.decoder.rest().is_empty()
+            && state.decoder.failure.is_none();
         let decoder = Self {
             state: Mutex::new(state.clone()),
         };
         state.decoder.clear();
         state.stream = None;
         drop(state);
+        if unread {
+            return Some(dechunked_resource(Arc::new(decoder)));
+        }
         StreamWrapper::get_resource(Arc::new(decoder)).ok()
     }
 

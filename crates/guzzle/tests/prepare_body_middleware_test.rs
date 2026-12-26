@@ -25,13 +25,10 @@ fn string_stream(body: &str) -> PsrStream {
     stream_for(body.into(), &PhpArray::new()).unwrap()
 }
 
-/// `Psr7\Utils::streamFor(\fopen(__DIR__.'/../composer.json', 'r'))`: this
-/// repository's upstream copy of composer.json.
+/// `Psr7\Utils::streamFor(\fopen(__DIR__.'/../composer.json', 'r'))`,
+/// with a small file.
 fn composer_json() -> PsrStream {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../upstream/guzzlehttp/guzzle/composer.json"
-    );
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/composer.json");
     let file = try_fopen(path.as_bytes(), b"r").unwrap();
     stream_for(StreamSource::Value(Value::Resource(file)), &PhpArray::new()).unwrap()
 }

@@ -13,6 +13,7 @@ pub mod curl_share_handle_state;
 pub mod curl_version;
 pub mod deadline_source_stream;
 pub mod debug_resource;
+mod dechunked_resource;
 pub mod declared_length_stream;
 pub mod easy_handle;
 pub mod encoded_body_stream;

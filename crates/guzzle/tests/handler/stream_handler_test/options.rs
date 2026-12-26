@@ -374,6 +374,8 @@ fn test_sends_only_explicit_content_length_from_unknown_body() {
     let handler = default_handler();
 
     let headers = arr([("Content-Length", Value::from("3"))]);
+    // The decorator closes the source when it goes.
+    let kept = Stream::clone(&body);
     run(
         &handler,
         &request_with_body("PUT", &url(&server), &headers, body),
@@ -385,6 +387,7 @@ fn test_sends_only_explicit_content_length_from_unknown_body() {
     assert_eq!(request.get_header_line(b"Content-Length"), "3");
     assert_eq!(request.get_body().to_php_string().unwrap(), "abc");
     assert_eq!(source.get_contents().unwrap(), "def");
+    drop(kept);
 }
 
 #[test]

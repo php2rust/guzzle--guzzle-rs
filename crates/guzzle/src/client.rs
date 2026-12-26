@@ -466,7 +466,7 @@ fn create_body_stream(body: &Value, factory: &StreamFactory) -> Throws<PsrStream
         Value::Null => factory.create_stream(b""),
         Value::String(body) => factory.create_stream(body.as_bytes()),
         Value::Object(object) if !object.instance_of("Iterator") && object.is_stringable() => {
-            let body = body.to_php_string().unwrap_or_default();
+            let body = object.to_php_string().unwrap_or_default();
             factory.create_stream(body.as_bytes())
         }
         Value::Object(object) if object.instance_of("Iterator") || is_callable(body) => {
