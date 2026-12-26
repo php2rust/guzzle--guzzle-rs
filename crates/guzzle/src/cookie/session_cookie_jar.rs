@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex};
 use guzzle_promises::Exception;
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::{Request, Response};
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
 
 use super::cookie_jar::{CookieJar, CookieJarInterface, CookieRef, cookie_ref, jar_instance_of};
 use super::file_cookie_jar::{decode_cookies, encode_cookies};

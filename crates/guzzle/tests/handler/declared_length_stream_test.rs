@@ -1,9 +1,9 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/DeclaredLengthStreamTest.php
 
-use guzzle::handler::declared_length_stream::DeclaredLengthStream;
 use guzzle_psr7::exception::{self, TIMEOUT_EXCEPTION};
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::utils::copy_to_stream;
+use php2rs_guzzle_guzzle::handler::declared_length_stream::DeclaredLengthStream;
 use psr_http_message::Stream as PsrStream;
 
 use crate::body_streams::{

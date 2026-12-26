@@ -3,7 +3,7 @@
 //! Upstream: guzzlehttp/guzzle src/Handler/ProxyTls.php
 
 use guzzle_promises::exception::Throws;
-use php_value::{Key, PhpString, Value};
+use php2rs_compatibility_tools::value::{Key, PhpString, Value};
 
 use crate::exception::invalid_argument;
 

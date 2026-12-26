@@ -2,8 +2,8 @@
 //!
 //! Upstream: none
 
-use php_hash::{Output, hash};
-use php_value::random::random_array;
+use php2rs_compatibility_tools::hash::{Output, hash};
+use php2rs_compatibility_tools::value::random::random_array;
 
 use super::State;
 use super::message::Head;

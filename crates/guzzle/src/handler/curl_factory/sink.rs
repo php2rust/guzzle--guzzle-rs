@@ -7,9 +7,10 @@ use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::lazy_open_stream::LazyOpenStream;
 use guzzle_psr7::utils::{stream_for, stream_from_value, try_fopen};
 use guzzle_psr7::{HttpFactory, Request, diagnostic_value};
-use php_value::path::{dirname, to_path};
-use php_value::stream::Resource;
-use php_value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::path::{dirname, to_path};
+use php2rs_compatibility_tools::value::stream::Resource;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use psr_http_factory::StreamFactoryInterface;
 use psr_http_message::Stream;
 
 use super::proxy::request_error;

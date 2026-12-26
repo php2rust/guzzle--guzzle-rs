@@ -6,12 +6,12 @@
 use guzzle_psr7::Request;
 use guzzle_psr7::exception::TIMEOUT_EXCEPTION;
 use guzzle_psr7::utils::caseless_equals;
-use php_value::{PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpString, Thrown, Value};
 use psr_http_message::{MessageInterface, RequestInterface};
 
 use super::header_processor::{self, trim};
-use crate::exception::{TransferClass, TransferException};
-use crate::php::{from_thrown, to_thrown};
+use crate::exception::{TransferClass, TransferException, instance_of};
+use crate::php::{catch_exception, from_thrown, to_thrown};
 
 /// `new RequestException($message, $request, 0, $previous)` as a value.
 fn request_exception(
@@ -140,21 +140,20 @@ impl RequestFraming {
     /// `None` when unknown.
     pub fn body_size(request: &Request) -> Result<Option<i64>, Value> {
         let body = request.get_body();
-        let Some(size) = body.get_size() else {
+        let failed = |thrown| {
+            body_exception(
+                request,
+                thrown,
+                "Timed out while determining the request body size",
+                "Failed to determine the request body size",
+            )
+        };
+        let Some(size) = body.get_size().map_err(failed)? else {
             return Ok(None);
         };
         if size < 0 {
-            let e = from_thrown(Thrown::new(
-                "RuntimeException",
-                "Request body size must not be negative",
-                0,
-            ));
-            return Err(body_exception(
-                request,
-                e,
-                "Timed out while determining the request body size",
-                "Failed to determine the request body size",
-            ));
+            let message = "Request body size must not be negative";
+            return Err(failed(Thrown::new("RuntimeException", message, 0)));
         }
         if body.is_seekable() {
             return Ok(Some(size));
@@ -177,9 +176,14 @@ impl RequestFraming {
     pub fn materialize(&self) -> Result<PhpString, Value> {
         let body = self.request.get_body();
         let Some(content_length) = self.content_length else {
-            // `(string) $body`: StreamInterface::to_php_string() of
-            // guzzle-psr7 cannot throw.
-            return Ok(body.to_php_string());
+            return body.to_php_string().map_err(|thrown| {
+                body_exception(
+                    &self.request,
+                    thrown,
+                    "Timed out while reading the request body",
+                    "Failed to read the request body",
+                )
+            });
         };
         if content_length == 0 {
             return Ok(PhpString::from(""));
@@ -188,7 +192,7 @@ impl RequestFraming {
             body.rewind().map_err(|t| {
                 body_exception(
                     &self.request,
-                    from_thrown(t),
+                    t,
                     "Timed out while rewinding the request body",
                     "Failed to rewind the request body",
                 )
@@ -201,7 +205,7 @@ impl RequestFraming {
             let chunk = body.read(limit).map_err(|t| {
                 body_exception(
                     &self.request,
-                    from_thrown(t),
+                    t,
                     "Timed out while reading the request body",
                     "Failed to read the request body",
                 )
@@ -228,18 +232,22 @@ impl RequestFraming {
     }
 }
 
-/// The `RequestException` for an exception thrown by the body.
+/// The `RequestException` for an `\Exception` thrown by the body; an
+/// `\Error` stays as it is.
 fn body_exception(
     request: &Request,
-    exception: Value,
+    thrown: Thrown,
     timeout_message: &str,
     fallback_message: &str,
 ) -> Value {
-    let is_timeout = matches!(&exception, Value::Object(o) if o.instance_of(TIMEOUT_EXCEPTION));
-    let message = to_thrown(&exception).message;
-    let message = if is_timeout {
+    let message = thrown.message.clone();
+    let exception = match catch_exception(thrown) {
+        Ok(exception) => exception,
+        Err(error) => return error,
+    };
+    let message = if instance_of(&exception, TIMEOUT_EXCEPTION) {
         PhpString::from(timeout_message)
-    } else if message.as_bytes().is_empty() {
+    } else if message.is_empty() {
         PhpString::from(fallback_message)
     } else {
         message

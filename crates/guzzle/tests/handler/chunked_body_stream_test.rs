@@ -1,10 +1,10 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/ChunkedBodyStreamTest.php
 
-use guzzle::handler::chunked_body_stream::ChunkedBodyStream;
 use guzzle_psr7::exception::TIMEOUT_EXCEPTION;
 use guzzle_psr7::utils::{StreamSource, copy_to_string, stream_for, try_fopen};
-use php_value::stream::{fclose, fwrite, rewind};
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::stream::{fclose, fwrite, rewind};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::chunked_body_stream::ChunkedBodyStream;
 use psr_http_message::Stream as PsrStream;
 use rstest::rstest;
 
@@ -115,7 +115,7 @@ fn test_reports_failure_rather_than_stale_timeout(#[case] wire: &str, #[case] me
 fn test_discards_buffered_bytes_on_close() {
     let body = ChunkedBodyStream::new(stream(b"3\r\nabc\r\n0\r\n\r\n")) as PsrStream;
     assert_eq!(read(&body, 1), "a");
-    body.close();
+    body.close().unwrap();
     assert_failure(body.read(1), "Stream is detached");
 }
 

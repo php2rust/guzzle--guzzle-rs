@@ -1,9 +1,11 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/EasyHandleTest.php
 
-use guzzle::exception::{RESPONSE_EXCEPTION, RESPONSE_TRANSFER_EXCEPTION, instance_of};
-use guzzle::handler::easy_handle::EasyHandle;
 use guzzle_psr7::Response;
-use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_guzzle_guzzle::exception::{
+    RESPONSE_EXCEPTION, RESPONSE_TRANSFER_EXCEPTION, instance_of,
+};
+use php2rs_guzzle_guzzle::handler::easy_handle::EasyHandle;
 use psr_http_message::{MessageInterface as _, ResponseInterface as _};
 use rstest::rstest;
 

@@ -3,7 +3,7 @@
 //! Upstream: guzzlehttp/guzzle src/Handler/Protocols.php
 
 use guzzle_promises::exception::Throws;
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 use crate::exception::invalid_argument;
 

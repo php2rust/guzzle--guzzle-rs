@@ -10,7 +10,7 @@ use guzzle_promises::exception::Throws;
 use guzzle_psr7::exception::TIMEOUT_EXCEPTION;
 use guzzle_psr7::utils::{ascii_to_upper, caseless_equals};
 use guzzle_psr7::{Request, diagnostic_value};
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_HTTP_VERSION_1_0, CURL_HTTP_VERSION_1_1, CURL_HTTP_VERSION_2_0,
     CURL_HTTP_VERSION_2_PRIOR_KNOWLEDGE, CURL_HTTP_VERSION_3, CURL_HTTP_VERSION_3ONLY,
     CURL_IPRESOLVE_V4, CURL_IPRESOLVE_V6, CURL_SSLVERSION_DEFAULT, CURL_SSLVERSION_MAX_TLSv1_0,
@@ -28,10 +28,10 @@ use php_curl::constants::{
     CURLOPT_UPLOAD, CURLOPT_URL, CURLOPT_VERBOSE, CURLOPT_WRITEFUNCTION, CURLOPT_XFERINFOFUNCTION,
     CURLPROTO_HTTP, CURLPROTO_HTTPS,
 };
-use php_value::numeric::int_cast;
-use php_value::path::{pathinfo_extension, to_path};
-use php_value::string::trim;
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::numeric::int_cast;
+use php2rs_compatibility_tools::value::path::{pathinfo_extension, to_path};
+use php2rs_compatibility_tools::value::string::trim;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 use psr_http_message::{MessageInterface as _, RequestInterface as _};
 
 use super::callbacks;

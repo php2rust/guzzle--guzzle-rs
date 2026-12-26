@@ -5,20 +5,24 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use guzzle::handler::curl_factory::internals::{requires_fresh_connection, tunnel_signature};
-use guzzle::handler::curl_factory::{CurlFactory, CurlFactoryInterface as _, ShareHandle};
-use guzzle::handler::curl_functions::{Capture, capture};
-use guzzle::handler::curl_share_handle_state::CurlShareHandleState;
-use guzzle::transport_sharing;
 use guzzle_psr7::Request;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_VERSION_SSL, CURLHEADER_SEPARATE, CURLOPT_CONNECT_TO, CURLOPT_FORBID_REUSE,
     CURLOPT_FRESH_CONNECT, CURLOPT_HEADEROPT, CURLOPT_HTTPHEADER, CURLOPT_HTTPPROXYTUNNEL,
     CURLOPT_PROXY, CURLOPT_PROXY_KEYPASSWD, CURLOPT_PROXY_SSLKEY, CURLOPT_PROXY_TLSAUTH_PASSWORD,
     CURLOPT_PROXYHEADER, CURLOPT_PROXYTYPE, CURLOPT_PROXYUSERPWD, CURLPROXY_SOCKS5,
 };
-use php_curl::curl_share_init;
-use php_value::{PhpArray, PhpObject, PhpString, Value};
+use php2rs_compatibility_tools::curl::curl_share_init;
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Value};
+use php2rs_guzzle_guzzle::handler::curl_factory::internals::{
+    requires_fresh_connection, tunnel_signature,
+};
+use php2rs_guzzle_guzzle::handler::curl_factory::{
+    CurlFactory, CurlFactoryInterface as _, ShareHandle,
+};
+use php2rs_guzzle_guzzle::handler::curl_functions::{Capture, capture};
+use php2rs_guzzle_guzzle::handler::curl_share_handle_state::CurlShareHandleState;
+use php2rs_guzzle_guzzle::transport_sharing;
 use rstest::rstest;
 
 use super::proxy::{proxy, proxy_array};

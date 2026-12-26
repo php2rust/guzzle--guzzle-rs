@@ -1,10 +1,10 @@
 //! Upstream: guzzlehttp/guzzle tests/MessageFormatterTest.php
 
-use guzzle::MessageFormatter;
-use guzzle::exception::{ResponseClass, TransferException};
-use guzzle::message_formatter::MessageFormatterInterface as _;
 use guzzle_psr7::{Request, Response, message};
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_guzzle_guzzle::MessageFormatter;
+use php2rs_guzzle_guzzle::exception::{ResponseClass, TransferException};
+use php2rs_guzzle_guzzle::message_formatter::MessageFormatterInterface as _;
 use psr_http_message::{MessageInterface as _, RequestInterface as _, ResponseInterface as _};
 use rstest::rstest;
 

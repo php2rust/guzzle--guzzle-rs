@@ -6,8 +6,9 @@
 
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::utils::{ascii_to_lower, ascii_to_upper, caseless_equals};
-use php_hash::Output;
-use php_value::PhpString;
+use php2rs_compatibility_tools::hash as php_hash;
+use php2rs_compatibility_tools::hash::Output;
+use php2rs_compatibility_tools::value::PhpString;
 use psr_http_message::{RequestInterface, ResponseInterface};
 
 use crate::handler::header_processor::trim;

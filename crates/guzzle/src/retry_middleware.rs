@@ -8,7 +8,7 @@ use std::fmt;
 use guzzle_promises::create::rejection_for;
 use guzzle_promises::exception::Throws;
 use guzzle_promises::{PromiseRef, callback};
-use php_value::{PhpArray, PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
 
 use crate::php::{self, Invokable, as_response, callable, error, get, to_thrown};
 

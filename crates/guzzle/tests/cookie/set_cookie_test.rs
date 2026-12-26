@@ -1,7 +1,7 @@
 //! Upstream: guzzlehttp/guzzle tests/Cookie/SetCookieTest.php
 
-use guzzle::cookie::SetCookie;
-use php_value::{Key, PhpArray, Value, clock, dateparse};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, clock, dateparse};
+use php2rs_guzzle_guzzle::cookie::SetCookie;
 use rstest::rstest;
 
 use super::{attributes, set_cookie};

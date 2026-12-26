@@ -12,15 +12,17 @@ use guzzle_promises::exception::{Throws, is_throwable};
 use guzzle_promises::{PromiseRef, as_promise, callback};
 use guzzle_psr7::utils::stream_from_value;
 use guzzle_psr7::{Request, Response};
-use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value, path, stream};
+use php2rs_compatibility_tools::value::{
+    PhpArray, PhpObject, PhpString, Thrown, Value, path, stream,
+};
 use psr_http_message::MessageInterface;
 
 use super::clock;
 use crate::exception::{ResponseClass, TransferException, invalid_argument};
 use crate::handler_stack::HandlerStack;
 use crate::php::{
-    self, Invokable, as_request, as_response, error, get, is_callable, is_numeric, isset, to_float,
-    to_thrown,
+    self, Invokable, as_request, as_response, error, from_thrown, get, is_callable, is_numeric,
+    isset, to_float, to_thrown,
 };
 use crate::transfer_stats::TransferStats;
 
@@ -141,7 +143,8 @@ impl MockHandler {
                 if let Some(res) = as_response(&value)
                     && let Some(sink) = get(&options, "sink")
                 {
-                    write_sink(sink, &res.get_body().to_php_string())?;
+                    let contents = res.get_body().to_php_string().map_err(from_thrown)?;
+                    write_sink(sink, &contents)?;
                 }
                 Ok(value)
             })

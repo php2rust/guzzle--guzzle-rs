@@ -1,25 +1,21 @@
 [workspace]
-members = ["crates/*"]
+members = ["crates/guzzle", "old-name"]
 resolver = "3"
 
 [workspace.dependencies]
-php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
+php2rs-compatibility-tools = { version = "0.1.0", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
 # strtotime() of the date texts that php-value does not read.
-php-date = { package = "php2rust-date", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
 # PHP's curl, hash and intl extensions.
-php-curl = { package = "php2rust-curl", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
-php-hash = { package = "php2rust-hash", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
-php-intl = { package = "php2rust-intl", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
 # psr/http-message, the interfaces of the messages upstream sends.
-psr-http-message = { git = "https://github.com/php2rust/php-fig--http-message-rs", branch = "main" }
+psr-http-message = { package = "php2rs-php-fig-http-message", version = "0.1.0", git = "https://github.com/php2rust/php-fig--http-message-rs", branch = "main" }
 # psr/log (PSR-3), the logger of Middleware::log().
-psr-log = { git = "https://github.com/php2rust/php-fig--log-rs", branch = "main" }
+psr-log = { package = "php2rs-php-fig-log", version = "0.1.0", git = "https://github.com/php2rust/php-fig--log-rs", branch = "main" }
 # guzzlehttp/psr7 and guzzlehttp/promises, which upstream requires.
-guzzle-psr7 = { git = "https://github.com/php2rust/guzzle--psr7-rs", branch = "main" }
-psr-http-factory = { git = "https://github.com/php2rust/php-fig--http-factory-rs", branch = "main" }
+guzzle-psr7 = { package = "php2rs-guzzle-psr7", version = "0.1.0", git = "https://github.com/php2rust/guzzle--psr7-rs", branch = "main" }
+psr-http-factory = { package = "php2rs-php-fig-http-factory", version = "0.1.0", git = "https://github.com/php2rust/php-fig--http-factory-rs", branch = "main" }
 # symfony/deprecation-contracts.
-symfony-deprecation-contracts = { package = "php2rust-symfony-deprecation-contracts", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
-guzzle-promises = { git = "https://github.com/php2rust/guzzle--promises-rs", branch = "main" }
+symfony-deprecation-contracts = { package = "php2rs-rustfony-deprecation-contracts", version = "0.1.0", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
+guzzle-promises = { package = "php2rs-guzzle-promises", version = "0.1.0", git = "https://github.com/php2rust/guzzle--promises-rs", branch = "main" }
 
 # Lints for every member (`[lints] workspace = true`), the same rule set as
 # symfony-rs and php2rust-compatibility-tools, plus the Google Rust style

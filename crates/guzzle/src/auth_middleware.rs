@@ -15,10 +15,13 @@ use guzzle_psr7::utils::{
     StreamSource, ascii_to_lower, caseless_equals, copy_to_stream, stream_for, stream_from_value,
 };
 use guzzle_psr7::{HttpFactory, Request, Response, Uri, message, uri_comparator};
-use php_hash::{Output, hash_hmac};
-use php_value::random::random_array;
-use php_value::url::bin2hex;
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value, base64};
+use php2rs_compatibility_tools::hash::{Output, hash_hmac};
+use php2rs_compatibility_tools::value::random::random_array;
+use php2rs_compatibility_tools::value::url::bin2hex;
+use php2rs_compatibility_tools::value::{
+    Key, PhpArray, PhpObject, PhpString, Thrown, Value, base64,
+};
+use psr_http_factory::StreamFactoryInterface;
 use psr_http_message::{
     MessageInterface, RequestInterface, ResponseInterface, Stream as PsrStream, Uri as PsrUri,
 };
@@ -29,8 +32,8 @@ use crate::exception::{
     ResponseClass, TransferException, as_transfer_exception, instance_of, invalid_argument,
 };
 use crate::php::{
-    self, Invokable, as_request, as_response, callable, error, from_thrown, get, request_value,
-    response_value, to_thrown,
+    self, Invokable, as_request, as_response, callable, catch_exception, error, from_thrown, get,
+    request_value, response_value, to_thrown,
 };
 use crate::redirect_middleware::check_factory;
 use crate::{host_identity, request_options};
@@ -255,7 +258,7 @@ impl AuthMiddleware {
         request: &Request,
         credentials: &Credentials,
     ) -> Throws<Option<Request>> {
-        if request.get_body().get_size() != Some(0) {
+        if known_size(&request.get_body())? != Some(0) {
             return Ok(None);
         }
         let Some(key) = digest_cache_key(request) else {
@@ -359,11 +362,8 @@ impl AuthMiddleware {
         if (retries > 0 && !challenge.stale) || retries >= DIGEST_MAX_RETRIES {
             return restored();
         }
-        if let Err(e) = rewind_body_for_retry(request, body_withheld) {
-            let e = from_thrown(e);
-            if !instance_of(&e, "Exception") {
-                return Err(e);
-            }
+        if let Err(thrown) = rewind_body_for_retry(request, body_withheld) {
+            let e = catch_exception(thrown)?;
             let response = restore_original_sink(request, response, probe_options)?;
             return Err(response_exception(
                 "Digest authentication failed because the request body could not be rewound",
@@ -385,7 +385,7 @@ impl AuthMiddleware {
         let Some(authorization) = self.authorization(request, &challenge, credentials, nc)? else {
             return restored();
         };
-        response.get_body().close();
+        response.get_body().close().map_err(from_thrown)?;
         remember_digest_nonce_count(&mut nonce_counts, &challenge, nc + 1);
 
         let mut retry_options = options.clone();
@@ -573,7 +573,7 @@ fn response_exception(
 /// challenge, and whether a body was withheld.
 fn probe_request(request: &Request, options: &PhpArray) -> Throws<(Request, bool)> {
     let mut probe = request.without_header(b"Authorization");
-    if probe.get_body().get_size() == Some(0) {
+    if known_size(&probe.get_body())? == Some(0) {
         return Ok((probe, false));
     }
     probe = probe
@@ -748,11 +748,22 @@ fn is_redirect_like_response(response: &Response) -> bool {
         && matches!(response.get_status_code(), 301 | 302 | 303 | 307 | 308)
 }
 
+/// The size of the body, `None` when it is unknown or asking for it
+/// throws an `\Exception`.
+fn known_size(body: &PsrStream) -> Throws<Option<i64>> {
+    body.get_size()
+        .or_else(|thrown| catch_exception(thrown).map(|_| None))
+}
+
 fn rewind_body_for_retry(request: &Request, body_withheld: bool) -> Result<(), Thrown> {
     let body = request.get_body();
     if !body_withheld {
-        if body.get_size() == Some(0) {
-            return Ok(());
+        match body.get_size() {
+            Ok(Some(0)) => return Ok(()),
+            Err(thrown) => {
+                catch_exception(thrown).map_err(|e| to_thrown(&e))?;
+            }
+            Ok(_) => {}
         }
         return message::rewind_body(request);
     }
@@ -826,8 +837,14 @@ fn restore_original_sink_on_rejection(options: &PhpArray, reason: Value) -> Prom
         // A transfer that fails before a body byte leaves the sink
         // untouched.
         let body = response.get_body();
-        if !body.is_readable() || body.get_size() == Some(0) {
+        if !body.is_readable() {
             return None;
+        }
+        match body.get_size().map_err(from_thrown) {
+            Ok(Some(0)) => return None,
+            // PHP catches an `\Exception` and copies.
+            Err(e) if !instance_of(&e, "Exception") => return Some(e),
+            Ok(_) | Err(_) => {}
         }
         Some(
             restore_original_sink(e.get_request(), response, options)

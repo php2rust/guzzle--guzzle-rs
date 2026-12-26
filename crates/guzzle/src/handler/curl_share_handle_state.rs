@@ -10,9 +10,11 @@
 use std::iter;
 
 use guzzle_promises::exception::Throws;
-use php_curl::CurlShareHandle;
-use php_curl::constants::{CURL_LOCK_DATA_DNS, CURL_LOCK_DATA_SSL_SESSION, CURLSHOPT_SHARE};
-use php_value::{PhpArray, PhpObject, Value};
+use php2rs_compatibility_tools::curl::CurlShareHandle;
+use php2rs_compatibility_tools::curl::constants::{
+    CURL_LOCK_DATA_DNS, CURL_LOCK_DATA_SSL_SESSION, CURLSHOPT_SHARE,
+};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Value};
 
 use super::{curl_functions, curl_version};
 use crate::exception::invalid_argument;

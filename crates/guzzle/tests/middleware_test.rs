@@ -2,20 +2,23 @@
 
 use std::sync::{Arc, Mutex};
 
-use guzzle::body_summarizer::BodySummarizer;
-use guzzle::cookie::{CookieJar, SetCookie, as_cookie_jar};
-use guzzle::exception::{
-    CLIENT_EXCEPTION, REQUEST_EXCEPTION, SERVER_EXCEPTION, TransferClass, TransferException,
-    instance_of,
-};
-use guzzle::message_formatter::{MessageFormatter, MessageFormatterInterface};
-use guzzle::php::{self, as_request, as_response, callable, request_value, response_value};
-use guzzle::{HandlerStack, middleware};
 use guzzle_promises::create::rejection_for;
 use guzzle_promises::exception::Throws;
 use guzzle_promises::{State, as_promise};
 use guzzle_psr7::{Request, Response};
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use php2rs_guzzle_guzzle::body_summarizer::BodySummarizer;
+use php2rs_guzzle_guzzle::cookie::{CookieJar, SetCookie, as_cookie_jar};
+use php2rs_guzzle_guzzle::exception::{
+    CLIENT_EXCEPTION, REQUEST_EXCEPTION, SERVER_EXCEPTION, TransferClass, TransferException,
+    instance_of,
+};
+use php2rs_guzzle_guzzle::message_formatter::{MessageFormatter, MessageFormatterInterface};
+use php2rs_guzzle_guzzle::php::{
+    self, as_request, as_response, callable, request_value, response_value,
+};
+use php2rs_guzzle_guzzle::{HandlerStack, middleware};
 use psr_http_message::{MessageInterface, RequestInterface, ResponseInterface};
 use psr_log::{Context, LogLevel, LoggerInterface};
 

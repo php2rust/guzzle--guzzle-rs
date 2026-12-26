@@ -3,11 +3,11 @@
 use std::slice;
 use std::sync::Arc;
 
-use guzzle::cookie::cookie_jar::{CookieArg, snapshot};
-use guzzle::cookie::{CookieJar, CookieJarInterface, SetCookie, cookie_ref};
 use guzzle_psr7::{Request, Response};
-use php_value::datetime::gmdate;
-use php_value::{Key, PhpArray, PhpString, Thrown, Value, clock};
+use php2rs_compatibility_tools::value::datetime::gmdate;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Thrown, Value, clock};
+use php2rs_guzzle_guzzle::cookie::cookie_jar::{CookieArg, snapshot};
+use php2rs_guzzle_guzzle::cookie::{CookieJar, CookieJarInterface, SetCookie, cookie_ref};
 use psr_http_message::{MessageInterface, RequestInterface, Uri as PsrUri, UriInterface};
 use rstest::rstest;
 
@@ -157,7 +157,7 @@ impl UriInterface for HostUri {
     fn with_scheme(&self, _: &[u8]) -> Result<PsrUri, Thrown> {
         unreachable!("not called")
     }
-    fn with_user_info(&self, _: &[u8], _: Option<&[u8]>) -> PsrUri {
+    fn with_user_info(&self, _: &[u8], _: Option<&[u8]>) -> Result<PsrUri, Thrown> {
         unreachable!("not called")
     }
     fn with_host(&self, _: &[u8]) -> Result<PsrUri, Thrown> {
@@ -182,7 +182,9 @@ impl UriInterface for HostUri {
 
 /// A request whose URI has this host.
 fn request_to_host(host: &'static str) -> Request {
-    let request = get("http://example.com/").with_uri(Arc::new(HostUri(host)), true);
+    let request = get("http://example.com/")
+        .with_uri(Arc::new(HostUri(host)), true)
+        .unwrap();
     assert_eq!(request.get_uri().get_host().as_bytes(), host.as_bytes());
     request
 }

@@ -2,7 +2,7 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Exception/ConnectTimeoutExceptionTest.php
 
-use guzzle::exception::{
+use php2rs_guzzle_guzzle::exception::{
     CONNECT_EXCEPTION, NETWORK_EXCEPTION, NETWORK_EXCEPTION_INTERFACE, NETWORK_TIMEOUT_EXCEPTION,
     NetworkClass, REQUEST_EXCEPTION_INTERFACE, TransferException,
 };

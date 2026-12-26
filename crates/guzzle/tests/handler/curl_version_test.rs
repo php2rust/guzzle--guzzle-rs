@@ -1,10 +1,10 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlVersionTest.php
 
-use guzzle::exception::CONNECT_EXCEPTION;
-use guzzle::handler::curl_version::{self, VersionInfo, set_version_info};
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_VERSION_HTTP2, CURL_VERSION_HTTP3, CURL_VERSION_HTTPS_PROXY, CURL_VERSION_SSL,
 };
+use php2rs_guzzle_guzzle::exception::CONNECT_EXCEPTION;
+use php2rs_guzzle_guzzle::handler::curl_version::{self, VersionInfo, set_version_info};
 
 use crate::support::{expect_thrown, get};
 

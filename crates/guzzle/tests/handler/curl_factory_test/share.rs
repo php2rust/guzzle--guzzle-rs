@@ -2,17 +2,19 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlFactoryTest.php
 
-use guzzle::handler::curl_factory::{CurlFactory, CurlFactoryInterface as _, ShareHandle};
-use guzzle::handler::curl_functions::{Capture, capture};
-use guzzle::handler::curl_share_handle_state::CurlShareHandleState;
-use guzzle::transport_sharing;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_VERSION_SSL, CURLOPT_FORBID_REUSE, CURLOPT_FRESH_CONNECT, CURLOPT_PROXYHEADER,
     CURLOPT_PROXYUSERPWD, CURLOPT_SHARE,
 };
-use php_curl::{CurlShareHandle, curl_share_init};
-use php_value::object::StringableObject;
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::curl::{CurlShareHandle, curl_share_init};
+use php2rs_compatibility_tools::value::object::StringableObject;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::curl_factory::{
+    CurlFactory, CurlFactoryInterface as _, ShareHandle,
+};
+use php2rs_guzzle_guzzle::handler::curl_functions::{Capture, capture};
+use php2rs_guzzle_guzzle::handler::curl_share_handle_state::CurlShareHandleState;
+use php2rs_guzzle_guzzle::transport_sharing;
 use rstest::rstest;
 
 use super::{INVALID_ARGUMENT, URL, create, create_on, curl, curl_version, raw, raw_options};

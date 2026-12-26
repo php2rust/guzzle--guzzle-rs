@@ -1,10 +1,10 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/ProxyEnvTest.php
 
-use guzzle::handler::proxy_env::{
+use guzzle_psr7::Uri;
+use php2rs_compatibility_tools::value::{PhpString, Value};
+use php2rs_guzzle_guzzle::handler::proxy_env::{
     get_no_proxy, get_proxy_for_scheme, resolve_proxy_selection, split_no_proxy,
 };
-use guzzle_psr7::Uri;
-use php_value::{PhpString, Value};
 
 use crate::support::{Environment, list, with_environments};
 

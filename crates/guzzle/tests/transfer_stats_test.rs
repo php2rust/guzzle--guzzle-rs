@@ -4,9 +4,9 @@
 
 use std::sync::Arc;
 
-use guzzle::TransferStats;
 use guzzle_psr7::{Request, Response};
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_guzzle_guzzle::TransferStats;
 use psr_http_message::RequestInterface;
 
 use crate::support::{same_request, same_response};

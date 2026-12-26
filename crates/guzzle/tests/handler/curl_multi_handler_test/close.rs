@@ -2,16 +2,16 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlMultiHandlerTest.php
 
-use guzzle::handler::curl_factory::CurlFactoryInterface as _;
-use guzzle::handler::curl_multi_handler::Phase;
 use guzzle_promises::utils::queue;
 use guzzle_promises::{PromiseRef, callback};
 use guzzle_psr7::utils::try_fopen;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURLOPT_PREREQFUNCTION, CURLOPT_PROGRESSFUNCTION, CURLOPT_XFERINFOFUNCTION,
 };
-use php_value::stream::{Resource, fwrite};
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::stream::{Resource, fwrite};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::curl_factory::CurlFactoryInterface as _;
+use php2rs_guzzle_guzzle::handler::curl_multi_handler::Phase;
 
 use super::{
     CLOSED, HANDLER_CLOSED, Slot, URL, USE_AFTER_CLOSE, are_set, assert_closed, assert_no_requests,

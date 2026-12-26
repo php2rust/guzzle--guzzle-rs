@@ -1,12 +1,12 @@
 //! Upstream: guzzlehttp/guzzle tests/PoolTest.php
 
-use guzzle::exception::{CLIENT_EXCEPTION, INVALID_ARGUMENT_EXCEPTION, instance_of};
-use guzzle::php::{self, as_request, as_response, as_uri, callable, response_value};
-use guzzle::{Client, HandlerStack, Pool};
 use guzzle_promises::{Promise, PromiseInterface, PromisorInterface, Throws, as_promise};
 use guzzle_psr7::{Request, Response};
-use php_value::object::ArrayIterator;
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::object::ArrayIterator;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_guzzle_guzzle::exception::{CLIENT_EXCEPTION, INVALID_ARGUMENT_EXCEPTION, instance_of};
+use php2rs_guzzle_guzzle::php::{self, as_request, as_response, as_uri, callable, response_value};
+use php2rs_guzzle_guzzle::{Client, HandlerStack, Pool};
 use psr_http_message::RequestInterface;
 use rstest::rstest;
 

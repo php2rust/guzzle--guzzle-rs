@@ -5,8 +5,8 @@
 
 use guzzle_psr7::rfc3986;
 use guzzle_psr7::utils::ascii_to_lower;
-use php_value::filter::{FILTER_VALIDATE_IP, filter_var};
-use php_value::{PhpString, Value};
+use php2rs_compatibility_tools::value::filter::{FILTER_VALIDATE_IP, filter_var};
+use php2rs_compatibility_tools::value::{PhpString, Value};
 
 use crate::handler::host_validator::is_numeric_ipv4_host;
 

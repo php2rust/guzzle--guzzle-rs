@@ -1,10 +1,10 @@
 //! Upstream: guzzlehttp/guzzle tests/Cookie/FileCookieJarTest.php
 
-use guzzle::cookie::cookie_jar::snapshot;
-use guzzle::cookie::{CookieJarInterface, FileCookieJar};
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::diagnostic_value;
-use php_value::{PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpString, Value};
+use php2rs_guzzle_guzzle::cookie::cookie_jar::snapshot;
+use php2rs_guzzle_guzzle::cookie::{CookieJarInterface, FileCookieJar};
 use psr_http_message::MessageInterface;
 use rstest::{fixture, rstest};
 

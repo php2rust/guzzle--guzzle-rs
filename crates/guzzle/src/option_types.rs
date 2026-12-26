@@ -6,7 +6,7 @@
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::diagnostic_value::escape;
 use guzzle_psr7::utils::stream_from_value;
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use crate::cookie::as_cookie_jar;
 use crate::exception::invalid_argument;

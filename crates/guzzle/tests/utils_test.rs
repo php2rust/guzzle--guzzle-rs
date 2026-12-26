@@ -5,11 +5,13 @@
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use guzzle::exception::INVALID_ARGUMENT_EXCEPTION;
-use guzzle::php::callable;
-use guzzle::utils::{choose_handler, default_user_agent, set_default_handler_factory};
-use guzzle::{Client, HandlerStack};
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::exception::INVALID_ARGUMENT_EXCEPTION;
+use php2rs_guzzle_guzzle::php::callable;
+use php2rs_guzzle_guzzle::utils::{
+    choose_handler, default_user_agent, set_default_handler_factory,
+};
+use php2rs_guzzle_guzzle::{Client, HandlerStack};
 use rstest::rstest;
 
 use crate::support::{Calls, arr, expect_thrown, mock, res, status};

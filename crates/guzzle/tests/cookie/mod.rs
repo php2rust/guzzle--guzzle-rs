@@ -7,8 +7,8 @@ mod file_cookie_jar_test;
 mod session_cookie_jar_test;
 mod set_cookie_test;
 
-use guzzle::cookie::{CookieJarInterface, CookieRef, SetCookie, cookie_ref};
-use php_value::{PhpArray, Value, clock};
+use php2rs_compatibility_tools::value::{PhpArray, Value, clock};
+use php2rs_guzzle_guzzle::cookie::{CookieJarInterface, CookieRef, SetCookie, cookie_ref};
 
 use crate::support::strings;
 

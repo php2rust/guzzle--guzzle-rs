@@ -14,8 +14,8 @@ use std::fmt;
 use guzzle_promises::exception::Exception;
 use guzzle_psr7::exception::{MALFORMED_URI_EXCEPTION, TIMEOUT_EXCEPTION};
 use guzzle_psr7::{Request, Response, diagnostic_value, uri_redactor};
-use php_value::value::new_object;
-use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::value::new_object;
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, Value};
 use psr_http_message::{RequestInterface, ResponseInterface};
 
 use crate::body_summarizer::{BodySummarizer, BodySummarizerInterface};

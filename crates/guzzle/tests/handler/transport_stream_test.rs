@@ -3,9 +3,9 @@
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use guzzle::handler::transport_stream::TransportStream;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
-use php_value::{PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpString, Value};
+use php2rs_guzzle_guzzle::handler::transport_stream::TransportStream;
 use psr_http_message::StreamInterface as _;
 
 use crate::body_streams::stream;

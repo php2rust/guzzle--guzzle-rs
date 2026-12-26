@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::utils::{ascii_to_lower, caseless_equals};
 use guzzle_psr7::{Request, Response};
-use php_value::{Object, PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{Object, PhpArray, PhpObject, PhpString, Thrown, Value};
 use psr_http_message::{MessageInterface, RequestInterface};
 
 use super::set_cookie::SetCookie;

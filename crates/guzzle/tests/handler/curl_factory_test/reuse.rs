@@ -2,18 +2,18 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlFactoryTest.php
 
-use guzzle::handler::CurlHandler;
-use guzzle::handler::curl_factory::CurlFactoryInterface as _;
-use guzzle::handler::curl_functions::{Capture, capture, captured};
-use guzzle::php::as_int;
-use guzzle::transfer_stats::as_transfer_stats;
 use guzzle_psr7::Request;
 use guzzle_psr7::utils::stream_for;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_VERSION_SSL, CURLINFO_HTTP_CODE, CURLINFO_REDIRECT_TIME, CURLINFO_SIZE_UPLOAD,
     CURLOPT_FORBID_REUSE,
 };
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::CurlHandler;
+use php2rs_guzzle_guzzle::handler::curl_factory::CurlFactoryInterface as _;
+use php2rs_guzzle_guzzle::handler::curl_functions::{Capture, capture, captured};
+use php2rs_guzzle_guzzle::php::as_int;
+use php2rs_guzzle_guzzle::transfer_stats::as_transfer_stats;
 use rstest::rstest;
 
 use super::headers::receive;

@@ -2,12 +2,12 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlFactoryTest.php
 
-use guzzle::handler::curl_factory::internals::{
+use php2rs_compatibility_tools::curl::constants::CURLE_OPERATION_TIMEOUTED;
+use php2rs_compatibility_tools::value::PhpString;
+use php2rs_guzzle_guzzle::handler::curl_factory::internals::{
     ErrorContext, redact_handler_stats, redact_proxy_user_info, rejection,
 };
-use guzzle::handler::easy_handle::EasyHandle;
-use php_curl::constants::CURLE_OPERATION_TIMEOUTED;
-use php_value::PhpString;
+use php2rs_guzzle_guzzle::handler::easy_handle::EasyHandle;
 use rstest::rstest;
 
 use crate::support::{

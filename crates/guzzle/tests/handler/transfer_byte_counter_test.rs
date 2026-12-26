@@ -1,7 +1,7 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/TransferByteCounterTest.php
 
-use guzzle::handler::transfer_byte_counter::{add, progress_value_to_int};
-use php_value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_guzzle_guzzle::handler::transfer_byte_counter::{add, progress_value_to_int};
 use rstest::rstest;
 
 use crate::support::std_class;

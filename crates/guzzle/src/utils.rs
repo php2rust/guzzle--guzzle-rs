@@ -10,7 +10,7 @@
 use std::sync::Mutex;
 
 use guzzle_promises::exception::Throws;
-use php_value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
 use symfony_deprecation_contracts::trigger_deprecation;
 
 use crate::exception::invalid_argument;

@@ -2,13 +2,13 @@
 
 use std::sync::Arc;
 
-use guzzle::exception::{REQUEST_EXCEPTION, instance_of};
-use guzzle::handler::request_framing::RequestFraming;
 use guzzle_psr7::Request;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::no_seek_stream::NoSeekStream;
 use guzzle_psr7::utils::{StreamSource, stream_for};
-use php_value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_guzzle_guzzle::exception::{REQUEST_EXCEPTION, instance_of};
+use php2rs_guzzle_guzzle::handler::request_framing::RequestFraming;
 use psr_http_message::{MessageInterface, RequestInterface, Stream as PsrStream};
 use rstest::rstest;
 

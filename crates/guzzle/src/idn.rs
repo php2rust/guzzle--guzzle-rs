@@ -5,16 +5,16 @@
 
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::{HttpFactory, idna, rfc3986};
-pub use php_intl::idn::{IDNA_DEFAULT, IDNA_NONTRANSITIONAL_TO_ASCII};
-use php_intl::idn::{
+pub use php2rs_compatibility_tools::intl::idn::{IDNA_DEFAULT, IDNA_NONTRANSITIONAL_TO_ASCII};
+use php2rs_compatibility_tools::intl::idn::{
     IDNA_ERROR_BIDI, IDNA_ERROR_CONTEXTJ, IDNA_ERROR_DISALLOWED, IDNA_ERROR_DOMAIN_NAME_TOO_LONG,
     IDNA_ERROR_EMPTY_LABEL, IDNA_ERROR_HYPHEN_3_4, IDNA_ERROR_INVALID_ACE_LABEL,
     IDNA_ERROR_LABEL_HAS_DOT, IDNA_ERROR_LABEL_TOO_LONG, IDNA_ERROR_LEADING_COMBINING_MARK,
     IDNA_ERROR_LEADING_HYPHEN, IDNA_ERROR_PUNYCODE, IDNA_ERROR_TRAILING_HYPHEN,
     INTL_IDNA_VARIANT_UTS46, idn_to_ascii,
 };
-use php_value::Value;
-use php_value::string::truthy;
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::string::truthy;
 use psr_http_factory::UriFactoryInterface;
 use psr_http_message::Uri as PsrUri;
 

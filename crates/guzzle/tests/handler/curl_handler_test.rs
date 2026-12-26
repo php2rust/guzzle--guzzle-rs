@@ -6,20 +6,23 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-use guzzle::handler::curl_factory::{CurlFactory, CurlFactoryInterface, FactoryObject};
-use guzzle::handler::curl_functions::{Capture, capture, captured};
-use guzzle::handler::easy_handle::EasyRef;
-use guzzle::handler::{CurlHandler, clock};
-use guzzle::php::as_response;
-use guzzle::{multiplexing, transport_sharing};
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::utils::{stream_for, stream_to_value, try_fopen};
 use guzzle_psr7::{HttpFactory, Request};
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_LOCK_DATA_DNS, CURL_LOCK_DATA_SSL_SESSION, CURLOPT_SHARE, CURLSHOPT_SHARE,
 };
-use php_value::stream::{fclose, is_resource};
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::stream::{fclose, is_resource};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_guzzle_guzzle::handler::curl_factory::{
+    CurlFactory, CurlFactoryInterface, FactoryObject,
+};
+use php2rs_guzzle_guzzle::handler::curl_functions::{Capture, capture, captured};
+use php2rs_guzzle_guzzle::handler::easy_handle::EasyRef;
+use php2rs_guzzle_guzzle::handler::{CurlHandler, clock};
+use php2rs_guzzle_guzzle::php::as_response;
+use php2rs_guzzle_guzzle::{multiplexing, transport_sharing};
+use psr_http_factory::StreamFactoryInterface;
 use psr_http_message::{MessageInterface as _, RequestInterface as _, Stream};
 use rcgen::CertifiedKey;
 use rstest::rstest;
@@ -181,7 +184,7 @@ fn test_caller_owned_write_only_resource_sink_does_not_use_stream_factory() {
 
     assert_eq!(status(&response), 200);
     assert_eq!(factory.calls.load(Ordering::Relaxed), 0);
-    body(&response).close();
+    body(&response).close().unwrap();
     assert!(is_resource(&Value::Resource(sink.clone())));
     fclose(&sink).unwrap();
     assert_eq!(file.read(), "hi there");
@@ -513,7 +516,7 @@ fn test_rejects_a_foreign_uri_host_with_an_authority_delimiter_without_connectin
         port: Some(server.port().into()),
         ..ForeignUri::default()
     };
-    let request = get(&url(&server)).with_uri(Arc::new(uri), true);
+    let request = get(&url(&server)).with_uri(Arc::new(uri), true).unwrap();
     assert_not_transferred(&server, &request, "must be a valid RFC 3986 host");
 }
 
@@ -593,7 +596,7 @@ fn test_proxy_tls_verifies_an_https_proxy() {
     let proxy_tls = Value::Array(arr([("verify", path.clone())]));
     let response = run(&handler, &request, &options("proxy_tls", proxy_tls)).unwrap();
     let body = as_response(&response).unwrap().get_body();
-    assert_eq!(body.to_php_string().as_bytes(), b"ok");
+    assert_eq!(body.to_php_string().unwrap().as_bytes(), b"ok");
 
     // `verify` is for the origin only.
     expect_thrown(

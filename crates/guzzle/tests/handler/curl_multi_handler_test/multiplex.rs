@@ -4,17 +4,17 @@
 
 use std::sync::Arc;
 
-use guzzle::handler::curl_factory::FactoryObject;
-use guzzle::handler::curl_version::set_version_info;
-use guzzle::multiplexing;
 use guzzle_promises::PromiseRef;
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::Request;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_VERSION_HTTP2, CURL_VERSION_HTTP3, CURLAUTH_DIGEST, CURLMOPT_PIPELINING,
     CURLOPT_FRESH_CONNECT, CURLOPT_HTTPAUTH, CURLOPT_PIPEWAIT,
 };
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::curl_factory::FactoryObject;
+use php2rs_guzzle_guzzle::handler::curl_version::set_version_info;
+use php2rs_guzzle_guzzle::multiplexing;
 use rstest::rstest;
 
 use super::{

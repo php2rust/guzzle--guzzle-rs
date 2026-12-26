@@ -2,18 +2,20 @@
 
 use std::sync::Arc;
 
-use guzzle::exception::{
-    BAD_RESPONSE_EXCEPTION, INVALID_ARGUMENT_EXCEPTION, TOO_MANY_REDIRECTS_EXCEPTION, instance_of,
-};
-use guzzle::handler::MockHandler;
-use guzzle::php::{as_request, as_response, as_uri, callable, request_value};
-use guzzle::redirect_middleware::{HISTORY_HEADER, RedirectMiddleware, STATUS_HISTORY_HEADER};
-use guzzle::{Client, HandlerStack, middleware};
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::no_seek_stream::NoSeekStream;
 use guzzle_psr7::utils::{StreamSource, stream_for};
-use php_value::object::StdClass;
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_guzzle_guzzle::exception::{
+    BAD_RESPONSE_EXCEPTION, INVALID_ARGUMENT_EXCEPTION, TOO_MANY_REDIRECTS_EXCEPTION, instance_of,
+};
+use php2rs_guzzle_guzzle::handler::MockHandler;
+use php2rs_guzzle_guzzle::php::{as_request, as_response, as_uri, callable, request_value};
+use php2rs_guzzle_guzzle::redirect_middleware::{
+    HISTORY_HEADER, RedirectMiddleware, STATUS_HISTORY_HEADER,
+};
+use php2rs_guzzle_guzzle::{Client, HandlerStack, middleware};
 use psr_http_message::{MessageInterface, RequestInterface};
 use rstest::rstest;
 
@@ -182,7 +184,7 @@ fn test_non_seekable_body_is_not_rewound_when_redirect_discards_body() {
 fn assert_bodiless_get(request: &Value) {
     let request = as_request(request).unwrap();
     assert_eq!(request.get_method().as_bytes(), b"GET");
-    assert_eq!(request.get_body().to_php_string().as_bytes(), b"");
+    assert_eq!(request.get_body().to_php_string().unwrap().as_bytes(), b"");
 }
 
 #[test]
@@ -587,7 +589,7 @@ fn assert_query(request: &Value, body: &str) {
     let request = as_request(request).unwrap();
     assert_eq!(request.get_method().as_bytes(), b"QUERY");
     assert_eq!(
-        request.get_body().to_php_string().as_bytes(),
+        request.get_body().to_php_string().unwrap().as_bytes(),
         body.as_bytes()
     );
 }
@@ -751,5 +753,5 @@ fn test_modify_request_follow_request_method_and_body(
         .modify_request(&request, &options, &response(200))
         .unwrap();
     assert_eq!(modified.get_method().as_bytes(), expected.as_bytes());
-    assert_eq!(modified.get_body().get_size(), Some(0));
+    assert_eq!(modified.get_body().get_size(), Ok(Some(0)));
 }

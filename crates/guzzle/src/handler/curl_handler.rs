@@ -9,7 +9,8 @@ use std::sync::{Arc, Mutex};
 use guzzle_promises::PromiseRef;
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::{Request, diagnostic_value};
-use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::curl as php_curl;
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, Value};
 
 use super::curl_factory::{CurlFactory, CurlFactoryInterface, FactoryObject, ShareHandle, finish};
 use super::curl_share_handle_state::CurlShareHandleState;

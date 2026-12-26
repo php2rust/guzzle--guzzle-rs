@@ -1,11 +1,18 @@
 [package]
-name = "guzzle"
-version = "0.1.0"
+name = "php2rs-guzzle-guzzle"
+# This crate's own version, then the version of guzzlehttp/guzzle it ports.
+version = "0.1.0+8.8.1"
 edition = "2024"
 license = "MIT"
+# Not published before the owner's decision.
 publish = false
 autotests = false
-description = "Port of guzzlehttp/guzzle: the parts symfony/http-client's GuzzleHttpHandler uses"
+description = "Port of guzzlehttp/guzzle to Rust, with the behaviour of the PHP package"
+repository = "https://github.com/php2rust/guzzle--guzzle-rs"
+homepage = "https://www.php2rust.io/"
+readme = "README.md"
+keywords = ["php", "php2rust", "guzzle", "http-client"]
+include = ["/src", "/README.md", "/LICENSE*"]
 
 [dependencies]
 # Exceptions are PHP objects, as promises are rejected with them.
@@ -17,11 +24,7 @@ flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 gethostname = "1"
 # The ordered arrays of CurlMultiHandler, as in php-value.
 indexmap = "2"
-php-curl = { workspace = true }
-php-date = { workspace = true }
-php-hash = { workspace = true }
-php-intl = { workspace = true }
-php-value = { workspace = true }
+php2rs-compatibility-tools = { workspace = true, features = ["curl", "date", "hash", "http-stream", "intl", "value"] }
 psr-http-factory = { workspace = true }
 psr-http-message = { workspace = true }
 psr-log = { workspace = true }

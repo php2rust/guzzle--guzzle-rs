@@ -9,7 +9,7 @@ use std::fmt;
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::utils::{ModifyRequestChanges, modify_request};
 use guzzle_psr7::{Request, mime_type};
-use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value, numeric};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, Value, numeric};
 use psr_http_message::MessageInterface;
 
 use crate::handler::request_framing::RequestFraming;

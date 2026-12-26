@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::diagnostic_value;
-use php_value::{PhpArray, PhpObject, Thrown, Value, value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value, value};
 
 use crate::php::{self, Invokable, error, is_callable, to_thrown};
 use crate::{middleware, utils};

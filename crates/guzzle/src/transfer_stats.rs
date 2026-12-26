@@ -6,7 +6,7 @@
 use std::fmt;
 
 use guzzle_psr7::{Request, Response};
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
 use psr_http_message::{RequestInterface, Uri as PsrUri};
 
 use crate::php::{request_value, response_value};

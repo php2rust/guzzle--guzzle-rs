@@ -2,10 +2,10 @@
 
 use std::sync::{Arc, Mutex};
 
-use guzzle::cookie::cookie_jar::snapshot;
-use guzzle::cookie::{CookieJarInterface, Session, SessionCookieJar};
 use guzzle_promises::exception::Throws;
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use php2rs_guzzle_guzzle::cookie::cookie_jar::snapshot;
+use php2rs_guzzle_guzzle::cookie::{CookieJarInterface, Session, SessionCookieJar};
 use rstest::rstest;
 
 use super::{INVALID_JSON, in_seconds, store};

@@ -1,7 +1,7 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/UriDiagnosticTest.php
 
-use guzzle::handler::uri_diagnostic::redact_in_message;
 use guzzle_psr7::Uri;
+use php2rs_guzzle_guzzle::handler::uri_diagnostic::redact_in_message;
 use rstest::rstest;
 
 #[rstest]

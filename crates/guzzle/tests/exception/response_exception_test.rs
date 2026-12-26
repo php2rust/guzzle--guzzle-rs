@@ -2,11 +2,11 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Exception/ResponseExceptionTest.php
 
-use guzzle::exception::{
+use php2rs_compatibility_tools::value::Value;
+use php2rs_guzzle_guzzle::exception::{
     INVALID_ARGUMENT_EXCEPTION, NETWORK_EXCEPTION_INTERFACE, REQUEST_EXCEPTION,
     REQUEST_EXCEPTION_INTERFACE, ResponseClass, TransferException, instance_of,
 };
-use php_value::Value;
 
 use crate::support::{
     exception, get, is, message, response, response_with_body, same_object, same_request,

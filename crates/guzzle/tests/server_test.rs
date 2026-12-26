@@ -181,7 +181,10 @@ fn gives_the_received_requests() {
     assert_eq!(request.get_method().to_string(), "POST");
     let uri = request.get_uri().to_php_string().to_string();
     assert_eq!(uri, "http://example.com:81/a?b=c");
-    assert_eq!(request.get_body().to_php_string().to_string(), "abc");
+    assert_eq!(
+        request.get_body().to_php_string().unwrap().to_string(),
+        "abc"
+    );
     server.flush();
     assert_eq!(server.received().len(), 0);
 }

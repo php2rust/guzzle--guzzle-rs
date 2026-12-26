@@ -22,7 +22,7 @@ use std::thread;
 
 use guzzle_psr7::uri::Uri;
 use guzzle_psr7::{Request, Response};
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use psr_http_message::{MessageInterface as _, RequestInterface as _, ResponseInterface as _};
 
 use self::connection::Connection;
@@ -55,6 +55,7 @@ pub enum Part {
     UntilClosed,
 }
 
+#[expect(clippy::fallible_impl_from, reason = "a test body can be read")]
 impl From<&Response> for Queued {
     fn from(response: &Response) -> Self {
         let headers = response.get_headers();
@@ -66,7 +67,7 @@ impl From<&Response> for Queued {
             status: response.get_status_code(),
             reason: response.get_reason_phrase().to_string(),
             headers: headers.collect(),
-            body: response.get_body().to_php_string().to_vec(),
+            body: response.get_body().to_php_string().unwrap().to_vec(),
         }
     }
 }
@@ -194,5 +195,5 @@ fn to_request(received: &Received) -> Request {
             uri = uri.with_port(Some(port)).unwrap();
         }
     }
-    request.with_uri(uri, false)
+    request.with_uri(uri, false).unwrap()
 }

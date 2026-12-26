@@ -2,7 +2,7 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Exception/NetworkExceptionTest.php
 
-use guzzle::exception::{
+use php2rs_guzzle_guzzle::exception::{
     GUZZLE_EXCEPTION, NETWORK_EXCEPTION_INTERFACE, NetworkClass, REQUEST_EXCEPTION_INTERFACE,
     TRANSFER_EXCEPTION, TransferException,
 };

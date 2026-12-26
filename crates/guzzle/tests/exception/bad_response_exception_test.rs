@@ -2,7 +2,7 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Exception/BadResponseExceptionTest.php
 
-use guzzle::exception::{RESPONSE_EXCEPTION, ResponseClass, TransferException};
+use php2rs_guzzle_guzzle::exception::{RESPONSE_EXCEPTION, ResponseClass, TransferException};
 
 use crate::support::{
     exception, get, is, message, response, same_object, same_request, same_response,

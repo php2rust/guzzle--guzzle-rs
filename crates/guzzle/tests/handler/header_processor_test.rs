@@ -1,8 +1,8 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/HeaderProcessorTest.php
 
-use guzzle::handler::header_processor::{self, ParsedHeaders};
 use guzzle_promises::exception::Throws;
-use php_value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_guzzle_guzzle::handler::header_processor::{self, ParsedHeaders};
 use rstest::rstest;
 
 use crate::support::{arr, expect_thrown, list, strings};

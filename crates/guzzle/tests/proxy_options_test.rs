@@ -1,10 +1,10 @@
 //! Upstream: guzzlehttp/guzzle tests/ProxyOptionsTest.php
 
-use guzzle::proxy_options::{
+use guzzle_psr7::utils::uri_for;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_guzzle_guzzle::proxy_options::{
     is_host_in_no_proxy, is_uri_in_no_proxy, normalize_no_proxy, proxy_scheme, resolve,
 };
-use guzzle_psr7::utils::uri_for;
-use php_value::{PhpArray, PhpString, Value};
 use rstest::rstest;
 use symfony_deprecation_contracts::collect;
 

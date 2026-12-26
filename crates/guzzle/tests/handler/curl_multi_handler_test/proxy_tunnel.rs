@@ -4,16 +4,16 @@
 
 use std::sync::Arc;
 
-use guzzle::handler::curl_factory::FactoryObject;
-use guzzle::handler::curl_multi_handler::{Entry, Token};
-use guzzle::handler::easy_handle::{EasyHandle, EasyRef};
 use guzzle_promises::promise::Promise;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURLMOPT_MAX_HOST_CONNECTIONS, CURLMOPT_MAX_TOTAL_CONNECTIONS, CURLOPT_FORBID_REUSE,
     CURLOPT_FRESH_CONNECT,
 };
-use php_curl::{CurlMultiHandle, curl_init};
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::curl::{CurlMultiHandle, curl_init};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::curl_factory::FactoryObject;
+use php2rs_guzzle_guzzle::handler::curl_multi_handler::{Entry, Token};
+use php2rs_guzzle_guzzle::handler::easy_handle::{EasyHandle, EasyRef};
 use rstest::rstest;
 
 use super::{

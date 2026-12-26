@@ -22,9 +22,9 @@ use guzzle_psr7::utils::{
     stream_for, stream_from_value, stream_to_value,
 };
 use guzzle_psr7::{Request, rfc3986, uri_resolver};
-use php_value::json::{self, EncodeFailure, JSON_THROW_ON_ERROR};
-use php_value::url::{QueryEncoding, http_build_query_with};
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::json::{self, EncodeFailure, JSON_THROW_ON_ERROR};
+use php2rs_compatibility_tools::value::url::{QueryEncoding, http_build_query_with};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
 use psr_http_message::{MessageInterface, RequestInterface, Stream as PsrStream, Uri as PsrUri};
 use symfony_deprecation_contracts::trigger_deprecation;
 
@@ -114,7 +114,9 @@ impl Client {
     pub fn send_async(&self, request: &Request, options: PhpArray) -> Throws<PromiseRef> {
         let options = self.prepare_defaults(options)?;
         let uri = build_uri(request.get_uri(), &options)?;
-        let request = request.with_uri(uri, should_preserve_host(request));
+        let request = request
+            .with_uri(uri, should_preserve_host(request))
+            .map_err(from_thrown)?;
         self.transfer(&request, options)
     }
 

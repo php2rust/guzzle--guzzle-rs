@@ -16,8 +16,10 @@ use guzzle_psr7::utils::{ModifyRequestChanges, modify_request};
 use guzzle_psr7::{
     HttpFactory, Request, Response, message, uri_comparator, uri_redactor, uri_resolver,
 };
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value, numeric};
-use psr_http_factory::UriFactoryInterface;
+use php2rs_compatibility_tools::value::{
+    Key, PhpArray, PhpObject, PhpString, Thrown, Value, numeric,
+};
+use psr_http_factory::{StreamFactoryInterface, UriFactoryInterface};
 use psr_http_message::{MessageInterface, RequestInterface, ResponseInterface, Uri as PsrUri};
 use symfony_deprecation_contracts::{Deprecation, with_handler};
 
@@ -325,7 +327,10 @@ fn redirect_referer(
     if !wanted || uri.get_scheme() != request_uri.get_scheme() {
         return Ok(None);
     }
-    let mut referer = request_uri.with_user_info(b"", None).with_fragment(b"");
+    let mut referer = request_uri
+        .with_user_info(b"", None)
+        .map_err(from_thrown)?
+        .with_fragment(b"");
     if cross_origin {
         referer = referer
             .with_path(b"/")

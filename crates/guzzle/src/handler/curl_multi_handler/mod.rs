@@ -23,15 +23,15 @@ use guzzle_promises::utils::queue;
 use guzzle_promises::{PromiseInterface, PromiseRef};
 use guzzle_psr7::{Request, diagnostic_value, utils};
 use indexmap::IndexMap;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURLM_CALL_MULTI_PERFORM, CURLM_OK, CURLMSG_DONE, CURLOPT_FRESH_CONNECT, CURLOPT_HTTPAUTH,
 };
-use php_curl::{
+use php2rs_compatibility_tools::curl::{
     CurlHandle, CurlMultiHandle, curl_multi_close, curl_multi_exec, curl_multi_info_read,
     curl_multi_init, curl_multi_select, curl_multi_strerror,
 };
-use php_value::error_handler::silence;
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::error_handler::silence;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
 use psr_http_message::MessageInterface as _;
 
 use self::options::Settings;

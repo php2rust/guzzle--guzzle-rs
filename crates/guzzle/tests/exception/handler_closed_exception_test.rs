@@ -2,7 +2,7 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Exception/HandlerClosedExceptionTest.php
 
-use guzzle::exception::{
+use php2rs_guzzle_guzzle::exception::{
     CLIENT_EXCEPTION_INTERFACE, GUZZLE_EXCEPTION, NETWORK_EXCEPTION_INTERFACE,
     REQUEST_EXCEPTION_INTERFACE, TRANSFER_EXCEPTION, TransferClass, TransferException,
 };

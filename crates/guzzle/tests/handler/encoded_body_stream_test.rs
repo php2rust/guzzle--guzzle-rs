@@ -1,6 +1,6 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/EncodedBodyStreamTest.php
 
-use guzzle::handler::encoded_body_stream::EncodedBodyStream;
+use php2rs_guzzle_guzzle::handler::encoded_body_stream::EncodedBodyStream;
 use psr_http_message::StreamInterface as _;
 
 use crate::body_streams::{assert_failure, stream};

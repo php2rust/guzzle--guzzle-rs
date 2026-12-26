@@ -1,10 +1,10 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/InflateBodyStreamTest.php
 
-use guzzle::handler::inflate_body_stream::InflateBodyStream;
 use guzzle_psr7::exception;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
-use php_value::Thrown;
-use php_value::stream::take_warnings;
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_compatibility_tools::value::stream::take_warnings;
+use php2rs_guzzle_guzzle::handler::inflate_body_stream::InflateBodyStream;
 use psr_http_message::Stream as PsrStream;
 use rstest::rstest;
 
@@ -90,7 +90,7 @@ fn test_returns_decoded_bytes_without_waiting_for_more_encoded_bytes() {
 fn test_decodes_compressed_stream(#[case] encoded: Vec<u8>, #[case] decoded: &str) {
     let source = stream(&encoded);
     let stream: PsrStream = InflateBodyStream::new(source.clone(), false);
-    assert_eq!(stream.to_php_string().to_string(), decoded);
+    assert_eq!(stream.to_php_string().unwrap().to_string(), decoded);
     assert!(stream.eof());
     assert!(source.eof());
 }
@@ -108,7 +108,7 @@ fn test_decodes_compressed_stream(#[case] encoded: Vec<u8>, #[case] decoded: &st
 #[case::gzip(vec![hex(GZIP)], &decoded())]
 fn test_decodes_body_labelled_deflate(#[case] pieces: Vec<Vec<u8>>, #[case] decoded: &str) {
     let stream = inflated(pieces, true);
-    assert_eq!(stream.to_php_string().to_string(), decoded);
+    assert_eq!(stream.to_php_string().unwrap().to_string(), decoded);
     assert!(stream.eof());
 }
 
@@ -203,7 +203,7 @@ fn test_propagates_source_exceptions_unchanged(#[case] exception: Thrown) {
 #[test]
 fn test_is_read_only_and_not_seekable() {
     let stream: PsrStream = InflateBodyStream::new(stream(&hex(DECODED)), false);
-    assert_eq!(stream.get_size(), None);
+    assert_eq!(stream.get_size(), Ok(None));
     assert!(!stream.is_writable());
     assert!(!stream.is_seekable());
     assert_failure(stream.rewind(), "Stream is not seekable");

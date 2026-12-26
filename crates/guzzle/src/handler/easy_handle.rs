@@ -9,8 +9,9 @@ use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::utils::caseless_contains;
 use guzzle_psr7::{HttpFactory, Request, Response};
-use php_curl::CurlHandle;
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::curl::CurlHandle;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
+use psr_http_factory::ResponseFactoryInterface;
 use psr_http_message::{MessageInterface as _, RequestInterface as _, Stream};
 
 use super::header_processor::{self, ParsedHeaders};
@@ -248,7 +249,7 @@ impl EasyHandle {
 
         let reason = reason.unwrap_or_default();
         let mut response = new_response(&self.options, status, &reason)?
-            .try_with_protocol_version(version.as_bytes())
+            .with_protocol_version(version.as_bytes())
             .map_err(from_thrown)?;
         for (name, value) in headers.iter() {
             response = response
@@ -293,7 +294,7 @@ fn new_response(options: &PhpArray, status: i64, reason: &PhpString) -> Throws<R
     let factory = get(options, request_options::RESPONSE_FACTORY)
         .filter(|_| isset(options, request_options::RESPONSE_FACTORY));
     let Some(factory) = factory else {
-        let response = HttpFactory::new().create_response(status, reason.as_bytes());
+        let response = HttpFactory::new().create_response(status, Some(reason.as_bytes()));
         return response.map_err(from_thrown);
     };
     let interface = "Psr\\Http\\Message\\ResponseFactoryInterface";

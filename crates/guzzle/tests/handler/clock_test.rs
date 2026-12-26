@@ -1,6 +1,6 @@
 //! Upstream: guzzlehttp/guzzle tests/Handler/ClockTest.php
 
-use guzzle::handler::clock;
+use php2rs_guzzle_guzzle::handler::clock;
 
 #[test]
 fn test_now() {

@@ -2,19 +2,19 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlFactoryTest.php
 
-use guzzle::handler::curl_factory::CurlFactoryInterface as _;
-use guzzle::handler::curl_factory::internals::default_conf;
-use guzzle::handler::tls_version::STREAM_CRYPTO_METHOD_TLSV1_1_CLIENT as TLS_1_1;
-use guzzle::multiplexing::{EAGER, NONE, REQUIRE_EAGER, REQUIRE_WAIT, WAIT};
 use guzzle_psr7::Request;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_HTTP_VERSION_1_1, CURL_HTTP_VERSION_2_0, CURL_HTTP_VERSION_2_PRIOR_KNOWLEDGE,
     CURL_HTTP_VERSION_3, CURL_HTTP_VERSION_3ONLY, CURL_SSLVERSION_TLSv1_2, CURL_VERSION_HTTP2,
     CURL_VERSION_HTTP3, CURL_VERSION_SSL, CURLAUTH_ANY, CURLAUTH_ANYSAFE, CURLAUTH_BASIC,
     CURLAUTH_DIGEST, CURLAUTH_NTLM, CURLOPT_HTTP_VERSION, CURLOPT_HTTPAUTH, CURLOPT_PIPEWAIT,
     CURLOPT_SSLVERSION,
 };
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::curl_factory::CurlFactoryInterface as _;
+use php2rs_guzzle_guzzle::handler::curl_factory::internals::default_conf;
+use php2rs_guzzle_guzzle::handler::tls_version::STREAM_CRYPTO_METHOD_TLSV1_1_CLIENT as TLS_1_1;
+use php2rs_guzzle_guzzle::multiplexing::{EAGER, NONE, REQUIRE_EAGER, REQUIRE_WAIT, WAIT};
 use rstest::rstest;
 
 use super::proxy::{assert_route, proxy, proxy_array};

@@ -6,12 +6,12 @@
 use std::fs;
 use std::sync::Arc;
 
-use guzzle::exception::RESPONSE_EXCEPTION;
-use guzzle::handler::CurlHandler;
-use guzzle::php::{as_response, callable};
-use guzzle::{Client, HandlerStack, middleware};
 use guzzle_psr7::utils::{StreamSource, stream_for, try_fopen};
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::exception::RESPONSE_EXCEPTION;
+use php2rs_guzzle_guzzle::handler::CurlHandler;
+use php2rs_guzzle_guzzle::php::{as_response, callable};
+use php2rs_guzzle_guzzle::{Client, HandlerStack, middleware};
 use psr_http_message::ResponseInterface as _;
 
 use crate::server::Server;

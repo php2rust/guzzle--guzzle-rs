@@ -8,8 +8,9 @@ use std::{fmt, fs};
 use guzzle_promises::Exception;
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::{Request, Response, diagnostic_value};
-use php_value::json::{self, JSON_HEX_TAG, JsonError};
-use php_value::{Key, PhpArray, PhpObject, Thrown, Value, path};
+use php2rs_compatibility_tools::value as php_value;
+use php2rs_compatibility_tools::value::json::{self, JSON_HEX_TAG, JsonError};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Thrown, Value, path};
 
 use super::cookie_jar::{
     CookieJar, CookieJarInterface, CookieRef, cookie_ref, jar_instance_of, snapshot,

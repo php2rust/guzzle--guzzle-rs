@@ -4,13 +4,13 @@
 
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::diagnostic_value;
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURLMOPT_CHUNK_LENGTH_PENALTY_SIZE, CURLMOPT_CONTENT_LENGTH_PENALTY_SIZE,
     CURLMOPT_MAX_CONCURRENT_STREAMS, CURLMOPT_MAX_HOST_CONNECTIONS, CURLMOPT_MAX_PIPELINE_LENGTH,
     CURLMOPT_MAX_TOTAL_CONNECTIONS, CURLMOPT_MAXCONNECTS, CURLMOPT_PIPELINING,
     CURLMOPT_PUSHFUNCTION,
 };
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 use super::super::curl_handler::{Factory, invalid, max_idle_handles};
 use super::super::curl_share_handle_state::CurlShareHandleState;

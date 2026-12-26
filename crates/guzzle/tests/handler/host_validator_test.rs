@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use guzzle::exception::instance_of;
-use guzzle::handler::host_validator::assert_request_host;
 use guzzle_psr7::{Request, Uri};
-use php_value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_guzzle_guzzle::exception::instance_of;
+use php2rs_guzzle_guzzle::handler::host_validator::assert_request_host;
 use psr_http_message::{MessageInterface, RequestInterface, Uri as PsrUri};
 use rstest::rstest;
 

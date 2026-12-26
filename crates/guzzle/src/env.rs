@@ -5,11 +5,10 @@
 //!
 //! Upstream: guzzlehttp/guzzle src/Env.php
 
-use php_value::PhpString;
-
-use crate::stand_ins::getenv;
+use php2rs_compatibility_tools::value::PhpString;
+use php2rs_compatibility_tools::value::env::getenv;
 
 /// `Env::get($name)`.
 pub fn get(name: &str) -> Option<PhpString> {
-    getenv(name)
+    getenv(name.as_bytes())
 }

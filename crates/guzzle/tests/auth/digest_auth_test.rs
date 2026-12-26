@@ -1,7 +1,7 @@
 //! Upstream: guzzlehttp/guzzle tests/Auth/DigestAuthTest.php
 
-use guzzle::auth::digest_auth::{self, DigestChallenge};
-use php_value::PhpString;
+use php2rs_compatibility_tools::value::PhpString;
+use php2rs_guzzle_guzzle::auth::digest_auth::{self, DigestChallenge};
 use rstest::rstest;
 
 use crate::support::{arr, get, list, new_response};

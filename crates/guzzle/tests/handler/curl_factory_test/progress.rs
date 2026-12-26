@@ -2,14 +2,14 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/CurlFactoryTest.php
 
-use guzzle::handler::curl_factory::CurlFactoryInterface as _;
-use guzzle::handler::easy_handle::EasyRef;
-use guzzle::php::{self, as_int, callable};
-use php_curl::constants::{
+use php2rs_compatibility_tools::curl::constants::{
     CURL_PREREQFUNC_OK, CURLE_ABORTED_BY_CALLBACK, CURLOPT_PREREQFUNCTION,
     CURLOPT_PROGRESSFUNCTION, CURLOPT_XFERINFOFUNCTION,
 };
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::curl_factory::CurlFactoryInterface as _;
+use php2rs_guzzle_guzzle::handler::easy_handle::EasyRef;
+use php2rs_guzzle_guzzle::php::{self, as_int, callable};
 
 use super::{REQUEST_EXCEPTION, URL, assert_invalid, curl, factory, finish, no_retry, raw};
 use crate::support::{

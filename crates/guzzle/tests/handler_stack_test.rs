@@ -2,11 +2,11 @@
 
 use std::sync::Arc;
 
-use guzzle::HandlerStack;
-use guzzle::cookie::CookieJar;
-use guzzle::php::{self, callable};
-use php_value::object::StdClass;
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::HandlerStack;
+use php2rs_guzzle_guzzle::cookie::CookieJar;
+use php2rs_guzzle_guzzle::php::{self, callable};
 
 use crate::support::{
     Calls, arr, expect_thrown, header_line, mock, req, res, res_with, send, status, uri_of,

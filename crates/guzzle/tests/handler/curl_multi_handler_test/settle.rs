@@ -5,12 +5,12 @@
 
 use std::sync::Arc;
 
-use guzzle::handler::clock;
-use guzzle::handler::curl_factory::FactoryObject;
-use guzzle::php::callable;
 use guzzle_promises::PromiseRef;
-use php_curl::constants::CURLM_INTERNAL_ERROR;
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::curl::constants::CURLM_INTERNAL_ERROR;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::clock;
+use php2rs_guzzle_guzzle::handler::curl_factory::FactoryObject;
+use php2rs_guzzle_guzzle::php::callable;
 
 use super::{
     Handler, REQUEST_EXCEPTION, URL, assert_no_requests, assert_ok, change_capture,

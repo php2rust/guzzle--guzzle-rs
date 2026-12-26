@@ -8,18 +8,18 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::{env, fs};
 
-use guzzle::HandlerStack;
-use guzzle::exception::{self, TransferException, as_transfer_exception};
-use guzzle::handler::MockHandler;
-use guzzle::php::{
-    self, as_request, as_response, callable, request_value, response_value, to_thrown,
-};
 use guzzle_promises::PromiseRef;
 use guzzle_promises::exception::{Exception, Throws};
 use guzzle_psr7::utils::StreamSource;
 use guzzle_psr7::{Request, Response};
-use php_value::object::StdClass;
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_guzzle_guzzle::HandlerStack;
+use php2rs_guzzle_guzzle::exception::{self, TransferException, as_transfer_exception};
+use php2rs_guzzle_guzzle::handler::MockHandler;
+use php2rs_guzzle_guzzle::php::{
+    self, as_request, as_response, callable, request_value, response_value, to_thrown,
+};
 use psr_http_message::{MessageInterface, RequestInterface, ResponseInterface};
 
 /// `new Request('GET', '/')`.
@@ -107,7 +107,7 @@ pub fn throwable(class: &str, message: &str) -> Value {
 }
 
 /// An array of string keys.
-pub fn arr<const N: usize>(entries: [(&str, Value); N]) -> PhpArray {
+pub fn arr<'a>(entries: impl IntoIterator<Item = (&'a str, Value)>) -> PhpArray {
     let mut array = PhpArray::new();
     for (key, value) in entries {
         array.insert(key, value);

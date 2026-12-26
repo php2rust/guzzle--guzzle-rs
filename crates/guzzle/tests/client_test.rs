@@ -6,18 +6,20 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use guzzle::cookie::CookieJar;
-use guzzle::exception::{CLIENT_EXCEPTION, INVALID_ARGUMENT_EXCEPTION};
-use guzzle::handler::MockHandler;
-use guzzle::idn::{IDNA_DEFAULT, IDNA_NONTRANSITIONAL_TO_ASCII};
-use guzzle::middleware::{self, Container};
-use guzzle::php::{self, as_request, as_response, as_uri, callable, request_value, uri_value};
-use guzzle::{Client, HandlerStack};
 use guzzle_promises::State;
 use guzzle_psr7::multipart_stream::MultipartStream;
 use guzzle_psr7::utils::{StreamSource, stream_for, stream_to_value, try_fopen};
 use guzzle_psr7::{Request, Uri, uri_resolver};
-use php_value::{Key, PhpArray, PhpString, Value, json};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, json};
+use php2rs_guzzle_guzzle::cookie::CookieJar;
+use php2rs_guzzle_guzzle::exception::{CLIENT_EXCEPTION, INVALID_ARGUMENT_EXCEPTION};
+use php2rs_guzzle_guzzle::handler::MockHandler;
+use php2rs_guzzle_guzzle::idn::{IDNA_DEFAULT, IDNA_NONTRANSITIONAL_TO_ASCII};
+use php2rs_guzzle_guzzle::middleware::{self, Container};
+use php2rs_guzzle_guzzle::php::{
+    self, as_request, as_response, as_uri, callable, request_value, uri_value,
+};
+use php2rs_guzzle_guzzle::{Client, HandlerStack};
 use psr_http_message::{MessageInterface, RequestInterface};
 use rstest::rstest;
 use symfony_deprecation_contracts::collect;
@@ -132,7 +134,7 @@ fn last_header(mock: &MockHandler, name: &str) -> String {
 /// `(string) $mock->getLastRequest()->getBody()`.
 #[track_caller]
 fn last_body(mock: &MockHandler) -> String {
-    last(mock).get_body().to_php_string().to_string()
+    last(mock).get_body().to_php_string().unwrap().to_string()
 }
 
 /// `$mock->getLastRequest()->getUri()->getQuery()`.
@@ -1460,7 +1462,7 @@ fn test_middleware_can_rewrite_partial_uri_before_handler() {
             let request = as_request(&arguments[0]).unwrap();
             let base = Uri::new(b"https://example.com/base/").unwrap();
             let uri = uri_resolver::resolve(&base, &request.get_uri()).unwrap();
-            let request = request_value(request.with_uri(uri, false));
+            let request = request_value(request.with_uri(uri, false).unwrap());
             php::call(&handler, &[request, arguments[1].clone()])
         }))
     });
@@ -1514,7 +1516,7 @@ fn json_response(method: &str) -> Value {
 fn test_response_body_as_string() {
     let response = json_response("GET");
     let body = as_response(&response).unwrap().get_body();
-    assert_eq!(body.to_php_string().to_string(), RESPONSE_BODY);
+    assert_eq!(body.to_php_string().unwrap().to_string(), RESPONSE_BODY);
 }
 
 #[test]

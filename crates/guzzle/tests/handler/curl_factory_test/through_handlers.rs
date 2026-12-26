@@ -6,17 +6,17 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use guzzle::exception;
-use guzzle::handler::CurlHandler;
-use guzzle::php::{as_response, callable, to_thrown};
-use guzzle::transfer_stats::as_transfer_stats;
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::exception::TIMEOUT_EXCEPTION;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::utils::stream_to_value;
 use guzzle_psr7::{Request, Response};
-use php_curl::constants::CURLE_WRITE_ERROR;
-use php_value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::curl::constants::CURLE_WRITE_ERROR;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
+use php2rs_guzzle_guzzle::exception;
+use php2rs_guzzle_guzzle::handler::CurlHandler;
+use php2rs_guzzle_guzzle::php::{as_response, callable, to_thrown};
+use php2rs_guzzle_guzzle::transfer_stats::as_transfer_stats;
 use psr_http_message::{MessageInterface as _, ResponseInterface as _, Stream};
 use rstest::rstest;
 
@@ -217,7 +217,7 @@ fn test_short_streaming_request_body_does_not_poison_next_curl_transfer() {
 #[track_caller]
 fn body_of(response: &Value) -> String {
     let body = as_response(response).unwrap().get_body();
-    body.to_php_string().to_string()
+    body.to_php_string().unwrap().to_string()
 }
 
 /// `['sink' => FnStream::decorate(Utils::streamFor(), ['write' => ...])]`

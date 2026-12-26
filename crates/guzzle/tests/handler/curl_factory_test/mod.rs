@@ -25,16 +25,18 @@ mod tls;
 mod transfers;
 mod tunnel;
 
-use guzzle::handler::curl_factory::{self, CurlFactory, CurlFactoryInterface as _, Handler};
-use guzzle::handler::curl_functions::{Capture, capture, captured};
-use guzzle::handler::curl_version::{VersionInfo, set_version_info};
-use guzzle::handler::easy_handle::EasyRef;
-use guzzle::handler::{CurlHandler, CurlMultiHandler};
 use guzzle_promises::PromiseRef;
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::Request;
-use php_curl::constants::CURL_VERSION_SSL;
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::curl::constants::CURL_VERSION_SSL;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use php2rs_guzzle_guzzle::handler::curl_factory::{
+    self, CurlFactory, CurlFactoryInterface as _, Handler,
+};
+use php2rs_guzzle_guzzle::handler::curl_functions::{Capture, capture, captured};
+use php2rs_guzzle_guzzle::handler::curl_version::{VersionInfo, set_version_info};
+use php2rs_guzzle_guzzle::handler::easy_handle::EasyRef;
+use php2rs_guzzle_guzzle::handler::{CurlHandler, CurlMultiHandler};
 
 use crate::server::Server;
 use crate::support::{arr, expect_thrown, get};

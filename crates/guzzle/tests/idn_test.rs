@@ -2,12 +2,12 @@
 
 use std::sync::Arc;
 
-use guzzle::exception::{INVALID_ARGUMENT_EXCEPTION, REQUEST_EXCEPTION};
-use guzzle::handler::host_validator::assert_request_host;
-use guzzle::idn::{IDNA_DEFAULT, convert_uri, create_uri};
 use guzzle_psr7::utils::uri_for;
 use guzzle_psr7::{Request, Uri};
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_guzzle_guzzle::exception::{INVALID_ARGUMENT_EXCEPTION, REQUEST_EXCEPTION};
+use php2rs_guzzle_guzzle::handler::host_validator::assert_request_host;
+use php2rs_guzzle_guzzle::idn::{IDNA_DEFAULT, convert_uri, create_uri};
 use psr_http_message::Uri as PsrUri;
 use rstest::rstest;
 
