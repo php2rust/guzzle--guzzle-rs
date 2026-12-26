@@ -5,7 +5,7 @@ Each one has its reason, and the test that fixes the behaviour of the port.
 "Types" in the last column means that the compiler enforces it.
 
 Review: the list was made from the source, the notes and the tests of the port on
-2026-12-26. It waits for the approval of the owner.
+2026-12-26. The owner approved it on 2026-12-26.
 
 | No. | In PHP | In this port | Reason | Test |
 |---|---|---|---|---|
