@@ -6,8 +6,10 @@
 //! module does. [`http_factory`] is that class as a PHP object, which the
 //! client puts in its configuration.
 //!
-//! Upstream: guzzlehttp/guzzle src/Client.php, src/RedirectMiddleware.php,
-//! src/AuthMiddleware.php and src/Handler (`requireStreamFactory()`, ...)
+//! Upstream uses the options in Client.php, RedirectMiddleware.php,
+//! AuthMiddleware.php and the handlers (`requireStreamFactory()`, ...).
+//!
+//! Upstream: none
 
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::utils::{stream_from_value, stream_to_value};

@@ -4,7 +4,7 @@
 //! - A request is always guzzle-psr7's `Request`: a `request_factory`
 //!   gives one, and a caller cannot send another class.
 //!
-//! Upstream: guzzlehttp/guzzle src/Client.php
+//! Upstream: guzzlehttp/guzzle src/Client.php src/ClientInterface.php src/ClientTrait.php
 
 use std::fmt;
 #[expect(

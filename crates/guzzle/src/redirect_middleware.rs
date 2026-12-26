@@ -1,11 +1,6 @@
 //! Port of RedirectMiddleware.php: follows redirect responses when the
 //! `allow_redirects` option asks for it.
 //!
-//! Only guzzle-psr7's `HttpFactory` creates the redirect URI and body: a
-//! `uri_factory` or `stream_factory` option that is another PSR-17
-//! factory is not supported yet (guzzle-psr7 has no factory objects as
-//! PHP values).
-//!
 //! Upstream: guzzlehttp/guzzle src/RedirectMiddleware.php
 
 use std::fmt;

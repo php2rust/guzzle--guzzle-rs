@@ -19,22 +19,22 @@ they are not intended to be installed in an existing PHP application as
 package substitutes. Supported behavior is limited to each project's
 documented scope.
 
-An unofficial Rust port of [guzzlehttp/guzzle](https://github.com/guzzle/guzzle) 8.8.1, the HTTP client (the parts symfony/http-client's GuzzleHttpHandler uses). The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
+An unofficial Rust port of [guzzlehttp/guzzle](https://github.com/guzzle/guzzle) 8.8.1, the HTTP client. The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported yet.
 
 ## Status
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| guzzlehttp/guzzle | 2063 | 1441 | 0 | 622 |
-| **Total** | 2063 | 1441 | 0 | 622 |
+| guzzlehttp/guzzle | 2063 | 1981 | 82 | 0 |
+| **Total** | 2063 | 1981 | 82 | 0 |
 
-The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
+The crate `php2rs-guzzle-guzzle` (`crates/guzzle`) ports the whole package:
 
 - the exceptions (`TransferException` and its subclasses, as one Rust type
   that knows its class, and `InvalidArgumentException`), `BodySummarizer`
   and `TransferStats`;
-- `Client` and its request options, with the handler given in the
-  configuration;
+- `Client` and its request options, with the choice of the default handler
+  and the PSR-17 factory options;
 - `HandlerStack`, `Middleware` and the prepare body,
   redirect, retry and auth (Basic and Digest) middleware;
 - `MockHandler`, the cookie jars, and `HeaderProcessor`, `RequestFraming`
@@ -46,59 +46,29 @@ The crate `guzzle` (`crates/guzzle`) ports the package in steps. Ported now:
 - the streams of response bodies: `ChunkedBodyStream`,
   `DeadlineSourceStream`, `DeclaredLengthStream`, `EncodedBodyStream`,
   `InflateBodyStream`, `TransportStream` and `TransferByteCounter`;
-- the cURL transport over compatibility-tools' `php2rust-curl`:
+- the cURL transport over the curl module of compatibility-tools:
   `CurlFactory`, `CurlHandler`, `CurlMultiHandler`, `CurlShareHandleState`,
-  `CurlVersion`, `EasyHandle`, `TlsVersion`, `TlsGroups` and `Timeout`.
+  `CurlVersion`, `EasyHandle`, `TlsVersion`, `TlsGroups` and `Timeout`;
+- `StreamHandler` over the HTTP stream wrapper of compatibility-tools, with
+  `StreamTlsSessionCache`.
 
-Pending: `StreamHandler` and the choice of the default handler.
+Not applicable: tests of functions that PHP 8.4 does not have, tests with a
+request of another class, and tests of values that the Rust types do not
+permit. `parity/guzzlehttp/guzzle.tsv` has the reason for each test.
 
 ### Contract
 
 | PHP | Rust |
 |---|---|
-| handlers, middleware and callbacks (callables) | `php_value::Value` holding a closure (`guzzle::php::callable`) or an object with `__invoke()` |
-| options and configuration arrays | `php_value::PhpArray` |
-| requests, responses and URIs | `guzzle_psr7` types; `guzzle::php::{request_value, response_value, uri_value}` make them PHP objects |
+| handlers, middleware and callbacks (callables) | `php2rs_compatibility_tools::value::Value` holding a closure (`php2rs_guzzle_guzzle::php::callable`) or an object with `__invoke()` |
+| options and configuration arrays | `php2rs_compatibility_tools::value::PhpArray` |
+| requests, responses and URIs | `guzzle_psr7` types; `php2rs_guzzle_guzzle::php::{request_value, response_value, uri_value}` make them PHP objects |
 | promises | `guzzle_promises::PromiseRef`, fulfilled and rejected with `Value`s |
 | exceptions | PHP objects (`Value`); `Result::Err` is a throw |
 | `$_SESSION` of `SessionCookieJar` | the `Session` the caller shares with the jar |
 
-### Known differences
-
-- `new Client()` without a `handler` throws: the choice of the default
-  handler is not ported yet. Give a handler, or a factory for it with
-  `Utils::setDefaultHandlerFactory()`.
-- NTLM needs a build setting in the root workspace of the application, as in
-  this repository's `.cargo/config.toml`; see the README of `php2rust-curl`.
-- As on PHP 8.4, there are no persistent cURL share handles.
-- A `CurlMultiHandler` that is dropped while promises of its transfers are
-  still in use lives until they are gone.
-- `Middleware::log()` gives the logger text: bytes of the message that are
-  not UTF-8 become U+FFFD.
-- The PSR-17 factory options accept no object yet, as guzzle-psr7 has no
-  factories as PHP objects: its `HttpFactory` is always used, another
-  factory throws a `LogicException`, and `getConfig()` does not list the
-  default factories.
-- `idn_conversion` uses php2rust-intl's `idn_to_ascii()`, whose README
-  names its few differences from ICU 72.1.
-- An exception that a callable of a `Pool` throws arrives as a copy of the
-  object, without its request and response.
-- A `MultipartStream` given as the body gets no `Content-Type`; the
-  `multipart` option sets it. An `\Iterator` cannot be a body.
-- Function names and `[$object, 'method']` arrays are not callable.
-- An exception thrown by a stream arrives as a copy of the object: its
-  class, message, code and previous exceptions are the same.
-- A cookie's `Expires` text with a 12-hour time (`10:00 PM`), an ordinal
-  day (`10th November 2024`) or a week number (`2021-W05`) is dropped
-  without an error, so the cookie does not expire; PHP's `strtotime()`
-  reads it. compatibility-tools does not read these three forms.
-- `Env` and `ProxyEnv` read the variables of the process only, as PHP's
-  command line does; there is no `$_SERVER` of a web request to prefer.
-- `detach()` of an `InflateBodyStream`, and of a `ChunkedBodyStream` before
-  its end, gives no resource: php-value has neither resources over a
-  stream object nor the `dechunk` filter.
-- `unserialize()` of a handler stack or a cookie jar is not refused with
-  upstream's exception.
+The differences from PHP, with their reasons and tests, are in
+[docs/differences.md](docs/differences.md).
 
 ## Checks
 

@@ -3,7 +3,7 @@
 //! defaults, the `stream_context` option and its allow-list, the
 //! notification callbacks and TLS session sharing.
 //!
-//! Upstream: guzzlehttp/guzzle src/Handler/StreamHandler.php
+//! Upstream: guzzlehttp/guzzle src/Handler/StreamHandler.php src/Handler/ProgressCallbackException.php
 
 use std::fmt;
 #[expect(
