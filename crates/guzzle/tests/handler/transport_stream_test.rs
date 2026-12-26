@@ -47,3 +47,10 @@ fn test_reports_positions_from_the_start_of_the_body() {
     assert_eq!(stream.get_contents().unwrap().to_string(), "hello");
     assert_eq!(stream.tell().unwrap(), 5);
 }
+
+#[test]
+fn test_detaching_a_clone_leaves_the_body_readable() {
+    let body = TransportStream::new(stream(b"hello"), 0);
+    body.detach_clone().unwrap();
+    assert_eq!(body.get_contents().unwrap(), "hello");
+}

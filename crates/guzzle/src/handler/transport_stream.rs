@@ -57,6 +57,12 @@ impl StreamInterface for TransportStream {
         get_metadata,
     );
 
+    /// A copy has its own copy of the transport, so detaching it leaves
+    /// this body readable.
+    fn detach_clone(&self) -> Result<Option<Resource>, Thrown> {
+        self.stream.detach_clone()
+    }
+
     fn tell(&self) -> Result<i64, Thrown> {
         Ok(self.stream.tell()? - self.offset)
     }

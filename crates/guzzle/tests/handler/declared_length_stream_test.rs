@@ -4,6 +4,7 @@ use guzzle_psr7::exception::{self, TIMEOUT_EXCEPTION};
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::utils::copy_to_stream;
 use php2rs_guzzle_guzzle::handler::declared_length_stream::DeclaredLengthStream;
+use php2rs_guzzle_guzzle::handler::transport_stream::TransportStream;
 use psr_http_message::Stream as PsrStream;
 
 use crate::body_streams::{
@@ -78,4 +79,11 @@ fn test_source_timeout_can_be_retried() {
     assert!(!stream.eof());
     assert_eq!(read(&stream, 4), "cd");
     assert!(stream.eof());
+}
+
+#[test]
+fn test_detaching_a_clone_leaves_the_body_readable() {
+    let body: PsrStream = DeclaredLengthStream::new(TransportStream::new(stream(b"hello"), 0), 5);
+    body.detach_clone().unwrap();
+    assert_eq!(body.get_contents().unwrap(), "hello");
 }

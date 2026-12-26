@@ -10,7 +10,7 @@ use php2rs_compatibility_tools::curl::constants::{
 };
 use php2rs_compatibility_tools::value::{PhpArray, Value};
 use php2rs_guzzle_guzzle::handler::CurlHandler;
-use php2rs_guzzle_guzzle::handler::curl_factory::CurlFactoryInterface as _;
+use php2rs_guzzle_guzzle::handler::curl_factory::{CurlFactory, CurlFactoryInterface as _};
 use php2rs_guzzle_guzzle::handler::curl_functions::{Capture, capture, captured};
 use php2rs_guzzle_guzzle::php::as_int;
 use php2rs_guzzle_guzzle::transfer_stats::as_transfer_stats;
@@ -19,7 +19,7 @@ use rstest::rstest;
 use super::headers::receive;
 use super::{URL, curl, curl_version, factory};
 use crate::server::Server;
-use crate::support::{Calls, arr, get, response, strings};
+use crate::support::{Calls, arr, assert_never_unserialized, get, response, strings};
 
 const EXPECT: [(&str, &str); 1] = [("Expect", "100-Continue")];
 const OK: &str = "HTTP/1.1 200 OK\r\n";
@@ -166,4 +166,9 @@ fn test_opens_new_connection_after_expectation_failed_response() {
     assert!(port(1) > 0);
     assert_ne!(port(0), port(1));
     assert_eq!(port(2), port(1));
+}
+
+#[test]
+fn test_rejects_native_php_unserialization() {
+    assert_never_unserialized(CurlFactory::CLASS);
 }

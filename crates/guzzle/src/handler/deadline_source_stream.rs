@@ -64,6 +64,7 @@ impl StreamInterface for DeadlineSourceStream {
         to_php_string,
         close,
         detach,
+        detach_clone,
         get_size,
         tell,
         eof,

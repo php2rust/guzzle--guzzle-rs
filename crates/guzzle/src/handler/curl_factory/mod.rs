@@ -31,6 +31,15 @@ pub mod internals {
     pub fn default_conf(request: &Request, options: &PhpArray) -> Throws<PhpArray> {
         super::Conf::new(request, options).map(|conf| conf.options)
     }
+
+    /// `getDefaultConf($easy)` and then `applyHandlerOptions($easy, $conf)`.
+    pub fn handler_conf(request: &Request, options: &PhpArray) -> Throws<PhpArray> {
+        let easy = super::EasyRef::new(super::EasyHandle::new(request.clone()));
+        easy.lock().options = options.clone();
+        let mut conf = super::Conf::new(request, options)?;
+        conf.apply_handler_options(&easy, request, options)?;
+        Ok(conf.options)
+    }
 }
 
 use std::sync::{Arc, Mutex};

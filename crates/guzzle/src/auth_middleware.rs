@@ -636,7 +636,8 @@ fn remember_digest_nonce_count(counts: &mut PhpArray, challenge: &DigestChalleng
 }
 
 /// `digestCacheKey()`: the origin and `Host` header of an HTTP request.
-fn digest_cache_key(request: &Request) -> Option<Vec<u8>> {
+#[doc(hidden)]
+pub fn digest_cache_key(request: &Request) -> Option<Vec<u8>> {
     let uri = request.get_uri();
     let scheme = ascii_to_lower(uri.get_scheme().as_bytes());
     let host = host_identity::canonical_host(uri.get_host().as_bytes());

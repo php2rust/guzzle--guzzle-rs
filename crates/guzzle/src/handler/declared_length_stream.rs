@@ -63,6 +63,12 @@ impl StreamInterface for DeclaredLengthStream {
         get_contents,
     );
 
+    /// A copy has its own copy of the transport, so detaching it leaves
+    /// this body readable.
+    fn detach_clone(&self) -> Result<Option<Resource>, Thrown> {
+        self.stream.detach_clone()
+    }
+
     fn eof(&self) -> bool {
         lock(&self.state).remaining == 0
     }

@@ -56,6 +56,7 @@ impl StreamInterface for EncodedBodyStream {
         to_php_string,
         close,
         detach,
+        detach_clone,
         get_size,
         tell,
         is_writable,

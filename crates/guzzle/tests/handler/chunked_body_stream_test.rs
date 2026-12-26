@@ -2,7 +2,9 @@
 
 use guzzle_psr7::exception::TIMEOUT_EXCEPTION;
 use guzzle_psr7::utils::{StreamSource, copy_to_string, stream_for, try_fopen};
-use php2rs_compatibility_tools::value::stream::{fclose, fwrite, rewind};
+use php2rs_compatibility_tools::value::stream::{
+    fclose, fwrite, is_resource, rewind, stream_get_contents,
+};
 use php2rs_compatibility_tools::value::{PhpArray, Value};
 use php2rs_guzzle_guzzle::handler::chunked_body_stream::ChunkedBodyStream;
 use psr_http_message::Stream as PsrStream;
@@ -164,13 +166,53 @@ fn refuses_invalid_trailers(#[case] wire: String) {
     );
 }
 
-/// php-value has no resource over a stream: the body is detached all the
-/// same.
+/// `StreamWrapper::getResource($stream)` cannot be cast to a descriptor:
+/// the wrapper would detach a copy of the body.
 #[test]
-fn detaching_an_unfinished_body_leaves_it_detached() {
+fn test_casting_wrapped_body_leaves_it_readable() {
+    let body = ChunkedBodyStream::new(stream(b"3\r\nabc\r\n0\r\n\r\n")) as PsrStream;
+    assert!(body.detach_clone().unwrap().is_none());
+    assert_eq!(body.get_contents().unwrap(), "abc");
+}
+
+#[test]
+fn test_detaches_failed_body_once() {
+    let body = chunked(&Pieces::of(["3\r\nabcX\r\n0\r\n\r\n"]));
+    assert_eq!(read(&body, 8192), "abc");
+    assert_failure(body.read(8192), MISSING_CRLF);
+
+    let detached = body.detach().unwrap();
+    assert!(is_resource(&Value::Resource(detached)));
+    assert!(body.detach().is_none());
+}
+
+#[test]
+fn test_detaches_partially_read_body_with_guzzle_decoding() {
     let body = chunked(&Pieces::of(["3\r\nabc\r\n", "0\r\n\r\n"]));
     assert_eq!(read(&body, 2), "ab");
+
+    let detached = body.detach().unwrap();
+
+    assert_eq!(
+        stream_get_contents(&detached, None, -1).unwrap(),
+        Some("c".into())
+    );
     assert!(body.detach().is_none());
     assert!(!body.is_readable());
     assert_failure(body.read(1), "Stream is detached");
+}
+
+/// Guzzle's decoder is behind the resource in this port, not PHP's filter
+/// on the transport, so it is not the same resource.
+#[test]
+fn test_detaches_unread_body_with_php_decoding() {
+    let body = ChunkedBodyStream::new(stream(b"3\r\nabc\r\n0\r\n\r\n")) as PsrStream;
+
+    let detached = body.detach().unwrap();
+
+    assert_eq!(
+        stream_get_contents(&detached, None, -1).unwrap(),
+        Some("abc".into())
+    );
+    fclose(&detached).unwrap();
 }

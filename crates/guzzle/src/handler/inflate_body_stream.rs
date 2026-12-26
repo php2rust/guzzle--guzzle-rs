@@ -1,8 +1,7 @@
 //! Port of Handler/InflateBodyStream.php: inflates a gzip or deflate
 //! encoded response body as the encoded bytes arrive.
 //!
-//! zlib is flate2 over zlib-rs, as in guzzle-psr7. `detach()` gives no
-//! resource: php-value cannot make one over a PSR-7 stream.
+//! zlib is flate2 over zlib-rs, as in guzzle-psr7.
 //!
 //! Upstream: guzzlehttp/guzzle src/Handler/InflateBodyStream.php
 
@@ -10,6 +9,7 @@ use std::mem;
 use std::sync::{Arc, Mutex};
 
 use flate2::{Decompress, FlushDecompress, Status};
+use guzzle_psr7::stream_wrapper::StreamWrapper;
 use guzzle_psr7::{exception, utils};
 use php2rs_compatibility_tools::value::stream::Resource;
 use php2rs_compatibility_tools::value::{PhpArray, PhpString, Thrown, Value};
@@ -68,13 +68,20 @@ fn inflate_add(context: &mut Decompress, encoded: &[u8]) -> Option<Inflated> {
     }
 }
 
+/// The `InflateContext`: an object, which a copy of the body shares.
+#[expect(
+    clippy::disallowed_types,
+    reason = "PHP's clone copies the handle of the object"
+)]
+type Context = Arc<Mutex<Decompress>>;
+
 /// The decoder of the body.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Decoder {
     /// How many unknown bytes may follow raw deflate data; `None` when the
     /// body is not labelled "deflate" and cannot be raw.
     raw_allowance: Option<usize>,
-    context: Option<Decompress>,
+    context: Option<Context>,
     /// The first byte, while the second is awaited.
     header: Vec<u8>,
     buffer: Vec<u8>,
@@ -108,8 +115,8 @@ impl Decoder {
     }
 
     fn inflate(&mut self, encoded: &[u8]) -> Result<Vec<u8>, Thrown> {
-        if let Some(context) = &mut self.context {
-            let inflated = inflate_add(context, encoded);
+        if let Some(context) = &self.context {
+            let inflated = inflate_add(&mut lock(context), encoded);
             return self.take_inflated(inflated, encoded.len());
         }
         self.header.extend_from_slice(encoded);
@@ -139,12 +146,14 @@ impl Decoder {
 
     /// Decodes the first bytes in this format.
     fn start(&mut self, encoding: Encoding, encoded: &[u8]) -> Option<Inflated> {
-        let context = self.context.insert(match encoding {
+        let mut context = match encoding {
             Encoding::Raw => Decompress::new(false),
             Encoding::Gzip => Decompress::new_gzip(15),
             Encoding::Deflate => Decompress::new(true),
-        });
-        inflate_add(context, encoded)
+        };
+        let inflated = inflate_add(&mut context, encoded);
+        self.context = Some(Context::new(Mutex::new(context)));
+        inflated
     }
 
     fn take_inflated(
@@ -172,10 +181,13 @@ impl Decoder {
     }
 }
 
+#[derive(Clone)]
 struct State {
     stream: Option<PsrStream>,
     decoder: Decoder,
     position: i64,
+    /// Whether `detach()` may hand the decoder over.
+    detachable: bool,
 }
 
 impl State {
@@ -183,6 +195,26 @@ impl State {
         self.stream
             .clone()
             .ok_or_else(|| exception::runtime("Stream is detached"))
+    }
+
+    /// The resource `detach()` gives: it keeps yielding decoded bytes. Its
+    /// decoder cannot be detached again, so casting the resource to a
+    /// descriptor fails.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "a PSR-7 stream is a shared handle (psr_http_message::Stream)"
+    )]
+    fn hand_over(&self) -> Option<Resource> {
+        if self.stream.is_none() || !self.detachable {
+            return None;
+        }
+        let stream = InflateBodyStream {
+            state: Mutex::new(Self {
+                detachable: false,
+                ..self.clone()
+            }),
+        };
+        StreamWrapper::get_resource(Arc::new(stream)).ok()
     }
 
     /// `release()`: gives the stream, which the body no longer has.
@@ -221,6 +253,7 @@ impl InflateBodyStream {
                     ..Decoder::default()
                 },
                 position: 0,
+                detachable: true,
             }),
         })
     }
@@ -237,8 +270,17 @@ impl StreamInterface for InflateBodyStream {
     }
 
     fn detach(&self) -> Option<Resource> {
-        lock(&self.state).release();
-        None
+        let mut state = lock(&self.state);
+        let resource = state.hand_over();
+        state.release();
+        drop(state);
+        resource
+    }
+
+    /// The copy hands a decoder over, and this body goes on with the same
+    /// zlib context.
+    fn detach_clone(&self) -> Result<Option<Resource>, Thrown> {
+        Ok(lock(&self.state).hand_over())
     }
 
     fn get_size(&self) -> Result<Option<i64>, Thrown> {

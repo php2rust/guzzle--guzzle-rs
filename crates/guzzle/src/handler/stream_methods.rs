@@ -46,6 +46,11 @@ macro_rules! decorated {
             self.decorated_detach()
         }
     };
+    (@ detach_clone) => {
+        fn detach_clone(&self) -> Result<Option<Resource>, Thrown> {
+            self.decorated_detach_clone()
+        }
+    };
     (@ get_size) => {
         fn get_size(&self) -> Result<Option<i64>, Thrown> {
             self.decorated_get_size()

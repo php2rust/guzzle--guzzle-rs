@@ -11,7 +11,7 @@ use guzzle_psr7::utils::{StreamSource, stream_for, stream_to_value, try_fopen};
 use guzzle_psr7::{Request, Response};
 use php2rs_compatibility_tools::value::stream::Resource;
 use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Thrown, Value};
-use php2rs_guzzle_guzzle::auth_middleware::AuthMiddleware;
+use php2rs_guzzle_guzzle::auth_middleware::{AuthMiddleware, digest_cache_key};
 use php2rs_guzzle_guzzle::cookie::CookieJar;
 use php2rs_guzzle_guzzle::exception::{
     CONNECT_EXCEPTION, INVALID_ARGUMENT_EXCEPTION, NetworkClass, RESPONSE_EXCEPTION,
@@ -26,6 +26,8 @@ use psr_http_message::{
 use rstest::rstest;
 use symfony_deprecation_contracts::collect;
 
+use crate::factories::{FnFactory, SpyFactory};
+use crate::foreign_uri::ForeignUri;
 use crate::support::{
     Calls, TempFile, arr, expect_thrown, get, header_line, list, mock, new_request, new_response,
     res, res_with, same_object, stack_of, status, strings, throwable, thrown_message,
@@ -887,6 +889,92 @@ fn test_digest_restores_original_sink_on_response_timeout_exception() {
     ));
     assert_eq!(sink.read(), "partial");
     assert_response(&e, 200, Some("partial"));
+}
+
+#[test]
+fn test_digest_body_size_error_propagates() {
+    let previous = throwable("Error", "size bug");
+    let thrown = to_thrown(&previous);
+    let methods = FnMethods::new().get_size(move || Err(thrown.clone()));
+    let body = StreamSource::Stream(FnStream::decorate(&string_stream("partial"), methods));
+    let response = Response::new(200, &PhpArray::new(), Some(body), b"1.1", None).unwrap();
+    let class = ResponseClass::ResponseTimeout;
+    let (client, _) = auth_client(&[failed_with(class, "response timed out", response)]);
+
+    let options = digest([("sink", stream_to_value(string_stream("")))]);
+    let e = request(&client, "GET", URI, options).unwrap_err();
+    assert!(same_object(&previous, Some(&e)));
+}
+
+#[test]
+fn test_digest_cache_key_canonicalizes_ipv6_host_and_host_header() {
+    let canonical = digest_cache_key(&get("http://[2001:db8::1]:8080/"));
+    assert!(canonical.is_some());
+
+    let uri = ForeignUri {
+        scheme: PhpString::from("http"),
+        host: PhpString::from("[2001:0DB8:0:0:0:0:0:1]"),
+        port: Some(8080),
+        ..ForeignUri::default()
+    };
+    let request = get(URI).with_uri(Arc::new(uri), true).unwrap();
+    let host = PhpString::from("[2001:0DB8:0:0:0:0:0:1]:8080");
+    let request = request.with_header(b"Host", host.into()).unwrap();
+
+    assert_eq!(digest_cache_key(&request), canonical);
+    let other = digest_cache_key(&get("http://[2001:db8::2]:8080/"));
+    assert_ne!(other, canonical);
+}
+
+/// The requests of `$client->post('http://example.com', ...)` with the
+/// factory, for a queue of a challenge and a 200.
+#[track_caller]
+fn requests_with_stream_factory(
+    client: impl Fn(&[Value]) -> (Client, Arc<MockHandler>),
+    stream_factory: Value,
+) -> [Request; 2] {
+    let calls = Calls::new();
+    let queue = [
+        record(&calls, challenge(CHALLENGE)),
+        record(&calls, res(200)),
+    ];
+    let (client, _) = client(&queue);
+    let options = digest([
+        ("body", Value::from("payload")),
+        ("stream_factory", stream_factory),
+    ]);
+    let response = request(&client, "POST", URI, options).unwrap();
+    assert_eq!(status(&response), 200);
+    assert_eq!(calls.count(), 2);
+    [0, 1].map(|call| as_request(&calls.argument(call, 0)).unwrap().clone())
+}
+
+#[test]
+fn test_digest_probe_does_not_regain_expect_with_unknown_size_probe_stream() {
+    let factory = FnFactory::value("StreamFactoryInterface", |arguments| {
+        let content = arguments[0].to_php_string().unwrap().to_string();
+        let methods = FnMethods::new().get_size(|| Ok(None));
+        let stream = FnStream::decorate(&string_stream(&content), methods);
+        Ok(stream_to_value(stream))
+    });
+
+    let [probe, request] = requests_with_stream_factory(default_client, factory);
+
+    assert_eq!(probe.get_header_line(b"Content-Length"), "0");
+    assert!(!probe.has_header(b"Expect"));
+    assert!(!probe.has_header(b"Transfer-Encoding"));
+    assert!(request.has_header(b"Expect"));
+}
+
+#[test]
+fn test_digest_probe_uses_configured_stream_factory() {
+    let factory = SpyFactory::new();
+
+    let [probe, _] = requests_with_stream_factory(auth_client, factory.value());
+
+    assert!(factory.made_stream(&probe.get_body()));
+    assert_eq!(probe.get_body().to_php_string().unwrap(), "");
+    assert_eq!(factory.stream_calls().len(), 2);
 }
 
 #[test]
