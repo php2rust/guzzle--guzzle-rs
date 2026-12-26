@@ -6,6 +6,7 @@
 //!
 //! Upstream: none
 
+use guzzle_psr7::exception::TIMEOUT_EXCEPTION;
 use php2rs_compatibility_tools::value::stream::{CustomStream, Resource, find_gets, find_line};
 use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
 use psr_http_message::Stream as PsrStream;
@@ -30,12 +31,16 @@ struct DechunkedResource {
 }
 
 impl DechunkedResource {
-    /// Reads more of the body; `false` at its end or after a timeout.
+    /// Reads more of the body; `false` at its end or after a timeout, which
+    /// PHP tells only in the metadata.
     fn fill(&mut self) -> Result<bool, Thrown> {
         if self.body.eof() {
             return Ok(false);
         }
-        let data = self.body.read(CHUNK)?;
+        let data = match self.body.read(CHUNK) {
+            Err(thrown) if thrown.class == TIMEOUT_EXCEPTION => return Ok(false),
+            data => data?,
+        };
         self.buffer.extend_from_slice(data.as_bytes());
         Ok(!data.as_bytes().is_empty())
     }
