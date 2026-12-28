@@ -90,6 +90,14 @@ pub struct State {
     pub share: Option<CurlShareHandleState>,
 }
 
+impl State {
+    /// `hasOnlyDelayedTransfers()`. The last count of libcurl can include
+    /// pushes and miss transfers that were just attached.
+    fn has_only_delayed_transfers(&self) -> bool {
+        self.active == 0 && !self.delays.is_empty() && self.delays.len() == self.handles.len()
+    }
+}
+
 /// Tells a request from a later one that has its handle.
 #[doc(hidden)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -571,7 +579,7 @@ impl CurlMultiHandler {
                 if state.phase != Phase::Open || is_done {
                     return Ok(());
                 }
-                state.active == 0 && !state.delays.is_empty() && queue_is_empty
+                state.has_only_delayed_transfers() && queue_is_empty
             };
             if sleeps {
                 clock::sleep(self.time_to_next());
@@ -588,7 +596,7 @@ impl CurlMultiHandler {
             let queue_is_empty = queue().is_empty();
             let sleeps = {
                 let state = self.state();
-                state.active == 0 && state.delays.contains_key(&id) && queue_is_empty
+                state.has_only_delayed_transfers() && queue_is_empty
             };
             if sleeps {
                 clock::sleep(self.time_to_next());

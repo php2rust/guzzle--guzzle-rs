@@ -120,9 +120,11 @@ fn test_first_proxy_tunnel_owner_latches_without_recreating_multi_handle() {
 fn test_idle_proxy_tunnel_owner_change_recreates_multi_handle() {
     let handler = default_handler();
     own(&handler);
+    handler.state().active = 1;
     let easy = easy_with_signature(Some("sig-b"));
     handler.apply_proxy_tunnel_ownership(&easy).unwrap();
     assert_owner(&handler, "sig-b");
+    assert_eq!(handler.state().active, 0);
     assert!(!has_multi_handle(&handler));
 }
 

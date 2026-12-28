@@ -8,7 +8,7 @@
 
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::utils::{ascii_to_lower, caseless_equals};
-use php2rs_compatibility_tools::date::DateTimeImmutable;
+use php2rs_compatibility_tools::date::{DateTimeImmutable, DateTimeZone};
 use php2rs_compatibility_tools::value::{
     Key, PhpArray, PhpString, Value, clock, dateparse, datetime, numeric,
 };
@@ -98,6 +98,19 @@ impl SetCookie {
                     "Secure" | "Discard" | "HttpOnly" => {
                         if value.is_truthy() {
                             data.insert(*search, Value::Bool(true));
+                        }
+                    }
+                    "Expires" => {
+                        if let Value::String(v) = &value {
+                            let is_date =
+                                !v.as_bytes().is_empty() && !numeric::is_numeric(v.as_bytes());
+                            let expires = if is_date {
+                                strtotime(without_weekday(v.as_bytes()), Some(&DateTimeZone::utc()))
+                                    .map_or(Value::Null, Value::Int)
+                            } else {
+                                value
+                            };
+                            data.insert(*search, expires);
                         }
                     }
                     _ => {
@@ -318,7 +331,7 @@ impl SetCookie {
             Value::String(s) if numeric::is_numeric(s.as_bytes()) => {
                 parse_numeric_integer(s.as_bytes())
             }
-            Value::String(s) => strtotime(s.as_bytes()),
+            Value::String(s) => strtotime(s.as_bytes(), None),
             _ => {
                 return Err(error(
                     "TypeError",
@@ -476,15 +489,45 @@ const fn max_age_to_expires(max_age: i64, now: i64) -> i64 {
     now.saturating_add(max_age)
 }
 
-/// `strtotime($text)`, `None` for `false`.
+/// `strtotime($text)`, `None` for `false`. A date without a time zone is in
+/// `zone`, or in the default one.
 ///
 /// php-value reads the usual HTTP dates on its clock, which tests can set;
 /// php-date reads the other texts PHP does, such as `November 20, 1984`.
-fn strtotime(text: &[u8]) -> Option<i64> {
+fn strtotime(text: &[u8], zone: Option<&DateTimeZone>) -> Option<i64> {
     dateparse::strtotime(text, clock::time()).unwrap_or_else(|_| {
-        let date = DateTimeImmutable::new(str::from_utf8(text).ok()?, None).ok()?;
+        let date = DateTimeImmutable::new(str::from_utf8(text).ok()?, zone).ok()?;
         Some(date.get_timestamp())
     })
+}
+
+/// The date without the weekday before it: PHP moves a date forward to the
+/// weekday it names.
+///
+/// `/^(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*[\s,]+((?:\w+[\s,-]+){2}\d.*)/is`.
+fn without_weekday(date: &[u8]) -> &[u8] {
+    const WEEKDAYS: [&[u8]; 7] = [b"mon", b"tue", b"wed", b"thu", b"fri", b"sat", b"sun"];
+    // The rest after one or more bytes that `is_part` accepts.
+    fn skip(text: &[u8], is_part: impl Fn(u8) -> bool) -> Option<&[u8]> {
+        let end = text.iter().position(|&b| !is_part(b)).unwrap_or(text.len());
+        (end > 0).then(|| &text[end..])
+    }
+    let is_space = |b: u8| b.is_ascii_whitespace() || b == b'\x0B';
+    let stripped = || {
+        let name = date.get(..3)?;
+        if !WEEKDAYS.iter().any(|day| name.eq_ignore_ascii_case(day)) {
+            return None;
+        }
+        let rest = skip(date, |b| b.is_ascii_alphabetic())?;
+        let start = skip(rest, |b| is_space(b) || b == b',')?;
+        let mut rest = start;
+        for _ in 0..2 {
+            rest = skip(rest, |b| b.is_ascii_alphanumeric() || b == b'_')?;
+            rest = skip(rest, |b| is_space(b) || b == b',' || b == b'-')?;
+        }
+        rest.first()?.is_ascii_digit().then_some(start)
+    };
+    stripped().unwrap_or(date)
 }
 
 /// `SetCookie::parseNumericInteger($value)`: the integer of a numeric

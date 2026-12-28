@@ -4,7 +4,12 @@
 //!
 //! Upstream: guzzlehttp/guzzle tests/Handler/StreamHandlerTest.php
 
-use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+
+use guzzle_psr7::fn_stream::{FnMethods, FnStream};
+use guzzle_psr7::utils::{stream_for, stream_to_value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Thrown, Value};
 use php2rs_guzzle_guzzle::exception::{CONNECT_EXCEPTION, INVALID_ARGUMENT_EXCEPTION, instance_of};
 use php2rs_guzzle_guzzle::handler::StreamHandler;
 use php2rs_guzzle_guzzle::php::{as_response, callable};
@@ -14,6 +19,7 @@ use psr_http_message::{MessageInterface as _, RequestInterface as _, ResponseInt
 use rstest::rstest;
 
 use super::{default_handler, handler, new_response, request, request_with_body, run, serve, url};
+use crate::factories::FnFactory;
 use crate::server::Server;
 use crate::support::{Calls, arr, expect_thrown, same_object, throwable};
 
@@ -91,6 +97,101 @@ fn test_on_stats_exception_escapes_when_on_headers_fails() {
     let e = run(&handler, &req, &options).unwrap_err();
     assert!(same_object(&previous, Some(&e)));
     assert_eq!(called.count(), 1);
+}
+
+#[test]
+fn test_on_stats_exception_escapes_when_response_factory_fails() {
+    let server = serve_200();
+    let req = request("GET", &url(&server), &[]);
+    let factory = FnFactory::value("ResponseFactoryInterface", |_| {
+        Err(Thrown::new("RuntimeException", "factory failed", 0))
+    });
+    let previous = throwable("RuntimeException", "stats failed");
+    let failure = previous.clone();
+    let called = Calls::new();
+    let on_stats = called.closure(move |arguments| {
+        assert!(!as_transfer_stats(&arguments[0]).unwrap().has_response());
+        Err(failure.clone())
+    });
+
+    let options = arr([("response_factory", factory), ("on_stats", on_stats)]);
+    let e = run(&default_handler(), &req, &options).unwrap_err();
+    assert!(same_object(&previous, Some(&e)));
+    assert_eq!(called.count(), 1);
+}
+
+#[test]
+fn test_does_not_retain_on_stats_error() {
+    let server = serve_200();
+    let req = request("GET", &url(&server), &[]);
+    let handler = default_handler();
+    let reference = Arc::new(Mutex::new(None));
+    let stored = Arc::clone(&reference);
+    let on_stats = callable(move |_| {
+        let failure = throwable("Error", "stats failed");
+        if let Value::Object(object) = &failure {
+            *stored.lock().unwrap() = Some(Arc::downgrade(object));
+        }
+        Err(failure)
+    });
+
+    let e = run(&handler, &req, &arr([("on_stats", on_stats)])).unwrap_err();
+    let reference = reference.lock().unwrap().take().unwrap();
+    assert!(reference.upgrade().is_some());
+    drop(e);
+    assert!(reference.upgrade().is_none());
+}
+
+#[test]
+fn test_nested_request_during_stream_cleanup_preserves_stats_failure() {
+    let ok = || new_response(200, &[], "");
+    let server = serve(&[ok(), ok()]);
+    let request = request("GET", &url(&server), &[]);
+    let nested_failure = throwable("RuntimeException", "nested stats failed");
+    let nested_caught = Arc::new(Mutex::new(None));
+
+    let factory = {
+        let (request, failure) = (request.clone(), nested_failure.clone());
+        let caught = Arc::clone(&nested_caught);
+        FnFactory::value("StreamFactoryInterface", move |arguments| {
+            let stream = stream_for(arguments[0].clone().into(), &PhpArray::new())?;
+            let source = Arc::clone(&stream);
+            let (request, failure) = (request.clone(), failure.clone());
+            let caught = Arc::clone(&caught);
+            let close = move || {
+                source.close()?;
+                let failure = failure.clone();
+                let on_stats = callable(move |_| Err(failure.clone()));
+                let result = run(&default_handler(), &request, &arr([("on_stats", on_stats)]));
+                *caught.lock().unwrap() = result.err();
+                Ok(())
+            };
+            Ok(stream_to_value(FnStream::decorate(
+                &stream,
+                FnMethods::new().close(close),
+            )))
+        })
+    };
+    let failure = throwable("RuntimeException", "stats failed");
+    let thrown = failure.clone();
+    // Not `Calls`, which would keep the stream of the response.
+    let calls = Arc::new(AtomicUsize::new(0));
+    let counter = Arc::clone(&calls);
+    let on_stats = callable(move |_| {
+        counter.fetch_add(1, Ordering::SeqCst);
+        Err(thrown.clone())
+    });
+    let options = arr([
+        ("stream", Value::Bool(true)),
+        ("stream_factory", factory),
+        ("on_stats", on_stats),
+    ]);
+
+    let e = run(&default_handler(), &request, &options).unwrap_err();
+    assert!(same_object(&failure, Some(&e)));
+    let nested_caught = nested_caught.lock().unwrap().take();
+    assert!(same_object(&nested_failure, nested_caught.as_ref()));
+    assert_eq!(calls.load(Ordering::SeqCst), 1);
 }
 
 #[test]

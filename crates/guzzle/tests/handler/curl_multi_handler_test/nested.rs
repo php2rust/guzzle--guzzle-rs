@@ -134,7 +134,7 @@ fn test_canceling_callback_created_request_never_attaches_it() {
     let created = nested.clone();
     send_with(&handler, &server, move |handler, url| {
         let promise = send_plain(handler, url);
-        promise.cancel();
+        promise.cancel().unwrap();
         created.set(promise);
     });
     assert!(is_rejected(&nested.get()));

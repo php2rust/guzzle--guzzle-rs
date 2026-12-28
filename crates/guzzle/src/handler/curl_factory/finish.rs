@@ -638,5 +638,7 @@ fn retry_failed_rewind(
     }
     let retries = Value::Int(retries.unwrap_or_default() + 1);
     easy.options.insert(CURL_RETRIES, retries);
+    // The delay applies once, before the first attempt.
+    easy.options.remove(&Key::from("delay"));
     handler(&easy.request, &easy.options)
 }

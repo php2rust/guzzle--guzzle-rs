@@ -183,7 +183,7 @@ fn test_close_from_premature_removal_callback_defers_close() {
     let promise = send(&handler, &url(&server), &options);
     tick_until(&handler, || started.is_set());
     canceling.set(());
-    promise.cancel();
+    promise.cancel().unwrap();
 
     assert!(closed.is_set());
     assert!(is_rejected(&promise));
@@ -208,7 +208,7 @@ fn test_close_chained_from_premature_removal_disposes_remaining_transfer() {
                 return;
             }
             if started.set_once(()) {
-                first.get().cancel();
+                first.get().cancel().unwrap();
                 return;
             }
             let is_finishing = handler.state().is_finishing;

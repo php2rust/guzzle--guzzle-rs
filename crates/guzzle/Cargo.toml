@@ -1,7 +1,7 @@
 [package]
 name = "php2rs-guzzle-guzzle"
 # This crate's own version, then the version of guzzlehttp/guzzle it ports.
-version = "0.1.0+8.8.1"
+version = "0.1.0+8.9.1"
 edition = "2024"
 license = "MIT"
 # Not published before the owner's decision.

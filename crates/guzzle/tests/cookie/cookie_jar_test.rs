@@ -1348,3 +1348,27 @@ fn test_ignores_cookies_for_mismatching_domains(
     extract(&jar, &format!("https://{request_host}/"), &[&cookie]);
     assert_eq!(jar.count(), usize::from(matches));
 }
+
+#[test]
+fn test_unchanged_cookie_removes_stored_cookies_changed_into_duplicates() {
+    let jar = CookieJar::default();
+    extract(
+        &jar,
+        "https://example.com/",
+        &[
+            "sid=abc; Path=/a",
+            "other=1; Path=/",
+            "sid=stale; Path=/b",
+            "sid=abc; Path=/c",
+        ],
+    );
+    for cookie in jar.cookies() {
+        cookie.lock().unwrap().set_path(b"/");
+    }
+
+    let sid = jar.get_cookie_by_name(b"sid").unwrap();
+    assert!(!jar.set_cookie(&sid).unwrap());
+
+    assert_eq!(jar.count(), 2);
+    assert_eq!(header(&jar, EXAMPLE), "sid=abc; other=1");
+}

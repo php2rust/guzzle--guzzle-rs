@@ -185,7 +185,7 @@ fn test_allows_multiplex_none_request_on_multiplex_none_handler() {
 fn test_allows_multiplex_none_request_for_http2_on_multiplex_none_handler() {
     let none = multiplex(multiplexing::NONE);
     let promise = send_version(&none_handler(), URL, "2.0", &none).unwrap();
-    promise.cancel();
+    promise.cancel().unwrap();
     assert!(is_rejected(&promise));
     assert_eq!(curl(CURLOPT_FRESH_CONNECT), None);
 }

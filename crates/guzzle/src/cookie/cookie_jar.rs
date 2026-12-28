@@ -369,6 +369,7 @@ impl CookieJarInterface for CookieJar {
         }
         let mut cookies = php::lock(&self.cookies);
         let mut replaced = false;
+        let mut unchanged = false;
         let mut index = 0;
         while index < cookies.len() {
             let c = snapshot(&cookies[index]);
@@ -380,7 +381,7 @@ impl CookieJarInterface for CookieJar {
                 index += 1;
                 continue;
             }
-            if c.is_expired() || replaced {
+            if c.is_expired() || replaced || unchanged {
                 cookies.remove(index);
                 continue;
             }
@@ -395,6 +396,10 @@ impl CookieJarInterface for CookieJar {
                 index += 1;
                 continue;
             }
+            unchanged = true;
+            index += 1;
+        }
+        if unchanged {
             return Ok(false);
         }
         if !replaced {

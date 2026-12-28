@@ -23,7 +23,7 @@ fn test_can_cancel() {
     let handler = default_handler();
     for _ in 0..10 {
         let promise = send_plain(&handler, &url(&server));
-        promise.cancel();
+        promise.cancel().unwrap();
         assert!(is_rejected(&promise));
     }
 }
@@ -43,7 +43,7 @@ fn test_cancel_clears_callbacks() {
     ];
     assert_eq!(are_set(callbacks), [true; 3]);
 
-    promise.cancel();
+    promise.cancel().unwrap();
     assert!(is_rejected(&promise));
     assert_eq!(are_set(callbacks), [false; 3]);
     assert_eq!(are_set([CURLOPT_PROGRESSFUNCTION]), [false]);
@@ -58,7 +58,7 @@ fn test_can_cancel_from_progress_callback() {
         let (promise, cancelled) = (promise.clone(), cancelled.clone());
         call(move || {
             if cancelled.set_once(()) {
-                promise.get().cancel();
+                promise.get().cancel().unwrap();
             }
         })
     };
@@ -88,7 +88,7 @@ fn test_can_cancel_from_progress_callback_after_nested_tick() {
             if cancelled.set_once(()) {
                 // The nested tick leaves the guard of the outer call
                 handler.tick().unwrap();
-                promise.get().cancel();
+                promise.get().cancel().unwrap();
             }
         })
     };
@@ -112,7 +112,7 @@ fn test_cannot_cancel_finished() {
     let handler = default_handler();
     let promise = send_plain(&handler, &url(&server));
     promise.wait(true).unwrap();
-    promise.cancel();
+    promise.cancel().unwrap();
     assert!(is_fulfilled(&promise));
 }
 
@@ -137,7 +137,7 @@ fn test_request_created_during_premature_removal_is_deferred() {
     let promise = send(&handler, &url(&server), &options);
     tick_until(&handler, || started.is_set());
     canceling.set(());
-    promise.cancel();
+    promise.cancel().unwrap();
 
     let (depth, nested, deferred) = nested.get();
     assert_eq!(
@@ -160,13 +160,13 @@ fn test_cancel_chained_from_premature_removal_is_drained() {
         let (started, chained) = (started.clone(), chained.clone());
         on_download(move || {
             if started.set_once(()) {
-                first.get().cancel();
+                first.get().cancel().unwrap();
                 return;
             }
             let is_finishing = handler.state().is_finishing;
             if is_finishing && chained.set_once(()) {
                 // The deferred cancels that are running do not have this one
-                second.get().cancel();
+                second.get().cancel().unwrap();
             }
         })
     };

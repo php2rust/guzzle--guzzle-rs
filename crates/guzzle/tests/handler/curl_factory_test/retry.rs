@@ -21,7 +21,7 @@ use php2rs_compatibility_tools::curl::constants::{
 use php2rs_compatibility_tools::curl::{
     CurlHandle, curl_exec, curl_getinfo, curl_init, curl_setopt,
 };
-use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 use php2rs_guzzle_guzzle::handler::curl_factory::{self, CurlFactory, CurlFactoryInterface as _};
 use php2rs_guzzle_guzzle::handler::easy_handle::EasyRef;
 use php2rs_guzzle_guzzle::handler::{CurlHandler, MockHandler};
@@ -469,4 +469,22 @@ fn test_keeps_progress_failure_when_replay_was_refused() {
         RESPONSE_EXCEPTION,
         message,
     );
+}
+
+#[test]
+fn test_does_not_reapply_delay_on_failed_rewind_retry() {
+    let factory = factory(1);
+    let request = put(&[], stream("test"));
+    let easy = factory
+        .create(&request, &arr([("delay", Value::Int(1))]))
+        .unwrap();
+    easy.lock().errno = 65;
+    let has_delay = Cell::new(None);
+    let retry = |_: &Request, options: &PhpArray| -> Throws<PromiseRef> {
+        has_delay.set(Some(options.contains_key(&Key::from("delay"))));
+        Ok(promise_for(php::response_value(response(200))))
+    };
+
+    assert_eq!(status(&finish(&retry, &easy, &factory).unwrap()), 200);
+    assert_eq!(has_delay.get(), Some(false));
 }

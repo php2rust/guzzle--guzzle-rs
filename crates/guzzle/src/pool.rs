@@ -44,6 +44,17 @@ impl Pool {
     /// which get the result, its key and the aggregate promise. Observer
     /// callbacks of the options also get the key of the request.
     pub fn new(client: &Client, requests: &Value, config: &PhpArray) -> Throws<Self> {
+        Self::with_order(client, requests, config, None)
+    }
+
+    /// [`Self::new()`], which also adds the key of each request to `order`
+    /// when it reads the request.
+    fn with_order(
+        client: &Client,
+        requests: &Value,
+        config: &PhpArray,
+        order: Option<Results>,
+    ) -> Throws<Self> {
         let options = match get(config, "options") {
             None | Some(Value::Null) => PhpArray::new(),
             Some(Value::Array(options)) => options.clone(),
@@ -62,6 +73,7 @@ impl Pool {
             requests: iter_for(requests)?,
             options,
             started: false,
+            order,
         };
         let config = Config {
             concurrency: Some(concurrency(get(config, "concurrency"))),
@@ -74,7 +86,8 @@ impl Pool {
     }
 
     /// `Pool::batch($client, $requests, $options)`: sends the requests and
-    /// returns the responses and exceptions, with the keys of the requests.
+    /// returns the responses and exceptions, with the keys and in the order
+    /// of the requests.
     pub fn batch(client: &Client, requests: &Value, options: &PhpArray) -> Throws<PhpArray> {
         let results = Results::default();
         let mut options = options.clone();
@@ -97,12 +110,16 @@ impl Pool {
             });
             options.insert(name, collect);
         }
-        Self::new(client, requests, &options)?
+        let order = Results::default();
+        Self::with_order(client, requests, &options, Some(Results::clone(&order)))?
             .promise()
             .wait(true)?;
-        let mut results = php::lock(&results).clone();
-        results.ksort();
-        Ok(results)
+        // array_replace($order, $res)
+        let mut ordered = php::lock(&order).clone();
+        for (key, result) in php::lock(&results).iter() {
+            ordered.insert(key.clone(), result.clone());
+        }
+        Ok(ordered)
     }
 }
 
@@ -112,7 +129,8 @@ impl PromisorInterface for Pool {
     }
 }
 
-/// The results that the callbacks of [`Pool::batch`] collect.
+/// The results that the callbacks of [`Pool::batch`] collect, and the order
+/// of its requests.
 #[expect(
     clippy::disallowed_types,
     reason = "both callbacks write to the results, as by reference in PHP"
@@ -125,6 +143,8 @@ struct Sender {
     requests: Iter,
     options: PhpArray,
     started: bool,
+    /// `$order` of [`Pool::batch`]: the keys of the requests so far.
+    order: Option<Results>,
 }
 
 impl Sender {
@@ -141,6 +161,9 @@ impl Sender {
         }
         let request = self.requests.current()?;
         let key = self.requests.key()?;
+        if let (Some(order), Some(key)) = (&self.order, Key::from_value(&key)) {
+            php::lock(order).insert(key, Value::Null);
+        }
         let promise = self.send(&request, &key).map_err(|e| to_thrown(&e))?;
         Ok(Some((key, promise)))
     }

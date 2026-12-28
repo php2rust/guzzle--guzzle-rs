@@ -12,12 +12,13 @@ use guzzle_promises::promise_interface::same_promise;
 use guzzle_promises::task_queue::task;
 use guzzle_promises::utils::queue;
 use guzzle_promises::{PromiseInterface as _, PromiseRef, callback};
-use php2rs_compatibility_tools::curl::constants::CURLOPT_HEADERFUNCTION;
-use php2rs_compatibility_tools::curl::curl_setopt;
-use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_compatibility_tools::curl::constants::{CURLOPT_HEADERFUNCTION, CURLOPT_WRITEFUNCTION};
+use php2rs_compatibility_tools::curl::{curl_init, curl_multi_add_handle, curl_setopt};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
 use php2rs_guzzle_guzzle::handler::curl_multi_handler::{Entry, Token};
 use php2rs_guzzle_guzzle::handler::easy_handle::{EasyHandle, EasyRef};
 use php2rs_guzzle_guzzle::php::{as_response, callable, response_value, to_thrown};
+use rstest::rstest;
 
 use super::settle::with_failing_stats;
 use super::{
@@ -27,8 +28,8 @@ use super::{
     send_delayed, send_plain, server, tick_until, tick_until_settled, url,
 };
 use crate::support::{
-    arr, expect_thrown, get, previous_class, response, same_object, same_request, same_response,
-    status, throwable, thrown_message, transfer_exception,
+    arr, expect_thrown, get, previous_class, response, response_with_body, same_object,
+    same_request, same_response, status, throwable, thrown_message, transfer_exception,
 };
 
 fn synchronous() -> PhpArray {
@@ -37,6 +38,63 @@ fn synchronous() -> PhpArray {
 
 fn capped() -> Handler {
     handler(&arr([("max_host_connections", Value::Int(2))]))
+}
+
+#[rstest]
+#[case::execute(true)]
+#[case::wait(false)]
+fn test_ready_transfer_runs_before_sleeping_for_delayed_sibling(#[case] executes: bool) {
+    let server = server(2);
+    let handler = selecting(5);
+    let delayed = send_delayed(&handler, &url(&server), 5000);
+    let ready = send_plain(&handler, &url(&server));
+    let to_cancel = delayed.clone();
+    ready.then(
+        Some(callback(move |_| {
+            to_cancel.cancel()?;
+            Ok(Value::Null)
+        })),
+        None,
+    );
+
+    let start = Instant::now();
+    if executes {
+        handler.execute().unwrap();
+    } else {
+        delayed.wait(false).unwrap();
+    }
+
+    assert_prompt(start);
+    assert!(is_fulfilled(&ready));
+    assert!(is_rejected(&delayed));
+    assert_eq!(server.received().len(), 1);
+    handler.close().unwrap();
+}
+
+#[test]
+fn test_running_server_push_is_driven_before_sleeping_for_delayed_request() {
+    let server = server(0);
+    server.enqueue(&[response_with_body(200, "pushed")]);
+    let handler = selecting(5);
+    let delayed = send_delayed(&handler, &url(&server), 5000);
+
+    // Stands in for an accepted server push, which libcurl attaches itself.
+    let pushed = curl_init(Some(&PhpString::from(url(&server)))).unwrap();
+    let to_cancel = delayed.clone();
+    let write = callable(move |arguments| {
+        to_cancel.cancel()?;
+        let length = arguments[1].to_php_string().unwrap().as_bytes().len();
+        Ok(Value::Int(i64::try_from(length).unwrap()))
+    });
+    curl_setopt(&pushed, CURLOPT_WRITEFUNCTION, &write).unwrap();
+    curl_multi_add_handle(&handler.multi_handle().unwrap(), &pushed).unwrap();
+    handler.state().active = 1;
+
+    let start = Instant::now();
+    handler.execute().unwrap();
+    assert!(is_rejected(&delayed));
+    assert_prompt(start);
+    handler.close().unwrap();
 }
 
 /// `P\Utils::queue()->add(...)`.
@@ -51,7 +109,7 @@ fn test_synchronous_requests_do_not_wait_for_other_transfers() {
     let delayed = send_delayed(&handler, &url(&server), 2000);
     assert_ok(&send(&handler, &url(&server), &synchronous()));
     assert!(is_pending(&delayed));
-    delayed.cancel();
+    delayed.cancel().unwrap();
 }
 
 #[test]
@@ -61,7 +119,7 @@ fn test_asynchronous_waits_do_not_wait_for_other_transfers() {
     let delayed = send_delayed(&handler, &url(&server), 2000);
     assert_ok(&send_plain(&handler, &url(&server)));
     assert!(is_pending(&delayed));
-    delayed.cancel();
+    delayed.cancel().unwrap();
 }
 
 #[test]
@@ -87,7 +145,7 @@ fn test_synchronous_wait_does_not_follow_reused_handle_from_completion_callback(
     options.insert("on_trailers", on_trailers);
     assert_ok(&send(&handler, &url(&server), &options));
     assert!(is_pending(&spawned.get()));
-    spawned.get().cancel();
+    spawned.get().cancel().unwrap();
 }
 
 #[test]
@@ -102,7 +160,7 @@ fn test_synchronous_wait_does_not_block_on_sibling_after_target_completion() {
     assert_ok(&target);
     assert_prompt(start);
     assert!(is_pending(&sibling));
-    sibling.cancel();
+    sibling.cancel().unwrap();
     handler.close().unwrap();
 }
 
@@ -120,14 +178,14 @@ fn test_synchronous_wait_stops_after_target_cancellation_from_task_queue() {
     assert!(is_rejected(&target));
     assert_eq!(handler.state().active, 1);
     assert!(is_pending(&sibling));
-    sibling.cancel();
+    sibling.cancel().unwrap();
     handler.close().unwrap();
 }
 
 fn cancel_from_queue(promise: &PromiseRef) {
     let promise = promise.clone();
     enqueue(move || {
-        promise.cancel();
+        promise.cancel().unwrap();
         Ok(())
     });
 }
@@ -268,7 +326,7 @@ fn test_delayed_request_attaches_before_sibling_select_timeout_when_executing() 
 fn cancel_after(promise: &PromiseRef, other: &PromiseRef) {
     let other = other.clone();
     let cancel = callback(move |_| {
-        other.cancel();
+        other.cancel().unwrap();
         Ok(Value::Null)
     });
     drop(promise.then(Some(cancel), None));
@@ -309,7 +367,7 @@ fn test_stale_promise_cancellation_does_not_cancel_replacement_request() {
     let handler = selecting(2);
     let (promise, id) = delayed_request(&handler);
     replace(&mut handler.state().handles[0]);
-    promise.cancel();
+    promise.cancel().unwrap();
     assert!(is_rejected(&promise));
     assert!(handler.state().handles.contains_key(&id));
     handler.close().unwrap();
@@ -503,7 +561,7 @@ fn test_completion_callback_cancellation_of_original_does_not_double_settle() {
         let url = url(&server);
         call(move || {
             spawned.set(send_delayed(&handler, &url, 2000));
-            original.get().cancel();
+            original.get().cancel().unwrap();
         })
     };
     original.set(send(
@@ -514,7 +572,7 @@ fn test_completion_callback_cancellation_of_original_does_not_double_settle() {
     tick_until_settled(&handler, &original.get());
     assert!(is_rejected(&original.get()));
     assert!(is_pending(&spawned.get()));
-    spawned.get().cancel();
+    spawned.get().cancel().unwrap();
     handler.close().unwrap();
 }
 

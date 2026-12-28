@@ -249,6 +249,44 @@ fn test_ensures_dir_exists_before_throwing_warning() {
     );
 }
 
+#[rstest]
+#[case::user_and_password(
+    "guzzle-test://user:secret@example.com/so/error.txt?a=b#c",
+    "Directory guzzle-test://***@example.com/so does not exist for sink value of \
+     guzzle-test://***@example.com/so/error.txt?a=b#c"
+)]
+#[case::control_byte_in_the_path(
+    "guzzle-test://user:secret@example.com/s\x01o/error.txt",
+    "Directory guzzle-test://***@example.com/s\\x01o does not exist for sink value of \
+     guzzle-test://***@example.com/s\\x01o/error.txt"
+)]
+#[case::slash_in_the_password(
+    "guzzle-test://user:se/cret@example.com",
+    "Directory guzzle-test: does not exist for sink value of guzzle-test://***@example.com"
+)]
+#[case::no_authority(
+    "guzzle-test:///does/not/user@exist/error.txt",
+    "Directory guzzle-test:///does/not/user@exist does not exist for sink value of \
+     guzzle-test:///does/not/user@exist/error.txt"
+)]
+#[case::drive_letter(
+    "C://user@does/not/exist/error.txt",
+    "Directory C://user@does/not/exist does not exist for sink value of \
+     C://user@does/not/exist/error.txt"
+)]
+#[case::relative_path(
+    "user@does/not/exist/error.txt",
+    "Directory user@does/not/exist does not exist for sink value of \
+     user@does/not/exist/error.txt"
+)]
+fn test_redacts_url_user_info_in_missing_sink_directory_error(
+    #[case] sink: &str,
+    #[case] expected: &str,
+) {
+    let e = try_create(URL, &strings(&[("sink", sink)])).unwrap_err();
+    assert_eq!(thrown_message(&e), expected);
+}
+
 #[test]
 fn test_closes_idle_handles() {
     let factory = factory(3);
