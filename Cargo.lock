@@ -994,7 +994,7 @@ dependencies = [
 [[package]]
 name = "php2rs-compatibility-tools"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#b9ed6a2a93347ab1ccbfdb7f76e178bba218cea9"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#557db5d158ac9f178ebea534ddb88a72340db073"
 dependencies = [
  "crc32fast",
  "curl",
@@ -1025,7 +1025,7 @@ dependencies = [
 
 [[package]]
 name = "php2rs-guzzle-guzzle"
-version = "0.1.0+8.8.1"
+version = "0.1.0+8.9.1"
 dependencies = [
  "flate2",
  "gethostname",
@@ -1046,8 +1046,8 @@ dependencies = [
 
 [[package]]
 name = "php2rs-guzzle-promises"
-version = "0.1.0+3.2.0"
-source = "git+https://github.com/php2rust/guzzle--promises-rs?branch=main#7e0fce36f601dba44325c9773e315fa16c48d7be"
+version = "0.1.0+3.3.0"
+source = "git+https://github.com/php2rust/guzzle--promises-rs?branch=main#6ed471e05d03b40c7852f687cd1042c45a3fb1d6"
 dependencies = [
  "php2rs-compatibility-tools",
  "php2rs-rustfony-deprecation-contracts",
@@ -1055,8 +1055,8 @@ dependencies = [
 
 [[package]]
 name = "php2rs-guzzle-psr7"
-version = "0.1.0+3.7.0"
-source = "git+https://github.com/php2rust/guzzle--psr7-rs?branch=main#056bbf8f81f7c0a8396d4b9c2b6ff6c7cadddbed"
+version = "0.1.0+3.8.0"
+source = "git+https://github.com/php2rust/guzzle--psr7-rs?branch=main#2970b1228b7620c0c0a13884b1eddcb547b0ced1"
 dependencies = [
  "flate2",
  "getrandom 0.3.4",
@@ -1069,7 +1069,7 @@ dependencies = [
 [[package]]
 name = "php2rs-php-fig-http-factory"
 version = "0.1.0+1.1.0"
-source = "git+https://github.com/php2rust/php-fig--http-factory-rs?branch=main#89d525de9288c4b8f9df08fce0ed95a7e1f99abb"
+source = "git+https://github.com/php2rust/php-fig--http-factory-rs?branch=main#f8cc8943bafdea92294879fde5613bdfc9529149"
 dependencies = [
  "php2rs-compatibility-tools",
  "php2rs-php-fig-http-message",
@@ -1078,7 +1078,7 @@ dependencies = [
 [[package]]
 name = "php2rs-php-fig-http-message"
 version = "0.1.0+2.0"
-source = "git+https://github.com/php2rust/php-fig--http-message-rs?branch=main#d91eaaa085275d7247ed3a29b0447ba27c392258"
+source = "git+https://github.com/php2rust/php-fig--http-message-rs?branch=main#630ed715fd3345ed4b1b615d585ec1cdad6eb7cb"
 dependencies = [
  "php2rs-compatibility-tools",
 ]
@@ -1094,7 +1094,7 @@ dependencies = [
 [[package]]
 name = "php2rs-rustfony-deprecation-contracts"
 version = "0.1.0+3.7.1"
-source = "git+https://github.com/php2rust/symfony--symfony-rs?branch=main#7d24fcc0a30fb52fb8631db9bf7c9eacb674bbdc"
+source = "git+https://github.com/php2rust/symfony--symfony-rs?branch=main#44a71775af940f99255e45b220104fe09fced9d8"
 
 [[package]]
 name = "pkcs5"

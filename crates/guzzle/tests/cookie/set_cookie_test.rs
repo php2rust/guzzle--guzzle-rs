@@ -1,5 +1,6 @@
 //! Upstream: guzzlehttp/guzzle tests/Cookie/SetCookieTest.php
 
+use php2rs_compatibility_tools::date::date_default_timezone_set;
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value, clock, dateparse};
 use php2rs_guzzle_guzzle::cookie::SetCookie;
 use rstest::rstest;
@@ -833,4 +834,19 @@ fn test_parse_cookie(#[case] cookies: &[&str], #[case] mut expected: PhpArray) {
 #[case("FOO=bar;", false)]
 fn test_is_expired(#[case] cookie: &str, #[case] expired: bool) {
     assert_eq!(from_string(cookie).is_expired(), expired);
+}
+
+#[rstest]
+#[case("Sun Nov  6 08:49:37 1994", Some(784_111_777))]
+#[case("Sun, 06 Nov 1994 08:49:37 +0200", Some(784_104_577))]
+#[case("Monday, 06-Nov-94 08:49:37 GMT", Some(784_111_777))]
+#[case("Mon Nov  6 08:49:37 1994", Some(784_111_777))]
+#[case("Thurs, 00:00:00 GMT", None)]
+#[case("-1", Some(-1))]
+#[case("", None)]
+fn test_from_string_reads_expires_in_utc(#[case] expires: &str, #[case] expected: Option<i64>) {
+    assert!(date_default_timezone_set("America/New_York"));
+    let cookie = from_string(&format!("sid=abc; Expires={expires}"));
+    assert!(date_default_timezone_set("UTC"));
+    assert_eq!(cookie.get_expires(), expected);
 }

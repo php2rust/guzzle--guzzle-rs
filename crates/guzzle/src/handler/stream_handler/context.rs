@@ -14,7 +14,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use guzzle_promises::exception::{Exception, Throws};
-use guzzle_psr7::uri_redactor::redact_user_info;
+use guzzle_psr7::uri_redactor::{redact_user_info, redact_user_info_in_filename};
 use guzzle_psr7::utils::{ascii_to_upper, caseless_equals};
 use guzzle_psr7::{Request, diagnostic_value};
 use php2rs_compatibility_tools::http_stream::{Notification, Notifier, NotifyCode};
@@ -339,7 +339,10 @@ pub(super) fn apply_verify_option(context: &mut PhpArray, value: &Value) -> Thro
             if !file_exists(cafile.as_bytes()) {
                 let message = format!(
                     "SSL CA bundle not found: {}",
-                    diagnostic_value::escape(cafile.as_bytes())
+                    diagnostic_value::escape(&redact_user_info_in_filename(
+                        cafile.as_bytes(),
+                        cafile.as_bytes()
+                    ))
                 );
                 return Err(error("RuntimeException", message));
             }

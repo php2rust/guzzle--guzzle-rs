@@ -283,3 +283,40 @@ fn test_rejects_native_php_unserialization_with_runtime_class_name() {
         "GuzzleHttp\\Tests\\Cookie\\FileCookieJarSerializationTestDouble",
     );
 }
+
+/// The case "invalid URL contents" of upstream needs a PHP stream wrapper.
+/// Its message has the same filename as the others.
+#[rstest]
+#[case(
+    "guzzle-test://user:secret@example.com/missing.json?a=b#c",
+    "Unable to load file guzzle-test://***@example.com/missing.json?a=b#c"
+)]
+#[case(
+    "guzzle-test://user:secret@example.com/co\x01okies.json",
+    r"Unable to load file guzzle-test://***@example.com/co\x01okies.json"
+)]
+#[case(
+    "user@does/not/exist/cookies.json",
+    "Unable to load file user@does/not/exist/cookies.json"
+)]
+fn test_redacts_url_user_info_in_load_errors(
+    file: TempFile,
+    #[case] filename: &str,
+    #[case] expected: &str,
+) {
+    let jar = file.open(false).unwrap();
+    let e = jar.load(filename.as_bytes()).unwrap_err();
+    assert_eq!(thrown_message(&e), expected);
+}
+
+#[rstest]
+fn test_redacts_url_user_info_in_save_error(file: TempFile) {
+    let jar = file.open(false).unwrap();
+    let e = jar
+        .save(b"guzzle-test://user:secret@example.com/cookies.json?a=b#c")
+        .unwrap_err();
+    assert_eq!(
+        thrown_message(&e),
+        "Unable to save file guzzle-test://***@example.com/cookies.json?a=b#c"
+    );
+}

@@ -54,7 +54,11 @@ impl CurlMultiHandler {
             }
             // A new multi handle has no connections
             state.tunnel_owner = Some(signature);
-            state.multi_handle.take()
+            let multi = state.multi_handle.take();
+            if multi.is_some() {
+                state.active = 0;
+            }
+            multi
         };
         multi.map_or(Ok(()), |multi| {
             curl_multi_close(&multi).map_err(from_thrown)

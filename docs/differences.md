@@ -1,6 +1,6 @@
 # Differences from PHP
 
-This is the list of the known differences between `php2rs-guzzle-guzzle` and `guzzlehttp/guzzle` 8.8.1.
+This is the list of the known differences between `php2rs-guzzle-guzzle` and `guzzlehttp/guzzle` 8.9.1.
 Each one has its reason, and the test that fixes the behaviour of the port.
 "Types" in the last column means that the compiler enforces it.
 

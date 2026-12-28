@@ -1,6 +1,6 @@
 # guzzlehttp/guzzle
 
-A port of `guzzlehttp/guzzle` 8.8.1 (`fbc5dc33`). MIT; guzzlehttp/guzzle copyright Michael Dowling, Graham Campbell and the
+A port of `guzzlehttp/guzzle` 8.9.1 (`69dc6662`). MIT; guzzlehttp/guzzle copyright Michael Dowling, Graham Campbell and the
 other authors in `LICENSE-UPSTREAM`. Unofficial, not affiliated with
 or endorsed by the Guzzle project.
 

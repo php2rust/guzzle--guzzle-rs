@@ -1,7 +1,11 @@
 //! Upstream: guzzlehttp/guzzle tests/PoolTest.php
 
-use guzzle_promises::{Promise, PromiseInterface, PromisorInterface, Throws, as_promise};
+use std::iter;
+use std::sync::Arc;
+
+use guzzle_promises::{Promise, PromiseInterface, PromisorInterface, State, Throws, as_promise};
 use guzzle_psr7::{Request, Response};
+use php2rs_compatibility_tools::value::iteration::Generator;
 use php2rs_compatibility_tools::value::object::ArrayIterator;
 use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use php2rs_guzzle_guzzle::exception::{
@@ -556,6 +560,66 @@ fn test_batches_results() {
     assert_eq!(status(result(1)), 201);
     assert_eq!(status(result(2)), 202);
     assert!(instance_of(result(3), CLIENT_EXCEPTION));
+}
+
+/// A callable that returns the promise.
+fn returning(promise: &Arc<Promise>) -> Value {
+    let promise = promise.to_value();
+    callable(move |_| Ok(promise.clone()))
+}
+
+#[test]
+fn test_batch_keeps_request_order_when_responses_arrive_in_reverse() {
+    let response = res(200);
+    let reason = throwable("RuntimeException", "failed");
+    let second = Promise::pending();
+    let first = {
+        let (second, response, reason) = (Arc::clone(&second), response.clone(), reason.clone());
+        Promise::with_self(
+            Some(move |first: &Promise| {
+                second.reject(reason.clone())?;
+                first.resolve(response.clone())
+            }),
+            None::<fn(&Promise) -> Throws<()>>,
+        )
+    };
+
+    let mut requests = PhpArray::new();
+    requests.insert(7, returning(&first));
+    requests.insert(3, returning(&second));
+    let client = mock_client(&[]);
+    let results = Pool::batch(&client, &Value::Array(requests), &PhpArray::new()).unwrap();
+
+    let keys: Vec<_> = results.keys().map(Key::as_int).collect();
+    assert_eq!(keys, [Some(7), Some(3)]);
+    assert!(same_object(&response, results.get(&Key::from(7))));
+    assert!(same_object(&reason, results.get(&Key::from(3))));
+}
+
+#[test]
+fn test_batch_reads_requests_lazily() {
+    let first = Promise::with_self(
+        Some(|first: &Promise| first.resolve(res(200))),
+        None::<fn(&Promise) -> Throws<()>>,
+    );
+    let mut step = 0;
+    let requests = Generator::object(iter::from_fn(move || {
+        step += 1;
+        match step {
+            1 => Some(Ok((Value::from("z"), returning(&first)))),
+            2 => {
+                assert_eq!(first.get_state(), State::Fulfilled);
+                Some(Ok((Value::from("a"), callable(|_| Ok(res(200))))))
+            }
+            _ => None,
+        }
+    }));
+
+    let options = arr([("concurrency", Value::Int(1))]);
+    let results = Pool::batch(&mock_client(&[]), &requests, &options).unwrap();
+
+    let keys: Vec<_> = results.keys().cloned().collect();
+    assert_eq!(keys, [Key::from("z"), Key::from("a")]);
 }
 
 #[test]

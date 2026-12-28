@@ -166,6 +166,16 @@ fn test_verifies_verify_is_valid_if_path() {
 }
 
 #[test]
+fn test_redacts_url_user_info_in_missing_verify_error() {
+    let verify = Value::from("guzzle-test://user:secret@example.com/does/not/exist");
+    expect_thrown(
+        get_send_result(arr([("verify", verify)])),
+        REQUEST_EXCEPTION,
+        "SSL CA bundle not found: guzzle-test://***@example.com/does/not/exist",
+    );
+}
+
+#[test]
 fn test_verify_can_be_disabled() {
     let handler = get_send_result(arr([("verify", Value::Bool(false))])).unwrap();
     assert!(as_response(&handler).is_some());

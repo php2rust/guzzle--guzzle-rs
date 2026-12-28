@@ -1,4 +1,4 @@
-//! Port of guzzlehttp/guzzle 8.8.1: the HTTP client [`Client`], the handler
+//! Port of guzzlehttp/guzzle 8.9.1: the HTTP client [`Client`], the handler
 //! stack and its middleware, the cookie jars, [`Pool`],
 //! [`MessageFormatter`], and the handlers over cURL and over PHP's HTTP
 //! streams. A client without a `handler` chooses one, as upstream does.

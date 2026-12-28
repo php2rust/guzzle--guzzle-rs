@@ -7,6 +7,7 @@ use std::{fmt, fs};
 
 use guzzle_promises::Exception;
 use guzzle_promises::exception::Throws;
+use guzzle_psr7::uri_redactor::redact_user_info_in_filename;
 use guzzle_psr7::{Request, Response, diagnostic_value};
 use php2rs_compatibility_tools::value as php_value;
 use php2rs_compatibility_tools::value::json::{self, JSON_HEX_TAG, JsonError};
@@ -96,6 +97,11 @@ pub(crate) fn decode_cookies(json: &[u8], message: &str) -> Throws<Vec<SetCookie
     Ok(cookies)
 }
 
+/// The filename for a message: without the credentials of a URL.
+fn safe_name(filename: &[u8]) -> String {
+    diagnostic_value::escape(&redact_user_info_in_filename(filename, filename))
+}
+
 /// `GuzzleHttp\Cookie\FileCookieJar`.
 #[expect(clippy::struct_excessive_bools, reason = "upstream's properties")]
 pub struct FileCookieJar {
@@ -131,7 +137,7 @@ impl FileCookieJar {
         let written = path::to_path(filename).is_some_and(|p| fs::write(&p, json).is_ok());
         if !written {
             return Err(runtime(
-                format!("Unable to save file {}", diagnostic_value::escape(filename)),
+                format!("Unable to save file {}", safe_name(filename)),
                 None,
             ));
         }
@@ -143,17 +149,14 @@ impl FileCookieJar {
     pub fn load(&self, filename: &[u8]) -> Throws<()> {
         let Some(json) = path::to_path(filename).and_then(|p| fs::read(p).ok()) else {
             return Err(runtime(
-                format!("Unable to load file {}", diagnostic_value::escape(filename)),
+                format!("Unable to load file {}", safe_name(filename)),
                 None,
             ));
         };
         if json.is_empty() {
             return Ok(());
         }
-        let message = format!(
-            "Invalid cookie file: {}",
-            diagnostic_value::escape(filename)
-        );
+        let message = format!("Invalid cookie file: {}", safe_name(filename));
         for cookie in decode_cookies(&json, &message)? {
             self.jar.set_cookie(&cookie_ref(cookie))?;
         }

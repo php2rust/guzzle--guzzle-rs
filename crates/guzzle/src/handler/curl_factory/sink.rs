@@ -5,6 +5,7 @@
 use guzzle_promises::exception::Throws;
 use guzzle_psr7::fn_stream::{FnMethods, FnStream};
 use guzzle_psr7::lazy_open_stream::LazyOpenStream;
+use guzzle_psr7::uri_redactor::redact_user_info_in_filename;
 use guzzle_psr7::utils::{stream_for, stream_from_value, try_fopen};
 use guzzle_psr7::{Request, diagnostic_value};
 use php2rs_compatibility_tools::value::path::{dirname, to_path};
@@ -52,10 +53,11 @@ fn lazy_file(request: &Request, file: &PhpString) -> Throws<Stream> {
     if to_path(&directory).is_some_and(|path| path.is_dir()) {
         return Ok(LazyOpenStream::new(file.as_bytes(), b"w+"));
     }
+    let safe_file = redact_user_info_in_filename(file.as_bytes(), file.as_bytes());
     let message = format!(
         "Directory {} does not exist for sink value of {}",
-        diagnostic_value::escape(&directory),
-        diagnostic_value::escape(file.as_bytes())
+        diagnostic_value::escape(&dirname(&safe_file)),
+        diagnostic_value::escape(&safe_file)
     );
     Err(request_error(message, request))
 }
