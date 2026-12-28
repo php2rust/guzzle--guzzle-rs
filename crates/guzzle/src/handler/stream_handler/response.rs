@@ -672,6 +672,6 @@ fn create_deadline_source(
     };
     stream_set_blocking(resource, false).map_err(from_thrown)?;
     #[expect(clippy::cast_precision_loss, reason = "PHP's int / int")]
-    let read_timeout = (idle_timeout > 0).then(|| idle_timeout as f64 / 1000.0);
+    let read_timeout = (idle_timeout > 0).then_some(idle_timeout as f64 / 1000.0);
     Ok(DeadlineSourceStream::new(stream, deadline, read_timeout))
 }
